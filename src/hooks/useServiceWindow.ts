@@ -11,7 +11,8 @@ import { isIncoming, isTeamChat } from "@/supabase/client";
  * none. Only what the contact writes in private opens it; on Instagram, a
  * comment opens it for one DM, within 7 days of it, which Instagram addresses
  * by the comment. With the window closed, the contact's latest comment's is
- * `privately`, until it is sent.
+ * `privately`, until it is sent. A publication has no window: what is written
+ * there is a comment on the post, in public.
  */
 export function useServiceWindow(convId: string | null | undefined) {
   const id = convId || "";
@@ -20,6 +21,9 @@ export function useServiceWindow(convId: string | null | undefined) {
 
   const service = useBoundStore(
     (store) => store.chat.conversations.get(id)?.service,
+  );
+  const publication = useBoundStore(
+    (store) => store.chat.conversations.get(id)?.type === "publication",
   );
   const lastWord = useBoundStore((store) => {
     const teamChat = isTeamChat(store.chat.conversations.get(id));
@@ -72,7 +76,7 @@ export function useServiceWindow(convId: string | null | undefined) {
         ? 48
         : undefined;
   const end = dayjs(lastWord || 0).add(hours ?? 0, "hour");
-  const open = hours === undefined || tick.isBefore(end);
+  const open = publication || hours === undefined || tick.isBefore(end);
 
   const privateEnd = dayjs(comment?.timestamp || 0).add(7, "day");
   const privately =

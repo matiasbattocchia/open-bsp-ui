@@ -1,3 +1,4 @@
+import { usePublicationName } from "@/hooks/usePublicationName";
 import { type ReactNode, useContext } from "react";
 import Avatar from "./Avatar";
 import { getHighestStatus, getStatusIcon } from "@/utils/MessageStatusUtils";
@@ -286,6 +287,7 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
   const isPinned = membershipExtra?.pinned;
 
   // Instagram and TikTok contacts both read as @username, with a picture.
+  const publicationName = usePublicationName(conversation);
   const igExtra =
     conversation?.service === "instagram" || conversation?.service === "tiktok"
       ? (contactAddress?.extra as
@@ -301,6 +303,7 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
   // On a group or a channel there is no entry, so the subject wins by falling
   // through; no special case needed.
   const name =
+    publicationName ||
     contactName(contactAddress?.extra) ||
     (igExtra?.username ? `@${igExtra.username}` : undefined) ||
     conversation?.name;

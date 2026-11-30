@@ -34,6 +34,82 @@ export function timestampDescending(a?: MessageRow, b?: MessageRow) {
   return (b?.id || "").localeCompare(a?.id || "");
 }
 
+/**
+ * Files rows in the chats they are read in besides their own conversation's,
+ * the rule _shared/chat.ts holds on the server: a contact's comment, filed in
+ * its post's publication, is read in their direct conversation too, and so is
+ * the account's answer under it. Others' comments stay out: Bob's reply under
+ * Ana's comment is read in Bob's chat, quoting Ana's.
+ *
+ * `messages` is the store's map, copied by the caller; the chats' own maps are
+ * copied here before they change.
+ */
+function fileInChats(
+  rows: Iterable<MessageRow>,
+  conversations: Map<string, ConversationRow>,
+  messages: Map<string, Map<string, MessageRow>>,
+) {
+  const directs = new Map<string, string>();
+  for (const [id, conv] of conversations) {
+    if (!conv.type || conv.type === "direct") {
+      directs.set(
+        `${conv.organization_address}|${conv.service}|${conv.address}`,
+        id,
+      );
+    }
+  }
+
+  const changed = new Set<string>();
+
+  for (const msg of rows) {
+    if (msg.content.kind !== "comment") continue;
+    if (conversations.get(msg.conversation_id)?.type !== "publication") {
+      continue;
+    }
+
+    // An answer is read in the chat of whoever wrote the comment it answers.
+    let author = msg.sender_address;
+    if (!author && msg.content.re_message_id) {
+      for (const m of messages.get(msg.conversation_id)?.values() || []) {
+        if (m.external_id === msg.content.re_message_id) {
+          author = m.sender_address;
+          break;
+        }
+      }
+    }
+
+    const chat =
+      author &&
+      directs.get(`${msg.organization_address}|${msg.service}|${author}`);
+    if (!chat) continue;
+
+    const filed = changed.has(chat)
+      ? messages.get(chat)!
+      : new Map(messages.get(chat));
+    const cachedUpdatedAt = filed.get(msg.id)?.updated_at;
+    if (
+      cachedUpdatedAt &&
+      +new Date(cachedUpdatedAt) > +new Date(msg.updated_at)
+    ) {
+      continue;
+    }
+    filed.set(msg.id, msg);
+    messages.set(chat, filed);
+    changed.add(chat);
+  }
+
+  for (const chat of changed) {
+    messages.set(
+      chat,
+      new Map(
+        Array.from(messages.get(chat)!.values())
+          .sort(timestampDescending)
+          .map((msg) => [msg.id, msg]),
+      ),
+    );
+  }
+}
+
 export type FileDraft = {
   file: File;
   caption?: string;
@@ -152,10 +228,33 @@ export const createChatSlice: StateCreator<Partial<AppState>> = (
         conversations.set(conv.id, conv);
       }
 
+      // A publication or a contact's direct conversation known only now: the
+      // comments that arrived before it are filed in their chats.
+      const filing = convs.some(
+        (conv) =>
+          !state.chat.conversations.has(conv.id) &&
+          (conv.service === "instagram" || conv.service === "tiktok"),
+      );
+      const messages = filing
+        ? new Map(state.chat.messages)
+        : state.chat.messages;
+      if (filing) {
+        for (const [id, conv] of conversations) {
+          if (conv.type === "publication") {
+            fileInChats(
+              messages.get(id)?.values() || [],
+              conversations,
+              messages,
+            );
+          }
+        }
+      }
+
       return {
         chat: {
           ...state.chat,
           conversations,
+          messages,
         },
       };
     }),
@@ -201,6 +300,8 @@ export const createChatSlice: StateCreator<Partial<AppState>> = (
 
         messages.set(convId, sortedMessagesByConv);
       }
+
+      fileInChats(msgs, state.chat.conversations, messages);
 
       return {
         chat: {

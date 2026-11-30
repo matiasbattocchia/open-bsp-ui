@@ -60,8 +60,6 @@ const ChatList = ({ header }: { header?: ReactNode }) => {
     .filter(
       (a) =>
         a.conv.organization_id === activeOrgId &&
-        // A publication is one of the account's posts, not a chat.
-        a.conv.type !== "publication" &&
         filters[filterName](
           a.conv,
           a.mostRecentMsg,

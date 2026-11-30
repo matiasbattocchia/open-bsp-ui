@@ -34,6 +34,32 @@ import { AVATAR_BG_COLORS, AVATAR_TEXT_COLORS } from "@/utils/colors";
 import type { Json } from "@/supabase/db_types";
 import { useQuotedMessage } from "@/queries/useQuotedMessage";
 import { replyRef } from "@/utils/ReplyUtils";
+import type { CommentPart, MessageRow as PostRow } from "@/supabase/client";
+
+/**
+ * A publication's post as a comment quotes it: its link, caption and cover
+ * (the stored one, or its image when published from here).
+ */
+export function postQuoteOf(
+  row: PostRow,
+): NonNullable<CommentPart["data"]["post"]> {
+  const content = row.content as {
+    data?: { url?: string; thumbnail?: string };
+    file?: { mime_type?: string; uri?: string };
+    text?: string;
+  };
+  const video = content.file?.mime_type?.startsWith("video/");
+  return {
+    type:
+      row.service === "tiktok" ? "tiktok_post" : video ? "ig_reel" : "ig_post",
+    item_id: row.external_id ?? row.id,
+    ...(content.data?.url && { url: content.data.url }),
+    ...(content.text && { title: content.text }),
+    ...((content.data?.thumbnail || (!video && content.file?.uri)) && {
+      thumbnail: content.data?.thumbnail || content.file?.uri,
+    }),
+  };
+}
 
 const md = new Remarkable({
   breaks: true,
@@ -535,13 +561,30 @@ export default function Message(props: UIMessage & { message: MessageRow }) {
       ? undefined
       : named;
 
-  // A comment shows the post it is on, unless it answers one that shows it.
-  // An API writer may leave the post out of an outgoing one.
+  // A comment shows the post it is on, unless it answers one that shows it:
+  // the one it carries (filed before publications), or read in a chat, its
+  // publication's. In the publication the post heads it, and is not repeated.
+  const publicationPost = useBoundStore((state) => {
+    if (
+      props.message.content.kind !== "comment" ||
+      props.message.conversation_id === state.ui.activeConvId
+    ) {
+      return undefined;
+    }
+    for (const m of state.chat.messages
+      .get(props.message.conversation_id)
+      ?.values() || []) {
+      if (m.content.kind === "post") return m;
+    }
+  });
   const post =
     props.message.content.type === "data" &&
     props.message.content.kind === "comment"
-      ? props.message.content.data?.post
-      : undefined;
+      ? (props.message.content.data?.post ??
+        (publicationPost && postQuoteOf(publicationPost)))
+      : props.message.content.kind === "post"
+        ? postQuoteOf(props.message)
+        : undefined;
   const quote = quoted ? (
     <Quote message={quoted} />
   ) : (
@@ -551,9 +594,11 @@ export default function Message(props: UIMessage & { message: MessageRow }) {
   const setReplyDraft = useBoundStore(
     (state) => state.chat.setConversationReplyDraft,
   );
+  // The chat it is read in, which a comment from a publication is not filed in.
+  const activeConvId = useBoundStore((state) => state.ui.activeConvId);
   const onReply = replyRef(props.message)
     ? () =>
-        setReplyDraft(props.message.conversation_id, {
+        setReplyDraft(activeConvId || props.message.conversation_id, {
           message: props.message,
         })
     : undefined;
@@ -652,6 +697,24 @@ export default function Message(props: UIMessage & { message: MessageRow }) {
           `🔗 [${shareLabel(share.type, t)}](${share.url})` +
           (share.title ? `\n\n${share.title}` : "")
         }
+        type="markdown"
+        direction={direction}
+        timestamp={props.message.timestamp}
+        status={direction === "outgoing" ? props.message.status : undefined}
+        fixedWidth={fixedWidth}
+      />
+    );
+    text = true;
+  } else if (
+    props.message.content.type === "data" &&
+    props.message.content.kind === "post"
+  ) {
+    // One of the account's posts, quoted atop its caption: what heads its
+    // publication.
+    content = (
+      <TextMessage
+        header={headerText}
+        body={props.message.content.text ?? ""}
         type="markdown"
         direction={direction}
         timestamp={props.message.timestamp}

@@ -89,6 +89,7 @@ export default function ChatFooter() {
   const conv = useBoundStore((store) =>
     store.chat.conversations.get(store.ui.activeConvId || ""),
   );
+  const conversations = useBoundStore((store) => store.chat.conversations);
   const draft: Draft | null | undefined = useBoundStore((store) =>
     store.chat.membershipExtras.get(store.ui.activeConvId || ""),
   )?.draft;
@@ -135,12 +136,14 @@ export default function ChatFooter() {
     clear: clearReply,
     close: closeReply,
   } = useReplyTo(activeConvId);
-  // A comment is answered in public, under it, whatever the window.
+  // A comment is answered in public, under it, whatever the window. In a
+  // publication, anything written is a comment: on the post, or under one.
   const comment =
     replyTo?.message.content.type === "data" &&
     replyTo.message.content.kind === "comment"
       ? { ...replyTo.message, content: replyTo.message.content }
       : undefined;
+  const inPublication = conv?.type === "publication";
   // Anything else, with the window closed, is the one DM an Instagram comment
   // opens it for.
   const privately = comment ? undefined : serviceWindow.privately;
@@ -156,7 +159,7 @@ export default function ChatFooter() {
   // out as several.
   const text = useTextLength(
     conv?.service,
-    comment ? "comment" : "text",
+    comment || inPublication ? "comment" : "text",
     message,
   );
   const navigate = useNavigate();
@@ -306,19 +309,22 @@ export default function ChatFooter() {
       ? privately.comment.external_id!
       : replyTo && replyRef(replyTo.message);
 
-    // A comment is answered with a comment under it; anything else is a text
-    // naming what it answers. The DM a comment opens the window for names
-    // the comment too: Instagram addresses it by it.
+    // A comment is answered with a comment under it, filed with it in its
+    // post's publication; in a publication, the rest is a comment on the post.
+    // Anything else is a text naming what it answers. The DM a comment opens
+    // the window for names the comment too: Instagram addresses it by it.
+    const filedIn =
+      (comment && conversations.get(comment.conversation_id)) || conv;
     const record = newMessage(
-      conv,
-      comment
+      filedIn,
+      comment || inPublication
         ? {
             version: "1",
             type: "data",
             kind: "comment",
-            data: comment.content.data,
+            data: comment?.content.data ?? {},
             text: message,
-            re_message_id,
+            ...(re_message_id && { re_message_id }),
           }
         : {
             version: "1",
@@ -330,7 +336,7 @@ export default function ChatFooter() {
       agentId,
     );
 
-    pushMessageToStore({ ...record, conversation_id: conv.id });
+    pushMessageToStore({ ...record, conversation_id: filedIn.id });
     await pushMessageToDb(record);
 
     clearReply();

@@ -1,3 +1,4 @@
+import { usePublicationName } from "@/hooks/usePublicationName";
 import { formatPhoneNumber, nameInitials } from "@/utils/FormatUtils";
 import Avatar from "./Avatar";
 import useBoundStore from "@/stores/useBoundStore";
@@ -34,6 +35,7 @@ export default function Header() {
   );
 
   // Instagram and TikTok contacts both read as @username, with a picture.
+  const publicationName = usePublicationName(conversation);
   const igExtra =
     service === "instagram" || service === "tiktok"
       ? (contactAddress?.extra as
@@ -46,6 +48,7 @@ export default function Header() {
   // see contactName), then the conversation. A group or channel finds no
   // entry, so its subject wins by falling through.
   const convName =
+    publicationName ||
     contactName(contactAddress?.extra) ||
     (igExtra?.username ? `@${igExtra.username}` : undefined) ||
     conversation?.name;

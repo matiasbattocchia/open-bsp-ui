@@ -137,7 +137,11 @@ export default function Quote({
  * The post a comment is on, atop the comment, as a reply quotes a message:
  * what it is, its caption and its cover, linking to the post.
  */
-export function PostQuote({ post }: { post: CommentPart["data"]["post"] }) {
+export function PostQuote({
+  post,
+}: {
+  post: NonNullable<CommentPart["data"]["post"]>;
+}) {
   const { translate: t } = useTranslation();
 
   const cover = useStoredImage(post.thumbnail);
