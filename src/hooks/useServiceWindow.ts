@@ -11,8 +11,8 @@ import { isIncoming, isInternal, isTeamChat } from "@/supabase/client";
  * none. Only what the contact writes in private opens it; on Instagram, a
  * comment opens it for one DM, within 7 days of it. With the window closed,
  * the contact's latest comment's is `privately`, until it is sent: a plain
- * DM, which goes out through the comment. A publication has no window: what
- * is written there is a comment on the post, in public.
+ * DM, which the dispatcher addresses to the comment. A publication has no
+ * window: what is written there is a comment on the post, in public.
  */
 export function useServiceWindow(convId: string | null | undefined) {
   const id = convId || "";
