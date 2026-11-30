@@ -1,6 +1,7 @@
 import useBoundStore from "@/stores/useBoundStore";
 import { useTranslation } from "@/hooks/useTranslation";
 import type { ConversationRow } from "@/supabase/client";
+import { POST_KINDS } from "@/supabase/types/message_types";
 
 /**
  * What a publication is called: its post's caption, cut short, or "Post"
@@ -14,7 +15,12 @@ export function usePublicationName(
   const caption = useBoundStore((state) => {
     if (conversation?.type !== "publication") return undefined;
     for (const m of state.chat.messages.get(conversation.id)?.values() || []) {
-      if (m.content.kind === "post") return m.content.text ?? "";
+      if (
+        m.sender_address === null &&
+        (POST_KINDS as readonly string[]).includes(m.content.kind)
+      ) {
+        return (m.content as { text?: string }).text ?? "";
+      }
     }
     return "";
   });

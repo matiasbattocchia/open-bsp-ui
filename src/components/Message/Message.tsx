@@ -13,7 +13,7 @@ import ImageMessage from "./ImageMessage";
 import VideoMessage from "./VideoMessage";
 import { mediaCategory, shareLabel, unsupportedLabel } from "./media";
 import StatusIcon from "./StatusIcon";
-import Quote, { PostQuote } from "./Quote";
+import Quote, { PostQuote, type PostQuoteData } from "./Quote";
 import dayjs from "dayjs";
 import { Remarkable } from "remarkable";
 import {
@@ -34,17 +34,17 @@ import { AVATAR_BG_COLORS, AVATAR_TEXT_COLORS } from "@/utils/colors";
 import type { Json } from "@/supabase/db_types";
 import { useQuotedMessage } from "@/queries/useQuotedMessage";
 import { replyRef } from "@/utils/ReplyUtils";
-import type { CommentPart, MessageRow as PostRow } from "@/supabase/client";
+import type { MessageRow as PostRow } from "@/supabase/client";
+import { POST_KINDS } from "@/supabase/types/message_types";
 
 /**
  * A publication's post as a comment quotes it: its link, caption and cover
  * (the stored one, or its image when published from here).
  */
-export function postQuoteOf(
-  row: PostRow,
-): NonNullable<CommentPart["data"]["post"]> {
+export function postQuoteOf(row: PostRow): PostQuoteData {
   const content = row.content as {
-    data?: { url?: string; thumbnail?: string };
+    kind?: string;
+    data?: { url?: string };
     file?: { mime_type?: string; uri?: string };
     parts?: { file?: { mime_type?: string; uri?: string } }[];
     text?: string;
@@ -54,16 +54,17 @@ export function postQuoteOf(
     content.file ??
     content.parts?.find((p) => p.file?.mime_type?.startsWith("image/"))?.file ??
     content.parts?.[0]?.file;
-  const video = file?.mime_type?.startsWith("video/");
+  const video =
+    content.kind === "reel" || file?.mime_type?.startsWith("video/");
   return {
     type:
       row.service === "tiktok" ? "tiktok_post" : video ? "ig_reel" : "ig_post",
     item_id: row.external_id ?? row.id,
     ...(content.data?.url && { url: content.data.url }),
     ...(content.text && { title: content.text }),
-    ...((content.data?.thumbnail || (!video && file?.uri)) && {
-      thumbnail: content.data?.thumbnail || file?.uri,
-    }),
+    // The file's image: the post's, or its cover.
+    ...(file?.uri &&
+      file.mime_type?.startsWith("image/") && { thumbnail: file.uri }),
   };
 }
 
@@ -580,15 +581,20 @@ export default function Message(props: UIMessage & { message: MessageRow }) {
     for (const m of state.chat.messages
       .get(props.message.conversation_id)
       ?.values() || []) {
-      if (m.content.kind === "post") return m;
+      if (
+        m.sender_address === null &&
+        (POST_KINDS as readonly string[]).includes(m.content.kind)
+      ) {
+        return m;
+      }
     }
   });
   const post =
     props.message.content.type === "data" &&
     props.message.content.kind === "comment"
-      ? (props.message.content.data?.post ??
-        (publicationPost && postQuoteOf(publicationPost)))
-      : props.message.content.kind === "post"
+      ? publicationPost && postQuoteOf(publicationPost)
+      : props.message.content.kind === "post" &&
+          props.message.content.type !== "file"
         ? postQuoteOf(props.message)
         : undefined;
   const quote = quoted ? (
@@ -711,7 +717,12 @@ export default function Message(props: UIMessage & { message: MessageRow }) {
       />
     );
     text = true;
-  } else if (props.message.content.kind === "post") {
+  } else if (
+    props.message.content.kind === "post" &&
+    props.message.content.type !== "file"
+  ) {
+    // A carousel, or a post known only by its id: its caption, its cover
+    // quoted atop. A post with its medium is a file, shown as one.
     // One of the account's posts, quoted atop its caption: what heads its
     // publication.
     content = (

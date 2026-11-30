@@ -1,7 +1,6 @@
 import { type ReactNode } from "react";
 import { X } from "lucide-react";
 import {
-  type CommentPart,
   type MessageRow,
   contactName,
   isMultiParty,
@@ -103,7 +102,7 @@ export default function Quote({
 
   const { icon, text } = summary(message, t);
 
-  // An image shows itself once the chat has it; a comment, the post's cover.
+  // An image shows itself once the chat has it.
   const blob = useBoundStore(
     (state) => state.chat.mediaLoads.get(message.id)?.blob,
   );
@@ -114,11 +113,6 @@ export default function Quote({
       message.content.file.mime_type || "",
     ) === "image";
   const picture = useObjectUrl(image ? blob : undefined);
-  const cover = useStoredImage(
-    message.content.type === "data" && message.content.kind === "comment"
-      ? message.content.data?.post?.thumbnail
-      : undefined,
-  );
 
   return (
     <QuoteFrame
@@ -126,7 +120,7 @@ export default function Quote({
       title={author}
       icon={icon}
       text={text}
-      thumbnail={picture ?? cover}
+      thumbnail={picture}
       onClick={() => scrollToMessage(message.id)}
       onClose={onClose}
     />
@@ -137,11 +131,16 @@ export default function Quote({
  * The post a comment is on, atop the comment, as a reply quotes a message:
  * what it is, its caption and its cover, linking to the post.
  */
-export function PostQuote({
-  post,
-}: {
-  post: NonNullable<CommentPart["data"]["post"]>;
-}) {
+/** A post as a quote shows it: what it is, its link, caption and cover. */
+export type PostQuoteData = {
+  type: "ig_post" | "ig_reel" | "reel" | "tiktok_post";
+  item_id: string;
+  url?: string;
+  title?: string;
+  thumbnail?: string;
+};
+
+export function PostQuote({ post }: { post: PostQuoteData }) {
   const { translate: t } = useTranslation();
 
   const cover = useStoredImage(post.thumbnail);

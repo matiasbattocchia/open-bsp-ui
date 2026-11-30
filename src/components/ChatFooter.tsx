@@ -322,7 +322,7 @@ export default function ChatFooter() {
             version: "1",
             type: "data",
             kind: "comment",
-            data: comment?.content.data ?? {},
+            data: {},
             text: message,
             ...(re_message_id && { re_message_id }),
           }
