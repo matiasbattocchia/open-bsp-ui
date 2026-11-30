@@ -321,11 +321,13 @@ export type CommentPart = DataPart<
  * A post of the account's: the first row of its publication (a conversation
  * of type `publication`), the caption in `text`.
  *
- * Outgoing, the dispatcher publishes it instead of sending it to anyone: the
- * medium is `file`. On Instagram an image (JPEG only) is a feed post and a
- * video a reel; `story` makes either a story, which shows no caption. On
- * TikTok a video is a video post, an image a photo post. Scheduling is the
- * row's `timestamp`, as for any message.
+ * Outgoing, the dispatcher publishes it instead of sending it to anyone. Its
+ * medium is `file`: on Instagram an image (JPEG only) is a feed post and a
+ * video a reel, and `story` makes either a story, which shows no caption; on
+ * TikTok a video is a video post, an image a photo post. Several media are
+ * `parts` instead (type `parts`, as a bundle): an Instagram carousel (images
+ * and videos, each image's own `text` its alt text) or a TikTok photo post
+ * (images only). Scheduling is the row's `timestamp`, as for any message.
  *
  * A post the account made elsewhere (the Instagram or TikTok app) gets its row
  * when something first names it: a comment, a story reply, a share. That row
@@ -335,17 +337,30 @@ export type CommentPart = DataPart<
  * publication's: a story reply or a shared post names it in `re_message_id`.
  * `url` is the post's permalink.
  */
-export type PostPart = DataPart<
-  "post",
-  {
-    story?: boolean;
-    url?: string;
-    thumbnail?: string;
-    options?: PostOptions;
-  }
-> & {
+export type PostPart = DataPart<"post", PostData> & {
   file?: FilePart["file"];
   text?: string;
+};
+
+/**
+ * A post of several media, published from here: an Instagram carousel or a
+ * TikTok photo post (see PostPart). Shaped as a bundle, so its files are
+ * stored and found (is_media_visible) as a bundle's are.
+ */
+export type CarouselPostPart = {
+  type: "parts";
+  kind: "post";
+  data: PostData;
+  parts: FilePart[];
+  text?: string;
+  artifacts?: Part[];
+};
+
+export type PostData = {
+  story?: boolean;
+  url?: string;
+  thumbnail?: string;
+  options?: PostOptions;
 };
 
 /**
@@ -365,7 +380,8 @@ export type PostPart = DataPart<
  * `disable_comment`, `disable_duet`, `disable_stitch` (within what the account
  * allows), `is_brand_organic` ("Promotional content"), `is_branded_content`
  * ("Paid partnership"), `is_ai_generated`, the cover — `thumbnail_offset` (ms)
- * or `custom_thumbnail_url` — and a photo post's `title`.
+ * or `custom_thumbnail_url` — and a photo post's `title` and
+ * `photo_cover_index` (which of its images is the cover).
  */
 export type PostOptions = {
   collaborators?: string[];
@@ -384,6 +400,7 @@ export type PostOptions = {
   thumbnail_offset?: number;
   custom_thumbnail_url?: string;
   title?: string;
+  photo_cover_index?: number;
 };
 
 /** The publish options each service's API takes (see PostOptions). */
@@ -408,6 +425,7 @@ export const POST_OPTIONS: Record<string, readonly (keyof PostOptions)[]> = {
     "thumbnail_offset",
     "custom_thumbnail_url",
     "title",
+    "photo_cover_index",
   ],
 };
 
@@ -513,6 +531,7 @@ export type OutgoingMessage = {
     | SharePart
     | CommentPart
     | PostPart
+    | CarouselPostPart
   );
 
 /**

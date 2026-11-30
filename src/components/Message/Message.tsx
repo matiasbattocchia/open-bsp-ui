@@ -46,17 +46,23 @@ export function postQuoteOf(
   const content = row.content as {
     data?: { url?: string; thumbnail?: string };
     file?: { mime_type?: string; uri?: string };
+    parts?: { file?: { mime_type?: string; uri?: string } }[];
     text?: string;
   };
-  const video = content.file?.mime_type?.startsWith("video/");
+  // A carousel's cover is its first image.
+  const file =
+    content.file ??
+    content.parts?.find((p) => p.file?.mime_type?.startsWith("image/"))?.file ??
+    content.parts?.[0]?.file;
+  const video = file?.mime_type?.startsWith("video/");
   return {
     type:
       row.service === "tiktok" ? "tiktok_post" : video ? "ig_reel" : "ig_post",
     item_id: row.external_id ?? row.id,
     ...(content.data?.url && { url: content.data.url }),
     ...(content.text && { title: content.text }),
-    ...((content.data?.thumbnail || (!video && content.file?.uri)) && {
-      thumbnail: content.data?.thumbnail || content.file?.uri,
+    ...((content.data?.thumbnail || (!video && file?.uri)) && {
+      thumbnail: content.data?.thumbnail || file?.uri,
     }),
   };
 }
@@ -705,10 +711,7 @@ export default function Message(props: UIMessage & { message: MessageRow }) {
       />
     );
     text = true;
-  } else if (
-    props.message.content.type === "data" &&
-    props.message.content.kind === "post"
-  ) {
+  } else if (props.message.content.kind === "post") {
     // One of the account's posts, quoted atop its caption: what heads its
     // publication.
     content = (
