@@ -236,6 +236,15 @@ function cause(
         t("El número o su cuenta de WhatsApp Business se eliminó en Meta."),
         t("Ya no se pueden enviar ni recibir mensajes con este número."),
       ];
+    case "moved":
+      return [
+        t(
+          "Se conectó a otra organización en OpenBSP. Una cuenta funciona en una organización a la vez: la última que la conectó.",
+        ),
+        t(
+          "Sus conversaciones hasta ahora quedan acá. Si pertenece a esta organización, volvé a conectarla.",
+        ),
+      ];
   }
 }
 

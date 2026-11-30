@@ -487,6 +487,8 @@
   "Mientras tanto no se envían ni reciben mensajes. Se vuelve a conectar sola cuando se configure la app de nuevo.": "Enquanto isso, nenhuma mensagem é enviada ou recebida. Ela se reconecta sozinha quando o app for configurado de novo.",
   "El número o su cuenta de WhatsApp Business se eliminó en Meta.": "O número ou a sua conta do WhatsApp Business foi excluído na Meta.",
   "Ya no se pueden enviar ni recibir mensajes con este número.": "Não é mais possível enviar nem receber mensagens com este número.",
+  "Se conectó a otra organización en OpenBSP. Una cuenta funciona en una organización a la vez: la última que la conectó.": "Foi conectada a outra organização no OpenBSP. Uma conta funciona em uma organização por vez: a última que a conectou.",
+  "Sus conversaciones hasta ahora quedan acá. Si pertenece a esta organización, volvé a conectarla.": "Suas conversas até agora ficam aqui. Se ela pertence a esta organização, conecte-a novamente.",
   "El número se desconectó de OpenBSP desde la app WhatsApp Business.": "O número foi desconectado da OpenBSP pelo app WhatsApp Business.",
   "Se cambió el número en la app WhatsApp Business.": "O número foi alterado no app WhatsApp Business.",
   "La app WhatsApp Business pasó demasiado tiempo sin abrirse en el teléfono.": "O app WhatsApp Business ficou tempo demais sem ser aberto no celular.",

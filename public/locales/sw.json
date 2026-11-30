@@ -487,6 +487,8 @@
   "Mientras tanto no se envían ni reciben mensajes. Se vuelve a conectar sola cuando se configure la app de nuevo.": "Wakati huo hakuna ujumbe unaotumwa wala kupokelewa. Itaunganishwa tena yenyewe programu ikisanidiwa upya.",
   "El número o su cuenta de WhatsApp Business se eliminó en Meta.": "Namba au akaunti yake ya WhatsApp Business imefutwa kwenye Meta.",
   "Ya no se pueden enviar ni recibir mensajes con este número.": "Haiwezekani tena kutuma wala kupokea ujumbe kwa namba hii.",
+  "Se conectó a otra organización en OpenBSP. Una cuenta funciona en una organización a la vez: la última que la conectó.": "Iliunganishwa na shirika lingine kwenye OpenBSP. Akaunti hufanya kazi katika shirika moja kwa wakati mmoja: lile lililoiunganisha mwisho.",
+  "Sus conversaciones hasta ahora quedan acá. Si pertenece a esta organización, volvé a conectarla.": "Mazungumzo yake hadi sasa yanabaki hapa. Ikiwa ni ya shirika hili, iunganishe tena.",
   "El número se desconectó de OpenBSP desde la app WhatsApp Business.": "Namba imetenganishwa na OpenBSP kupitia programu ya WhatsApp Business.",
   "Se cambió el número en la app WhatsApp Business.": "Namba imebadilishwa kwenye programu ya WhatsApp Business.",
   "La app WhatsApp Business pasó demasiado tiempo sin abrirse en el teléfono.": "Programu ya WhatsApp Business imekaa muda mrefu mno bila kufunguliwa kwenye simu.",

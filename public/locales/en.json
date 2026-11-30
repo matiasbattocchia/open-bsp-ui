@@ -487,6 +487,8 @@
   "Mientras tanto no se envían ni reciben mensajes. Se vuelve a conectar sola cuando se configure la app de nuevo.": "Meanwhile messages aren't sent or received. It reconnects by itself once the app is set up again.",
   "El número o su cuenta de WhatsApp Business se eliminó en Meta.": "The number or its WhatsApp Business account was deleted in Meta.",
   "Ya no se pueden enviar ni recibir mensajes con este número.": "Messages can no longer be sent or received with this number.",
+  "Se conectó a otra organización en OpenBSP. Una cuenta funciona en una organización a la vez: la última que la conectó.": "It was connected to another organization on OpenBSP. An account works in one organization at a time: the last one to connect it.",
+  "Sus conversaciones hasta ahora quedan acá. Si pertenece a esta organización, volvé a conectarla.": "Its conversations so far stay here. If it belongs here, connect it again.",
   "El número se desconectó de OpenBSP desde la app WhatsApp Business.": "The number was disconnected from OpenBSP in the WhatsApp Business app.",
   "Se cambió el número en la app WhatsApp Business.": "The number was changed in the WhatsApp Business app.",
   "La app WhatsApp Business pasó demasiado tiempo sin abrirse en el teléfono.": "The WhatsApp Business app went too long without being opened on the phone.",
