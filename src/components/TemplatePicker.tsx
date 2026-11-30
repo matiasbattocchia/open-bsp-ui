@@ -5,6 +5,7 @@ import SearchBar from "@/components/SearchBar";
 import { useTemplates } from "@/queries/useTemplates";
 import { useTranslation } from "@/hooks/useTranslation";
 import type { TemplateData } from "@/supabase/client";
+import { templateVariables } from "@/utils/TemplateVariables";
 import { useNavigate } from "@tanstack/react-router";
 
 export default function TemplatePicker() {
@@ -50,17 +51,16 @@ export default function TemplatePicker() {
   function select(template: TemplateData) {
     if (!activeConvId) return;
 
-    const bodyExamples =
-      template.components.find((c) => c.type === "BODY")?.example
-        ?.body_text[0] || [];
-    const headExamples =
-      template.components.find((c) => c.type === "HEADER")?.example
-        ?.header_text || [];
+    const text = (type: "HEADER" | "BODY") => {
+      const part = template.components.find((c) => c.type === type);
+      return part && "text" in part ? part.text : undefined;
+    };
 
+    // One empty value per variable, numbered or named.
     setTemplateDraft(activeConvId, {
       template,
-      bodyVarValues: bodyExamples.map(() => ""),
-      headVarValues: headExamples.map(() => ""),
+      bodyVarValues: templateVariables(text("BODY")).names.map(() => ""),
+      headVarValues: templateVariables(text("HEADER")).names.map(() => ""),
     });
     toggle("templatePicker", false);
   }

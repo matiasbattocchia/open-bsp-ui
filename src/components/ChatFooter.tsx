@@ -27,6 +27,11 @@ import { replyRef } from "@/utils/ReplyUtils";
 import { useReplyTo } from "@/hooks/useReplyTo";
 import { useServiceWindow } from "@/hooks/useServiceWindow";
 import TemplatePicker from "./TemplatePicker";
+import {
+  templateExamples,
+  templateSegments,
+  templateVariables,
+} from "@/utils/TemplateVariables";
 import Quote from "./Message/Quote";
 
 function TemplateVarInput({
@@ -198,17 +203,23 @@ export default function ChatFooter() {
     (c) => c.type === "BUTTONS",
   );
 
-  const bodyExamples = templateBody?.example?.body_text[0] || [];
-  const headExamples = templateHead?.example?.header_text || [];
+  // Numbered ({{1}}) or named ({{first_name}}): a value per variable, in
+  // the order of `names`.
+  const bodyVars = templateVariables(templateBody?.text);
+  const headVars = templateVariables(templateHead?.text);
+  const bodyExamples = templateExamples(templateBody, bodyVars);
+  const headExamples = templateExamples(templateHead, headVars);
+  const bodyVarCount = bodyVars.names.length;
+  const headVarCount = headVars.names.length;
 
-  // Count how many variables are in the template body/header
-  const bodyVarCount = (templateBody?.text.match(/\{\{\d+\}\}/g) || []).length;
-  const headVarCount = (templateHead?.text?.match(/\{\{\d+\}\}/g) || []).length;
-
+  const filled = (values: string[], count: number) =>
+    Array.from({ length: count }, (_, i) => values[i] ?? "").every(
+      (v) => v.trim() !== "",
+    );
   const allVarsFilled =
     templateDraft &&
-    bodyVarValues.slice(0, bodyVarCount).every((v) => v.trim() !== "") &&
-    headVarValues.slice(0, headVarCount).every((v) => v.trim() !== "");
+    filled(bodyVarValues, bodyVarCount) &&
+    filled(headVarValues, headVarCount);
 
   function updateVarValues(bodyVars: string[], headVars: string[]) {
     if (!activeConvId || !templateDraftEntry) return;
@@ -344,23 +355,25 @@ export default function ChatFooter() {
     // contact sees it.
     const components: TemplateMessage["template"]["components"] = [];
 
-    if (headVarValues.length && headVarCount > 0) {
+    // A named variable's value carries its name.
+    const parameters = (values: string[], { names, named }: typeof bodyVars) =>
+      names.map((name, i) => ({
+        type: "text" as const,
+        text: values[i] ?? "",
+        ...(named && { parameter_name: name }),
+      }));
+
+    if (headVarCount > 0) {
       components.push({
         type: "header",
-        parameters: headVarValues.slice(0, headVarCount).map((text) => ({
-          type: "text" as const,
-          text,
-        })),
+        parameters: parameters(headVarValues, headVars),
       });
     }
 
-    if (bodyVarValues.length && bodyVarCount > 0) {
+    if (bodyVarCount > 0) {
       components.push({
         type: "body",
-        parameters: bodyVarValues.slice(0, bodyVarCount).map((text) => ({
-          type: "text" as const,
-          text,
-        })),
+        parameters: parameters(bodyVarValues, bodyVars),
       });
     }
 
@@ -422,35 +435,20 @@ export default function ChatFooter() {
 
     const parts: (string | { varIndex: number; isHeader: boolean })[] = [];
 
-    // Render header if present
-    if (templateHead?.text && headVarCount > 0) {
-      const headerSegments = templateHead.text.split(/(\{\{\d+\}\})/);
-      let headerIdx = 0;
-      for (const seg of headerSegments) {
-        const match = seg.match(/^\{\{(\d+)\}\}$/);
-        if (match) {
-          parts.push({ varIndex: headerIdx, isHeader: true });
-          headerIdx++;
-        } else if (seg) {
-          parts.push(seg);
-        }
+    // A variable that appears twice is one value, in two inputs.
+    if (templateHead?.text) {
+      for (const seg of templateSegments(templateHead.text, headVars.names)) {
+        parts.push(
+          typeof seg === "number" ? { varIndex: seg, isHeader: true } : seg,
+        );
       }
       parts.push("\n");
-    } else if (templateHead?.text) {
-      parts.push(templateHead.text + "\n");
     }
 
-    // Render body
-    const segments = templateBody.text.split(/(\{\{\d+\}\})/);
-    let bodyIdx = 0;
-    for (const seg of segments) {
-      const match = seg.match(/^\{\{(\d+)\}\}$/);
-      if (match) {
-        parts.push({ varIndex: bodyIdx, isHeader: false });
-        bodyIdx++;
-      } else if (seg) {
-        parts.push(seg);
-      }
+    for (const seg of templateSegments(templateBody.text, bodyVars.names)) {
+      parts.push(
+        typeof seg === "number" ? { varIndex: seg, isHeader: false } : seg,
+      );
     }
 
     // Render footer if present
@@ -468,8 +466,10 @@ export default function ChatFooter() {
               key={i}
               placeholder={
                 part.isHeader
-                  ? headExamples[part.varIndex] || `{{${part.varIndex + 1}}}`
-                  : bodyExamples[part.varIndex] || `{{${part.varIndex + 1}}}`
+                  ? headExamples[part.varIndex] ||
+                    `{{${headVars.names[part.varIndex]}}}`
+                  : bodyExamples[part.varIndex] ||
+                    `{{${bodyVars.names[part.varIndex]}}}`
               }
               value={
                 part.isHeader

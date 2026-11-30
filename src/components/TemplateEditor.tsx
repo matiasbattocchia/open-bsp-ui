@@ -65,7 +65,7 @@ export default function TemplateEditor({
       header: existingHeader?.text || "",
       headerVariable: existingHeader?.example?.header_text?.[0] || "",
       body: existingBody?.text || "",
-      bodyVariables: (existingBody?.example?.body_text[0] || []).map(
+      bodyVariables: (existingBody?.example?.body_text?.[0] || []).map(
         (v: string) => ({ value: v }),
       ),
       footer:
