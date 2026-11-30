@@ -560,13 +560,7 @@ export default function Message(props: UIMessage & { message: MessageRow }) {
       formatPhoneNumber(props.message.sender_address!)
     : undefined;
 
-  // A text naming a comment is the DM the comment opened the window for:
-  // Instagram addresses it by the comment, and it answers nothing.
-  const named = useQuotedMessage(props.message);
-  const quoted =
-    named?.content.kind === "comment" && props.message.content.type === "text"
-      ? undefined
-      : named;
+  const quoted = useQuotedMessage(props.message);
 
   // A comment shows the post it is on, unless it answers one that shows it:
   // the one it carries (filed before publications), or read in a chat, its

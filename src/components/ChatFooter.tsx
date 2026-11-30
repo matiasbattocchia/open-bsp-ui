@@ -305,14 +305,11 @@ export default function ChatFooter() {
     // If the conv has the `updated_at` unset, it means it has not been pushed to the DB yet.
     !conv.updated_at && (await pushConversationToDb(conv));
 
-    const re_message_id = privately
-      ? privately.comment.external_id!
-      : replyTo && replyRef(replyTo.message);
+    const re_message_id = replyTo && replyRef(replyTo.message);
 
     // A comment is answered with a comment under it, filed with it in its
     // post's publication; in a publication, the rest is a comment on the post.
-    // Anything else is a text naming what it answers. The DM a comment opens
-    // the window for names the comment too: Instagram addresses it by it.
+    // Anything else is a text naming what it answers.
     const filedIn =
       (comment && conversations.get(comment.conversation_id)) || conv;
     const record = newMessage(
