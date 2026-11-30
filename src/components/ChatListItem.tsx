@@ -444,7 +444,9 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
                     preview.content.kind !== "share" &&
                     preview.content.kind !== "unsupported" &&
                     (preview.content.text ??
-                      JSON.stringify(preview.content.data))}
+                      (preview.content.kind === "template"
+                        ? preview.content.data.name
+                        : JSON.stringify(preview.content.data)))}
                   {(preview?.content.type === "file" ||
                     (preview?.content.type === "data" &&
                       preview.content.kind === "media_placeholder")) &&

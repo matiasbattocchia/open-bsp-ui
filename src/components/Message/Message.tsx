@@ -110,6 +110,36 @@ export function Markdown({
   );
 }
 
+// TextMessage puts its header in as HTML: the template picker edits the
+// values inside it. A stored header is text, values included.
+function escapeHtml(text: string) {
+  return text.replace(
+    /[&<>"']/g,
+    (char) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        char
+      ]!,
+  );
+}
+
+const TEMPLATE_MEDIA = {
+  image: ["📷", "Foto"],
+  video: ["🎥", "Video"],
+  document: ["📄", "Documento"],
+  location: ["📍", "Ubicación"],
+} as const;
+
+/** A template's header as HTML: its text, or the kind of media it carries. */
+function templateHeader(
+  header: string | { type: keyof typeof TEMPLATE_MEDIA } | undefined,
+  t: (key: string) => string,
+) {
+  if (!header) return undefined;
+  if (typeof header === "string") return escapeHtml(header);
+  const [icon, label] = TEMPLATE_MEDIA[header.type] ?? ["📎", header.type];
+  return `${icon} ${escapeHtml(t(label))}`;
+}
+
 export function TextMessage({
   header,
   body,
@@ -639,6 +669,30 @@ export default function Message(props: UIMessage & { message: MessageRow }) {
       <TextMessage
         header={headerText}
         body={props.message.content.text ?? ""}
+        type="markdown"
+        direction={direction}
+        timestamp={props.message.timestamp}
+        status={direction === "outgoing" ? props.message.status : undefined}
+        fixedWidth={fixedWidth}
+      />
+    );
+    text = true;
+  } else if (
+    props.message.content.type === "data" &&
+    props.message.content.kind === "template"
+  ) {
+    // A template as the contact saw it, filled in by the database at insert:
+    // the body in text, beside its header, footer and buttons. One stored
+    // without them (sent before, or from an account whose templates were
+    // never read) shows its name, as code: names are snake_case, and
+    // underscores would read as italics.
+    const template = props.message.content;
+    content = (
+      <TextMessage
+        header={templateHeader(template.header, t)}
+        body={template.text ?? `\`${template.data.name}\``}
+        footer={template.footer}
+        buttons={template.buttons?.map((button) => button.title)}
         type="markdown"
         direction={direction}
         timestamp={props.message.timestamp}

@@ -340,17 +340,11 @@ export default function ChatFooter() {
     // If the conv has the `updated_at` unset, it means it has not been pushed to the DB yet.
     !conv.updated_at && (await pushConversationToDb(conv));
 
-    // Build rendered text
-    let bodyContent = templateBody.text;
-    let headContent = templateHead?.text;
+    // What Meta needs: the values. The database fills in the template as the
+    // contact sees it.
     const components: TemplateMessage["template"]["components"] = [];
 
     if (headVarValues.length && headVarCount > 0) {
-      let idx = 1;
-      for (const value of headVarValues.slice(0, headVarCount)) {
-        headContent = headContent?.replaceAll(`{{${idx}}}`, value);
-        idx++;
-      }
       components.push({
         type: "header",
         parameters: headVarValues.slice(0, headVarCount).map((text) => ({
@@ -361,11 +355,6 @@ export default function ChatFooter() {
     }
 
     if (bodyVarValues.length && bodyVarCount > 0) {
-      let idx = 1;
-      for (const value of bodyVarValues.slice(0, bodyVarCount)) {
-        bodyContent = bodyContent.replaceAll(`{{${idx}}}`, value);
-        idx++;
-      }
       components.push({
         type: "body",
         parameters: bodyVarValues.slice(0, bodyVarCount).map((text) => ({
@@ -405,13 +394,6 @@ export default function ChatFooter() {
       template.components = components;
     }
 
-    // Build rendered text for display
-    const renderedParts: string[] = [];
-    if (headContent) renderedParts.push(`*${headContent}*`);
-    renderedParts.push(bodyContent);
-    if (templateFoot?.text) renderedParts.push(`_${templateFoot.text}_`);
-    const renderedBody = renderedParts.join("\n\n");
-
     const record = newMessage(
       conv,
       {
@@ -419,7 +401,6 @@ export default function ChatFooter() {
         type: "data",
         kind: "template",
         data: template,
-        text: renderedBody,
       },
       agentId,
     );
