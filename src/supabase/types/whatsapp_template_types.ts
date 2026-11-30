@@ -36,6 +36,8 @@ export type TemplateData = {
     | ButtonsComponent
   )[];
   sub_category: "CUSTOM";
+  // Named variables ({{first_name}}) or numbered ({{1}}), set at creation.
+  parameter_format?: "NAMED" | "POSITIONAL";
 };
 
 type HeaderComponent = {

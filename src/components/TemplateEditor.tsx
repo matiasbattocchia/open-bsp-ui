@@ -1,4 +1,4 @@
-import { type ChangeEvent, useEffect, useRef } from "react";
+import { type ChangeEvent, useEffect, useRef, useState } from "react";
 import { type TemplateData } from "@/supabase/client";
 import { useTranslation } from "@/hooks/useTranslation";
 import { PlusIcon } from "lucide-react";
@@ -12,16 +12,69 @@ import SelectField from "./SelectField";
 import { useNavigate } from "@tanstack/react-router";
 import { useCreateTemplate, useUpdateTemplate } from "@/queries/useTemplates";
 import { useCurrentAgent } from "@/queries/useAgents";
+import { templateExamples, templateVariables } from "@/utils/TemplateVariables";
 
 interface TemplateFormData {
   name: string;
   language: string;
   category: "MARKETING" | "UTILITY";
+  variables: "NAMED" | "POSITIONAL";
   header: string;
   headerVariable: string;
   body: string;
   bodyVariables: { value: string }[];
   footer: string;
+}
+
+// The name for a new named variable: lowercase, spaces as underscores.
+function VariableName({
+  onAdd,
+  onCancel,
+}: {
+  onAdd: (name: string) => void;
+  onCancel: () => void;
+}) {
+  const { translate: t } = useTranslation();
+  const [name, setName] = useState("");
+  const valid = /^[a-z][a-z0-9_]*$/.test(name);
+
+  return (
+    <div className="self-end flex items-center gap-[8px] mt-[6px]">
+      <input
+        type="text"
+        className="text"
+        autoFocus
+        placeholder={t("nombre_de_variable")}
+        value={name}
+        onChange={(e) =>
+          setName(e.target.value.toLowerCase().replace(/ /g, "_"))
+        }
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            if (valid) onAdd(name);
+          } else if (e.key === "Escape") {
+            onCancel();
+          }
+        }}
+      />
+      <button
+        type="button"
+        className="text-primary text-[14px] disabled:opacity-50"
+        disabled={!valid}
+        onClick={() => onAdd(name)}
+      >
+        {t("Agregar")}
+      </button>
+      <button
+        type="button"
+        className="text-muted-foreground text-[14px]"
+        onClick={onCancel}
+      >
+        {t("Cancelar")}
+      </button>
+    </div>
+  );
 }
 
 export default function TemplateEditor({
@@ -48,6 +101,8 @@ export default function TemplateEditor({
   const existingBody = existingTemplate?.components.find(
     (c) => c.type === "BODY",
   );
+  const existingHeaderVars = templateVariables(existingHeader?.text);
+  const existingBodyVars = templateVariables(existingBody?.text);
 
   const {
     register,
@@ -62,11 +117,19 @@ export default function TemplateEditor({
       name: existingTemplate?.name || "",
       language: existingTemplate?.language || currentLanguage || "es",
       category: existingTemplate?.category || "MARKETING",
+      // New templates name their variables; one that exists keeps its kind.
+      variables: existingTemplate
+        ? (existingTemplate.parameter_format ??
+          (existingBodyVars.named || existingHeaderVars.named
+            ? "NAMED"
+            : "POSITIONAL"))
+        : "NAMED",
       header: existingHeader?.text || "",
-      headerVariable: existingHeader?.example?.header_text?.[0] || "",
+      headerVariable:
+        templateExamples(existingHeader, existingHeaderVars)[0] || "",
       body: existingBody?.text || "",
-      bodyVariables: (existingBody?.example?.body_text?.[0] || []).map(
-        (v: string) => ({ value: v }),
+      bodyVariables: templateExamples(existingBody, existingBodyVars).map(
+        (value) => ({ value }),
       ),
       footer:
         existingTemplate?.components.find((c) => c.type === "FOOTER")?.text ||
@@ -90,6 +153,32 @@ export default function TemplateEditor({
   const languageValue = watch("language");
   const headerVariableValue = watch("headerVariable");
   const bodyVariablesValue = watch("bodyVariables");
+  const named = watch("variables") === "NAMED";
+
+  // A named variable's name: lowercase letters, numbers and underscores.
+  const NAME = /^[a-z][a-z0-9_]*$/;
+
+  // A part's variables in order of first appearance, as they are written:
+  // names, or numbers (renumbered 1..n when sent).
+  function varLabels(text: string): string[] {
+    if (!named) return getVarNumbers(text).map(String);
+    const vars = templateVariables(text);
+    return vars.named ? vars.names : [];
+  }
+
+  // The kind the selector says, or what the text should change.
+  function kindError(text: string) {
+    if (named && /\{\{\d+\}\}/.test(text)) {
+      return t("Las variables deben tener nombre, como {{nombre}}");
+    }
+    if (!named && /\{\{[A-Za-z_][A-Za-z0-9_]*\}\}/.test(text)) {
+      return t("Las variables deben ser números, como {{1}}");
+    }
+    if (named && varLabels(text).some((name) => !NAME.test(name))) {
+      return t("Usá minúsculas, números y guiones bajos");
+    }
+    return true;
+  }
 
   // Get unique variable numbers from text, in order of appearance
   function getVarNumbers(text: string): number[] {
@@ -147,27 +236,135 @@ export default function TemplateEditor({
     );
   }
 
-  // Track actual variable numbers found in body text
-  const bodyVarNumbers = getVarNumbers(bodyText);
+  // The body's variables, as written: names, or numbers
+  const bodyVarLabels = varLabels(bodyText);
+  const headerVarName = varLabels(headerText || "")[0];
+
+  // Where a named variable goes while its name is asked for.
+  const [naming, setNaming] = useState<{
+    part: "header" | "body";
+    pos: number;
+  } | null>(null);
+
+  // Writes a variable into a part at `pos`, and puts the cursor after it.
+  function insertVariable(
+    part: "header" | "body",
+    token: string,
+    pos?: number,
+  ) {
+    const el = part === "body" ? bodyRef.current : headerRef.current;
+    const current = watch(part) || "";
+    const at = pos ?? el?.selectionStart ?? current.length;
+    const next = insertAtPos(current, at, token);
+    setValue(part, next, { shouldDirty: true, shouldValidate: true });
+    const cursorPos = next.indexOf(token, at > 0 ? at - 1 : 0) + token.length;
+    requestAnimationFrame(() => {
+      el?.focus();
+      el?.setSelectionRange(cursorPos, cursorPos);
+    });
+  }
+
+  // Named: ask for the name first. Numbered: the next number.
+  function addVariable(part: "header" | "body") {
+    const el = part === "body" ? bodyRef.current : headerRef.current;
+    if (named) {
+      setNaming({
+        part,
+        pos: el?.selectionStart ?? (watch(part) || "").length,
+      });
+      return;
+    }
+    const nums = getVarNumbers(watch(part) || "");
+    const next =
+      part === "header" ? 1 : nums.length ? Math.max(...nums) + 1 : 1;
+    insertVariable(part, `{{${next}}}`);
+  }
+
+  function namingFor(part: "header" | "body") {
+    return (
+      naming?.part === part && (
+        <VariableName
+          onAdd={(name) => {
+            insertVariable(part, `{{${name}}}`, naming.pos);
+            setNaming(null);
+          }}
+          onCancel={() => setNaming(null)}
+        />
+      )
+    );
+  }
 
   // Sync bodyVariables field count with unique variables in body text
   useEffect(() => {
     const currentVars = bodyVariablesValue || [];
-    if (bodyVarNumbers.length !== currentVars.length) {
+    if (bodyVarLabels.length !== currentVars.length) {
       const newFields = Array.from(
-        { length: bodyVarNumbers.length },
+        { length: bodyVarLabels.length },
         (_, i) => ({
           value: currentVars[i]?.value || "",
         }),
       );
       replace(newFields);
     }
-  }, [bodyText]);
+  }, [bodyText, named]);
+
+  // Switching kinds rewrites what is written: {{1}} becomes {{variable_1}},
+  // and names become numbers in the order they first appear.
+  const lastKind = useRef(named);
+  useEffect(() => {
+    if (lastKind.current === named) return;
+    lastKind.current = named;
+    for (const field of ["header", "body"] as const) {
+      const text = watch(field) || "";
+      const converted = named
+        ? text.replace(/\{\{(\d+)\}\}/g, "{{variable_$1}}")
+        : templateVariables(text).names.reduce(
+            (out, name, i) => out.replaceAll(`{{${name}}}`, `{{${i + 1}}}`),
+            text,
+          );
+      if (converted !== text) {
+        setValue(field, converted, { shouldDirty: true, shouldValidate: true });
+      }
+    }
+  }, [named, setValue, watch]);
+
+  // Examples as Meta takes them: in order for numbers (renumbered 1..n),
+  // by name for names.
+  function bodyExample(text: string, values: string[]) {
+    if (named) {
+      const labels = varLabels(text);
+      return labels.length
+        ? {
+            example: {
+              body_text_named_params: labels.map((param_name, i) => ({
+                param_name,
+                example: values[i] || "",
+              })),
+            },
+          }
+        : {};
+    }
+    return values.length
+      ? { example: { body_text: [values] as [string[]] } }
+      : {};
+  }
+
+  function headerExample(text: string, value: string) {
+    const name = varLabels(text)[0];
+    if (!name || !value) return {};
+    return named
+      ? {
+          example: {
+            header_text_named_params: [{ param_name: name, example: value }],
+          },
+        }
+      : { example: { header_text: [value] as [string] } };
+  }
 
   // Build TemplateData from watched form values for preview
   // Renumber for preview so {{N}} indices match example array positions
-  const { text: previewBody } = renumberVars(bodyText);
-  const previewVars = bodyVarNumbers.map(
+  const previewBody = named ? bodyText : renumberVars(bodyText).text;
+  const previewVars = bodyVarLabels.map(
     (_, i) => bodyVariablesValue?.[i]?.value || "",
   );
 
@@ -185,32 +382,24 @@ export default function TemplateEditor({
               type: "HEADER" as const,
               text: headerText,
               format: "TEXT" as const,
-              ...(headerText.includes("{{1}}") && headerVariableValue
-                ? {
-                    example: { header_text: [headerVariableValue] as [string] },
-                  }
-                : {}),
+              ...headerExample(headerText, headerVariableValue),
             },
           ]
         : []),
       {
         type: "BODY",
         text: previewBody,
-        ...(previewVars.length
-          ? {
-              example: {
-                body_text: [previewVars],
-              },
-            }
-          : {}),
+        ...bodyExample(bodyText, previewVars),
       },
       ...(footerText ? [{ type: "FOOTER" as const, text: footerText }] : []),
     ],
   };
 
   function onSubmit(data: TemplateFormData) {
-    // Renumber variables to contiguous 1..n on submit
-    const { text: renumberedBody, ordered } = renumberVars(data.body);
+    // Renumber variables to contiguous 1..n on submit; names stay
+    const { text: renumberedBody, ordered } = named
+      ? { text: data.body, ordered: varLabels(data.body) }
+      : renumberVars(data.body);
     const reorderedVars = ordered.map(
       (_, i) => data.bodyVariables[i]?.value || "",
     );
@@ -222,6 +411,7 @@ export default function TemplateEditor({
       category: data.category,
       sub_category: "CUSTOM",
       language: data.language,
+      parameter_format: data.variables,
       components: [
         ...(data.header
           ? [
@@ -229,26 +419,14 @@ export default function TemplateEditor({
                 type: "HEADER" as const,
                 text: data.header,
                 format: "TEXT" as const,
-                ...(data.header.includes("{{1}}") && data.headerVariable
-                  ? {
-                      example: {
-                        header_text: [data.headerVariable] as [string],
-                      },
-                    }
-                  : {}),
+                ...headerExample(data.header, data.headerVariable),
               },
             ]
           : []),
         {
           type: "BODY",
           text: renumberedBody,
-          ...(reorderedVars.length
-            ? {
-                example: {
-                  body_text: [reorderedVars],
-                },
-              }
-            : {}),
+          ...bodyExample(data.body, reorderedVars),
         },
         ...(data.footer
           ? [{ type: "FOOTER" as const, text: data.footer }]
@@ -294,6 +472,18 @@ export default function TemplateEditor({
             ]}
           />
 
+          {/* Variables: named or numbered, fixed once the template exists */}
+          <SelectField<TemplateFormData>
+            name="variables"
+            control={control}
+            label={t("Variables")}
+            disabled={!!existingTemplate}
+            options={[
+              { value: "NAMED", label: t("Con nombre") },
+              { value: "POSITIONAL", label: t("Numeradas") },
+            ]}
+          />
+
           {/* Name */}
           <label>
             <div className="label">{t("Nombre")}</div>
@@ -321,10 +511,20 @@ export default function TemplateEditor({
               <input
                 type="text"
                 className="text"
-                placeholder={t("Oferta para {{1}}")}
+                placeholder={
+                  named ? t("Oferta para {{nombre}}") : t("Oferta para {{1}}")
+                }
                 maxLength={60}
                 {...register("header", {
                   maxLength: { value: 60, message: t("Máximo 60 caracteres") },
+                  validate: (value) => {
+                    const kind = kindError(value);
+                    if (kind !== true) return kind;
+                    if (varLabels(value).length > 1) {
+                      return t("El encabezado admite una sola variable");
+                    }
+                    return true;
+                  },
                 })}
                 ref={(e) => {
                   register("header").ref(e);
@@ -334,35 +534,23 @@ export default function TemplateEditor({
               <FieldError error={errors.header} />
             </label>
 
-            {!headerText?.includes("{{1}}") && (
+            {!headerVarName && !naming && (
               <button
                 type="button"
                 className="self-end flex items-center gap-[3px] text-primary text-[14px] mt-[6px]"
-                onClick={() => {
-                  const el = headerRef.current;
-                  const current = watch("header");
-                  const pos = el?.selectionStart ?? current.length;
-                  const newHeader = insertAtPos(current, pos, "{{1}}");
-                  setValue("header", newHeader, { shouldDirty: true });
-                  const cursorPos =
-                    newHeader.indexOf("{{1}}", pos > 0 ? pos - 1 : 0) +
-                    "{{1}}".length;
-                  requestAnimationFrame(() => {
-                    el?.focus();
-                    el?.setSelectionRange(cursorPos, cursorPos);
-                  });
-                }}
+                onClick={() => addVariable("header")}
               >
                 <PlusIcon className="w-[16px] h-[16px]" />
                 {t("Agregar variable")}
               </button>
             )}
+            {namingFor("header")}
           </div>
 
-          {headerText?.includes("{{1}}") && (
+          {headerVarName && (
             <label>
               <div className="label">
-                {t("Variable de encabezado")} {"{{1}}"}
+                {t("Variable de encabezado")} {`{{${headerVarName}}}`}
               </div>
               <input
                 type="text"
@@ -370,7 +558,7 @@ export default function TemplateEditor({
                 placeholder={t("Ejemplo: Juan, #1234...")}
                 {...register("headerVariable", {
                   validate: (value) =>
-                    headerText?.includes("{{1}}") && !value
+                    headerVarName && !value
                       ? t("Ingresá un ejemplo para la variable")
                       : true,
                 })}
@@ -387,7 +575,11 @@ export default function TemplateEditor({
                 className="text"
                 rows={4}
                 maxLength={1024}
-                placeholder={t("Hola {{1}}, tu pedido está listo.")}
+                placeholder={
+                  named
+                    ? t("Hola {{nombre}}, tu pedido está listo.")
+                    : t("Hola {{1}}, tu pedido está listo.")
+                }
                 {...register("body", {
                   required: t("El cuerpo es obligatorio"),
                   maxLength: {
@@ -396,11 +588,11 @@ export default function TemplateEditor({
                   },
                   validate: (value) => {
                     const trimmed = value.trim();
-                    if (/^\{\{\d+\}\}/.test(trimmed))
+                    if (/^\{\{[A-Za-z0-9_]+\}\}/.test(trimmed))
                       return t("El cuerpo no puede empezar con una variable");
-                    if (/\{\{\d+\}\}$/.test(trimmed))
+                    if (/\{\{[A-Za-z0-9_]+\}\}$/.test(trimmed))
                       return t("El cuerpo no puede terminar con una variable");
-                    return true;
+                    return kindError(value);
                   },
                 })}
                 ref={(e) => {
@@ -412,39 +604,23 @@ export default function TemplateEditor({
 
             <FieldError error={errors.body} />
 
-            <button
-              type="button"
-              className="self-end flex items-center gap-[3px] text-primary text-[14px] mt-[6px]"
-              onClick={() => {
-                const el = bodyRef.current;
-                const current = watch("body");
-                const nums = getVarNumbers(current);
-                const next = nums.length > 0 ? Math.max(...nums) + 1 : 1;
-                const pos = el?.selectionStart ?? current.length;
-                const newBody = insertAtPos(current, pos, `{{${next}}}`);
-                setValue("body", newBody, {
-                  shouldDirty: true,
-                  shouldValidate: true,
-                });
-                // Restore cursor after the inserted variable
-                const cursorPos =
-                  newBody.indexOf(`{{${next}}}`, pos > 0 ? pos - 1 : 0) +
-                  `{{${next}}}`.length;
-                requestAnimationFrame(() => {
-                  el?.focus();
-                  el?.setSelectionRange(cursorPos, cursorPos);
-                });
-              }}
-            >
-              <PlusIcon className="w-[16px] h-[16px]" />
-              {t("Agregar variable")}
-            </button>
+            {naming?.part !== "body" && (
+              <button
+                type="button"
+                className="self-end flex items-center gap-[3px] text-primary text-[14px] mt-[6px]"
+                onClick={() => addVariable("body")}
+              >
+                <PlusIcon className="w-[16px] h-[16px]" />
+                {t("Agregar variable")}
+              </button>
+            )}
+            {namingFor("body")}
           </div>
 
           {/* Body variables */}
           {fields.map((field, idx) => (
             <label key={field.id}>
-              <div className="label">{`{{${bodyVarNumbers[idx] ?? idx + 1}}}`}</div>
+              <div className="label">{`{{${bodyVarLabels[idx] ?? idx + 1}}}`}</div>
               <input
                 type="text"
                 className="text"

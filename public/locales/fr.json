@@ -533,5 +533,16 @@
   "Comentario": "Commentaire",
   "Instagram permite un mensaje privado por comentario, dentro de los 7 días. Para responder en público, responde al comentario.": "Instagram autorise un message privé par commentaire, dans les 7 jours. Pour répondre publiquement, répondez au commentaire.",
   "Mensaje privado, cerrará en": "Message privé, se fermera dans",
-  "Un mensaje privado a quien comentó, cerrará en": "Un message privé à l'auteur du commentaire, se fermera dans"
+  "Un mensaje privado a quien comentó, cerrará en": "Un message privé à l'auteur du commentaire, se fermera dans",
+  "Variables": "Variables",
+  "Con nombre": "Nommées",
+  "Numeradas": "Numérotées",
+  "Agregar": "Ajouter",
+  "nombre_de_variable": "nom_de_variable",
+  "Las variables deben tener nombre, como {{nombre}}": "Les variables doivent avoir un nom, comme {{nom}}",
+  "Las variables deben ser números, como {{1}}": "Les variables doivent être des numéros, comme {{1}}",
+  "Usá minúsculas, números y guiones bajos": "Utilisez des minuscules, des chiffres et des tirets bas",
+  "El encabezado admite una sola variable": "L'en-tête n'accepte qu'une seule variable",
+  "Oferta para {{nombre}}": "Offre pour {{nom}}",
+  "Hola {{nombre}}, tu pedido está listo.": "Bonjour {{nom}}, votre commande est prête."
 }

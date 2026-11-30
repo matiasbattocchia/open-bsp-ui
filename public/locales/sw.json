@@ -533,5 +533,16 @@
   "Comentario": "Maoni",
   "Instagram permite un mensaje privado por comentario, dentro de los 7 días. Para responder en público, responde al comentario.": "Instagram inaruhusu ujumbe mmoja wa faragha kwa kila maoni, ndani ya siku 7. Ili kujibu hadharani, jibu maoni hayo.",
   "Mensaje privado, cerrará en": "Ujumbe wa faragha, itafungwa baada ya",
-  "Un mensaje privado a quien comentó, cerrará en": "Ujumbe mmoja wa faragha kwa aliyetoa maoni, itafungwa baada ya"
+  "Un mensaje privado a quien comentó, cerrará en": "Ujumbe mmoja wa faragha kwa aliyetoa maoni, itafungwa baada ya",
+  "Variables": "Vigezo",
+  "Con nombre": "Zenye majina",
+  "Numeradas": "Zenye namba",
+  "Agregar": "Ongeza",
+  "nombre_de_variable": "jina_la_kigezo",
+  "Las variables deben tener nombre, como {{nombre}}": "Vigezo lazima viwe na jina, kama {{jina}}",
+  "Las variables deben ser números, como {{1}}": "Vigezo lazima viwe namba, kama {{1}}",
+  "Usá minúsculas, números y guiones bajos": "Tumia herufi ndogo, namba na mistari ya chini",
+  "El encabezado admite una sola variable": "Kichwa kinakubali kigezo kimoja tu",
+  "Oferta para {{nombre}}": "Toleo kwa {{jina}}",
+  "Hola {{nombre}}, tu pedido está listo.": "Habari {{jina}}, agizo lako liko tayari."
 }

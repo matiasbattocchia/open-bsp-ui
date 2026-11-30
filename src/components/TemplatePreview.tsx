@@ -1,6 +1,7 @@
 import { type FormEventHandler, useEffect, useMemo, useState } from "react";
 import { type TemplateData } from "@/supabase/client";
 import { InMessage, OutMessage, TextMessage } from "./Message/Message";
+import { templateExamples, templateVariables } from "@/utils/TemplateVariables";
 
 export default function TemplatePreview({
   template: { components },
@@ -43,13 +44,16 @@ export default function TemplatePreview({
   let headPlaceholders = head?.text;
   let bodyPlaceholders = body.text;
 
-  const headExamples = head?.example?.header_text || [];
+  // Numbered ({{1}}) or named ({{first_name}}): an example per variable.
+  const headVars = templateVariables(head?.text);
+  const bodyVars = templateVariables(body.text);
+  const headExamples = templateExamples(head, headVars);
   const bodyExamplesMemo = useMemo(
-    () => body.example?.body_text?.[0] || [],
-    [body.example?.body_text],
+    () => templateExamples(body, templateVariables(body.text)),
+    [body],
   );
   const bodyExamples = editMode
-    ? body.example?.body_text?.[0] || []
+    ? templateExamples(body, bodyVars)
     : bodyExamplesMemo;
 
   const buttons = butt?.buttons;
@@ -65,26 +69,22 @@ export default function TemplatePreview({
   const effectiveHeadValues = editMode ? headExamples : headValues;
   const effectiveBodyValues = editMode ? bodyExamples : bodyValues;
 
-  let idx = 1;
-  for (const value of effectiveHeadValues) {
+  for (const [i, value] of effectiveHeadValues.entries()) {
     headPlaceholders = headPlaceholders?.replaceAll(
-      `{{${idx}}}`,
+      `{{${headVars.names[i]}}}`,
       editMode
         ? value
-        : `<span id="${idx}" class="templateField templateHeader" contentEditable>${value}</span>`,
+        : `<span id="${i + 1}" class="templateField templateHeader" contentEditable>${value}</span>`,
     );
-    idx++;
   }
 
-  idx = 1;
-  for (const value of effectiveBodyValues) {
+  for (const [i, value] of effectiveBodyValues.entries()) {
     bodyPlaceholders = bodyPlaceholders.replaceAll(
-      `{{${idx}}}`,
+      `{{${bodyVars.names[i]}}}`,
       editMode
         ? value
-        : `<span id="${idx}" class="templateField templateBody" contentEditable>${value}</span>`,
+        : `<span id="${i + 1}" class="templateField templateBody" contentEditable>${value}</span>`,
     );
-    idx++;
   }
 
   const onInputHandler: FormEventHandler<HTMLDivElement> = (event) => {
