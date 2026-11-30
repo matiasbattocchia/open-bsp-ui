@@ -312,9 +312,33 @@ export type CommentPart = DataPart<
   }
 > & { text: string };
 
+/**
+ * A post of the account's: the first row of its publication (a conversation
+ * of type `publication`), the medium in `file`, the caption in `text`.
+ *
+ * Outgoing, the dispatcher publishes it instead of sending it to anyone. On
+ * Instagram an image (JPEG only) is a feed post and a video a reel; `story`
+ * makes either a story, which shows no caption. Scheduling is the row's
+ * `timestamp`, as for any message.
+ *
+ * The platform's id for the post is the row's `external_id`, and its
+ * publication's: a story reply or a shared post names it in `re_message_id`.
+ * `url` is the post's permalink, filled in on publishing.
+ */
+export type PostPart = DataPart<"post", { story?: boolean; url?: string }> & {
+  file: FilePart["file"];
+  text?: string;
+};
+
 // Multi-part messages
 
-export type Part = TextPart | DataPart | FilePart | SharePart | CommentPart;
+export type Part =
+  | TextPart
+  | DataPart
+  | FilePart
+  | SharePart
+  | CommentPart
+  | PostPart;
 
 // Parts type is not used yet. It is a proof of concept.
 export type Parts = {
@@ -398,6 +422,7 @@ export type OutgoingMessage = {
     | ReactionPart
     | SharePart
     | CommentPart
+    | PostPart
   );
 
 /**
