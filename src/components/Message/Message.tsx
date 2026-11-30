@@ -11,6 +11,7 @@ import AudioMessage from "./AudioMessage";
 import DocumentMessage from "./DocumentMessage";
 import ImageMessage from "./ImageMessage";
 import VideoMessage from "./VideoMessage";
+import PartsMessage from "./PartsMessage";
 import { mediaCategory, shareLabel, unsupportedLabel } from "./media";
 import StatusIcon from "./StatusIcon";
 import Quote, { PostQuote, type PostQuoteData } from "./Quote";
@@ -22,7 +23,7 @@ import {
   type ReactNode,
   useState,
 } from "react";
-import { Reply } from "lucide-react";
+import { ExternalLink, Reply } from "lucide-react";
 import { prettyPrintJson } from "pretty-print-json";
 import { useTranslation } from "@/hooks/useTranslation";
 import AvatarComponent from "@/components/Avatar";
@@ -44,14 +45,22 @@ import { POST_KINDS } from "@/supabase/types/message_types";
 export function postQuoteOf(row: PostRow): PostQuoteData {
   const content = row.content as {
     kind?: string;
-    data?: { url?: string };
+    data?: { url?: string; options?: { photo_cover_index?: number } };
     file?: { mime_type?: string; uri?: string };
     parts?: { file?: { mime_type?: string; uri?: string } }[];
     text?: string;
   };
-  // A carousel's cover is its first image.
+  // A carousel's cover is its first image; a TikTok photo post's, the photo
+  // it was published with as its cover.
+  const coverIndex =
+    row.service === "tiktok"
+      ? content.data?.options?.photo_cover_index
+      : undefined;
   const file =
     content.file ??
+    (coverIndex !== undefined
+      ? content.parts?.[coverIndex]?.file
+      : undefined) ??
     content.parts?.find((p) => p.file?.mime_type?.startsWith("image/"))?.file ??
     content.parts?.[0]?.file;
   const video =
@@ -392,6 +401,23 @@ function ReplyButton({
   );
 }
 
+// Where a post shown as its media is on the service.
+function PostLink({ url }: { url: string }) {
+  const { translate: t } = useTranslation();
+
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="flex items-center gap-1 px-[6px] pt-[3px] pb-[5px] text-[13px] text-primary hover:underline w-fit"
+    >
+      <ExternalLink className="w-[14px] h-[14px]" />
+      {t("Ver publicación")}
+    </a>
+  );
+}
+
 // The message answered, atop the answer. A media bubble keeps its own width:
 // the quote fits in it.
 function QuoteSlot({ quote, text }: { quote: ReactNode; text?: boolean }) {
@@ -588,7 +614,7 @@ export default function Message(props: UIMessage & { message: MessageRow }) {
     props.message.content.kind === "comment"
       ? publicationPost && postQuoteOf(publicationPost)
       : props.message.content.kind === "post" &&
-          props.message.content.type !== "file"
+          props.message.content.type === "data"
         ? postQuoteOf(props.message)
         : undefined;
   const quote = quoted ? (
@@ -711,14 +737,28 @@ export default function Message(props: UIMessage & { message: MessageRow }) {
       />
     );
     text = true;
+  } else if (props.message.content.type === "parts") {
+    // Several media in one message: a contact's attachments, or a carousel
+    // the account posted. Downloaded at once while recent, as a photo is, and
+    // a post always: it heads its publication.
+    content = (
+      <PartsMessage
+        content={props.message.content}
+        timestamp={props.message.timestamp}
+        status={direction === "outgoing" ? props.message.status : undefined}
+        direction={direction}
+        load={
+          props.message.content.kind === "post" ||
+          dayjs(props.message.timestamp).isAfter(dayjs().subtract(1, "day"))
+        }
+      />
+    );
   } else if (
     props.message.content.kind === "post" &&
-    props.message.content.type !== "file"
+    props.message.content.type === "data"
   ) {
-    // A carousel, or a post known only by its id: its caption, its cover
-    // quoted atop. A post with its medium is a file, shown as one.
-    // One of the account's posts, quoted atop its caption: what heads its
-    // publication.
+    // A post known only by its id: its caption, its cover quoted atop. A post
+    // with its media is a file or a bundle, shown as one.
     content = (
       <TextMessage
         header={headerText}
@@ -881,6 +921,22 @@ export default function Message(props: UIMessage & { message: MessageRow }) {
     } else {
       content = <DocumentMessage {...props.message} />;
     }
+  }
+
+  // A post shown as its media links to itself atop them, as one known only by
+  // its id does through its quote.
+  const postUrl =
+    props.message.sender_address === null &&
+    (POST_KINDS as readonly string[]).includes(props.message.content.kind) &&
+    props.message.content.type !== "data" &&
+    (props.message.content as { data?: { url?: string } }).data?.url;
+  if (postUrl) {
+    content = (
+      <>
+        <PostLink url={postUrl} />
+        {content}
+      </>
+    );
   }
 
   return (

@@ -13,11 +13,16 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { useCurrentAgents } from "@/queries/useAgents";
 import { useContactAddress } from "@/queries/useContactsAddresses";
 import { useCurrentOrganization } from "@/queries/useOrganizations";
-import { useStoredImage } from "@/queries/useStoredImage";
+import { useStoredImage, useStoredMedia } from "@/queries/useStoredImage";
 import { formatPhoneNumber } from "@/utils/FormatUtils";
 import { scrollToMessage } from "@/utils/ReplyUtils";
 import { mediaPreview } from "../ChatListItem";
-import { mediaCategory, shareLabel, unsupportedLabel } from "./media";
+import {
+  bundleMedia,
+  mediaCategory,
+  shareLabel,
+  unsupportedLabel,
+} from "./media";
 
 type Translate = (text: string) => string;
 
@@ -30,10 +35,14 @@ function summary(
 
   if (
     content.type === "file" ||
+    content.type === "parts" ||
     (content.type === "data" && content.kind === "media_placeholder")
   ) {
     const { mediaIcon, mediaPreviewContent } = mediaPreview(t, message);
-    return { icon: mediaIcon, text: content.text || mediaPreviewContent };
+    return {
+      icon: mediaIcon,
+      text: (content.type !== "parts" && content.text) || mediaPreviewContent,
+    };
   }
 
   if (content.type === "text") return { text: content.text };
@@ -113,6 +122,15 @@ export default function Quote({
       message.content.file.mime_type || "",
     ) === "image";
   const picture = useObjectUrl(image ? blob : undefined);
+  // A bundle's first photo, once its grid has it.
+  const bundlePhoto = useStoredMedia(
+    message.content.type === "parts"
+      ? bundleMedia(message.content.parts).flatMap((m) =>
+          m.kind === "image" ? [m.part.file.uri] : [],
+        )[0]
+      : undefined,
+    false,
+  );
 
   return (
     <QuoteFrame
@@ -120,7 +138,7 @@ export default function Quote({
       title={author}
       icon={icon}
       text={text}
-      thumbnail={picture}
+      thumbnail={picture ?? bundlePhoto}
       onClick={() => scrollToMessage(message.id)}
       onClose={onClose}
     />

@@ -27,7 +27,14 @@ dayjs.extend(localizedFormat);
 import { TickContext } from "@/contexts/useTick";
 import { useTranslation } from "@/hooks/useTranslation";
 import { AtSign } from "lucide-react";
-import { mediaCategory, shareLabel, unsupportedLabel } from "./Message/media";
+import {
+  bundleLabel,
+  bundleMedia,
+  bundleText,
+  mediaCategory,
+  shareLabel,
+  unsupportedLabel,
+} from "./Message/media";
 
 import { useCurrentAgent, useCurrentAgents } from "@/queries/useAgents";
 import { useContactAddress } from "@/queries/useContactsAddresses";
@@ -60,6 +67,24 @@ export function mediaPreview(
       </div>
     );
     mediaPreviewContent = t("Contenido multimedia no disponible");
+    return { mediaIcon, mediaPreviewContent };
+  }
+
+  // Several media: their words, or what they are (3 photos), by the icon of
+  // what they are.
+  if (message.content.type === "parts") {
+    const label = bundleLabel(
+      bundleMedia(message.content.parts),
+      t as (text: string) => string,
+    );
+    mediaIcon = (
+      <div>
+        <svg className={`${mediaIconClass} h-[20px] w-[16px]`}>
+          <use href={`/icons.svg#chat-${label.icon}`} />
+        </svg>
+      </div>
+    );
+    mediaPreviewContent = bundleText(message.content) ?? label.text;
     return { mediaIcon, mediaPreviewContent };
   }
 
@@ -451,6 +476,7 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
                         ? preview.content.data.name
                         : JSON.stringify(preview.content.data)))}
                   {(preview?.content.type === "file" ||
+                    preview?.content.type === "parts" ||
                     (preview?.content.type === "data" &&
                       preview.content.kind === "media_placeholder")) &&
                     mediaPreviewContent}
