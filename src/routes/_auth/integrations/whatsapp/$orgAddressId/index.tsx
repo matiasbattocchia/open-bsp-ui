@@ -70,14 +70,7 @@ function WhatsAppDetails() {
       return;
     }
 
-    disconnect.mutate(
-      { phone_number_id: integration.address },
-      {
-        onSuccess: () => {
-          void navigate({ to: "/integrations/whatsapp" });
-        },
-      },
-    );
+    disconnect.mutate({ phone_number_id: integration.address });
   };
 
   return (

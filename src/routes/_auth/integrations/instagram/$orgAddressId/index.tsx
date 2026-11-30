@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import SectionHeader from "@/components/SectionHeader";
 import SectionBody from "@/components/SectionBody";
 import Button from "@/components/Button";
@@ -25,7 +25,6 @@ export const Route = createFileRoute(
 
 function InstagramAddressDetail() {
   const { translate: t } = useTranslation();
-  const navigate = useNavigate();
   const { orgAddressId } = Route.useParams();
   const { data: integration } = useOrganizationAddress(orgAddressId);
   const disconnect = useInstagramDisconnect();
@@ -46,12 +45,7 @@ function InstagramAddressDetail() {
   const isConnected = integration.status === "connected";
 
   const handleDisconnect = () => {
-    disconnect.mutate(
-      { ig_user_id: integration.address },
-      {
-        onSuccess: () => navigate({ to: "/integrations/instagram" }),
-      },
-    );
+    disconnect.mutate({ ig_user_id: integration.address });
   };
 
   return (

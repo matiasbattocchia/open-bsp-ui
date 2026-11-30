@@ -54,9 +54,7 @@ function WhatsAppWebDetails() {
       : t("Conectado");
 
   const handleDisconnect = () => {
-    disconnect.mutate(integration.address, {
-      onSuccess: () => navigate({ to: "/integrations/whatsapp-web" }),
-    });
+    disconnect.mutate(integration.address);
   };
 
   return (
