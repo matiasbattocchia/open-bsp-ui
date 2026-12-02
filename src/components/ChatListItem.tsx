@@ -37,7 +37,12 @@ import {
 } from "./Message/media";
 
 import { useCurrentAgent, useCurrentAgents } from "@/queries/useAgents";
-import { useContactAddress } from "@/queries/useContactsAddresses";
+import {
+  contactPicture,
+  useContactAddress,
+} from "@/queries/useContactsAddresses";
+import { useMediaUrl } from "@/queries/useStoredImage";
+import { useSeen } from "@/hooks/useSeen";
 import { formatPhoneNumber, nameInitials } from "@/utils/FormatUtils";
 import { useNavigate } from "@tanstack/react-router";
 
@@ -311,7 +316,7 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
 
   const isPinned = membershipExtra?.pinned;
 
-  // Instagram and TikTok contacts both read as @username, with a picture.
+  // Instagram and TikTok contacts both read as @username.
   const publicationName = usePublicationName(conversation);
   const igExtra =
     conversation?.service === "instagram" || conversation?.service === "tiktok"
@@ -320,6 +325,10 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
           | TikTokContactAddressExtra
           | null)
       : null;
+
+  // The contact's picture, downloaded once the row is on screen.
+  const [avatarRef, avatarSeen] = useSeen<HTMLDivElement>();
+  const picture = useMediaUrl(contactPicture(contactAddress), avatarSeen);
 
   // Nearest name first: the address-book entry (saved name over push name,
   // see contactName), then the conversation. The conversation's name is last
@@ -385,10 +394,13 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
             void navigate({ to: "/conversations", hash: itemId });
           }}
         >
-          <div className="profile-picture pl-[10px] pr-[15px] flex items-center">
+          <div
+            ref={avatarRef}
+            className="profile-picture pl-[10px] pr-[15px] flex items-center"
+          >
             <div className="relative">
               <Avatar
-                src={igExtra?.profile_picture_url}
+                src={picture}
                 fallback={nameInitials(name || "?")}
                 size={49}
                 className="bg-accent text-accent-foreground border border-border text-[16px]"

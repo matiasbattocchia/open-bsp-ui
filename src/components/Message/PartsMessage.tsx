@@ -6,7 +6,7 @@ import StatusIcon from "./StatusIcon";
 import { Markdown } from "./Message";
 import { bundleMedia, bundleText, type BundleMedium } from "./media";
 import { fileSize } from "./DocumentMessage";
-import { useStoredMedia, useStoredMediaUrls } from "@/queries/useStoredImage";
+import { useMediaUrl, useStoredMediaUrls } from "@/queries/useStoredImage";
 import { useTranslation } from "@/hooks/useTranslation";
 import type {
   Direction,
@@ -22,15 +22,6 @@ const MAX_TILES = 4;
 
 type Visual = Extract<BundleMedium, { kind: "image" | "video" }>;
 type Tile = Visual | Extract<BundleMedium, { kind: "missing" }>;
-
-/**
- * A stored file's URL: an internal one is downloaded (once `load`), a link is
- * the service's and shown as it is.
- */
-function useMediaUrl(uri: string | undefined, load: boolean) {
-  const stored = useStoredMedia(uri, load);
-  return uri?.startsWith("internal://") ? stored : uri;
-}
 
 /** Where each tile goes: one alone, two side by side, three under a wide one. */
 function tileClass(count: number, index: number) {

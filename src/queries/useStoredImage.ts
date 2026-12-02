@@ -36,6 +36,18 @@ export function useStoredMedia(
   return useObjectUrl(blob);
 }
 
+/**
+ * A stored file's URL: an internal one is downloaded (once `load`), a link is
+ * the service's and shown as it is.
+ */
+export function useMediaUrl(
+  uri: string | undefined,
+  load: boolean,
+): string | undefined {
+  const stored = useStoredMedia(uri, load);
+  return uri?.startsWith(BASE_URI) ? stored : uri;
+}
+
 /** A stored image (a post's cover), downloaded as soon as it is asked for. */
 export function useStoredImage(uri: string | undefined): string | undefined {
   return useStoredMedia(uri);

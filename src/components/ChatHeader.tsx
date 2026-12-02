@@ -5,7 +5,11 @@ import useBoundStore from "@/stores/useBoundStore";
 import { useTranslation } from "@/hooks/useTranslation";
 import { ArrowLeft } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
-import { useContactAddress } from "@/queries/useContactsAddresses";
+import {
+  contactPicture,
+  useContactAddress,
+} from "@/queries/useContactsAddresses";
+import { useMediaUrl } from "@/queries/useStoredImage";
 import {
   contactName,
   type InstagramContactAddressExtra,
@@ -34,7 +38,7 @@ export default function Header() {
     peer,
   );
 
-  // Instagram and TikTok contacts both read as @username, with a picture.
+  // Instagram and TikTok contacts both read as @username.
   const publicationName = usePublicationName(conversation);
   const igExtra =
     service === "instagram" || service === "tiktok"
@@ -43,6 +47,7 @@ export default function Header() {
           | TikTokContactAddressExtra
           | null)
       : null;
+  const picture = useMediaUrl(contactPicture(contactAddress), true);
 
   // Nearest name first: the address-book entry (saved name over push name,
   // see contactName), then the conversation. A group or channel finds no
@@ -86,7 +91,7 @@ export default function Header() {
       {/* Contact info */}
       <div className="profile-picture pr-[15px]">
         <Avatar
-          src={igExtra?.profile_picture_url}
+          src={picture}
           fallback={convInitials}
           size={40}
           className="bg-accent text-accent-foreground border border-border text-[16px]"

@@ -7,6 +7,12 @@ import {
 import useBoundStore from "@/stores/useBoundStore";
 import { queryKeys } from "./queryKeys";
 import type { Database } from "@/supabase/db_types";
+import type {
+  InstagramContactAddressExtra,
+  SlackContactAddressExtra,
+  TikTokContactAddressExtra,
+  WhatsAppContactAddressExtra,
+} from "@/supabase/types/extra_types";
 
 type Service = Database["public"]["Enums"]["service"];
 
@@ -43,6 +49,34 @@ export function useContactAddress(
     select: (data) => data.data,
     experimental_prefetchInRender: true,
   });
+}
+
+/**
+ * A contact's picture: a stored file (internal://) or the service's link.
+ * WhatsApp Web keeps it in the profile the bridge read; Instagram and TikTok
+ * in `picture`, their own expiring link standing in until a profile read
+ * stores one; Slack links it. Undefined when the service gives none.
+ */
+export function contactPicture(
+  row: ContactAddressRow | null | undefined,
+): string | undefined {
+  switch (row?.service) {
+    case "whatsapp-web":
+      return (
+        (row.extra as WhatsAppContactAddressExtra | null)?.profile?.picture ||
+        undefined
+      );
+    case "instagram":
+    case "tiktok": {
+      const extra = row.extra as
+        | InstagramContactAddressExtra
+        | TikTokContactAddressExtra
+        | null;
+      return extra?.picture ?? extra?.profile_picture_url;
+    }
+    case "slack":
+      return (row.extra as SlackContactAddressExtra | null)?.picture;
+  }
 }
 
 export function useContactsAddresses() {
