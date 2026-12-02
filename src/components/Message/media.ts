@@ -69,6 +69,11 @@ export function unsupportedLabel(
   if (content.data?.type === "viewOnce") {
     return t("Foto o video de una sola vez: solo se ve en el teléfono");
   }
+  if (content.data?.type === "senderDrop") {
+    return t(
+      "Mensaje de un grupo con chat restringido: solo se ve en el teléfono",
+    );
+  }
 
   return t("Mensaje no compatible");
 }

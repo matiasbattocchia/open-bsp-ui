@@ -560,6 +560,7 @@
   "Invitación al grupo": "Invitation to the group",
   "No se pudo descifrar el mensaje": "The message could not be decrypted",
   "Foto o video de una sola vez: solo se ve en el teléfono": "View-once photo or video: it can only be seen on the phone",
+  "Mensaje de un grupo con chat restringido: solo se ve en el teléfono": "Message in a group with restricted chat: it can only be seen on the phone",
   "Otra conexión tomó la sesión de WhatsApp Web.": "Another connection took over the WhatsApp Web session.",
   "No se envían ni reciben mensajes hasta que se reinicie el puente. Se vuelve a conectar sola entonces.": "Messages aren't sent or received until the bridge restarts; it reconnects by itself then.",
   "WhatsApp dejó de aceptar el cliente del puente hasta que se actualice.": "WhatsApp stopped accepting the bridge's client until it's updated.",
