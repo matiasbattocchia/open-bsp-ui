@@ -12,6 +12,8 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { useCurrentAgent } from "@/queries/useAgents";
 import { formatPhoneNumber } from "@/utils/FormatUtils";
 import AccountLimitAlert from "@/components/stats/AccountLimitAlert";
+import { AccountPicture } from "@/components/AccountAvatar";
+import type { WhatsAppOrganizationAddressExtra } from "@/supabase/client";
 import { useCanConnectAccount } from "@/queries/useBilling";
 import {
   activeIssue,
@@ -43,6 +45,8 @@ function WhatsAppWebDetails() {
     ["admin", "owner"].includes(agent?.role || "") ||
     (!!integration.agent_id && integration.agent_id === agent?.id);
   const isConnected = integration.status === "connected";
+  const profile = (integration.extra as WhatsAppOrganizationAddressExtra | null)
+    ?.profile;
 
   // Durable row status is the source of truth; live health refines the label.
   const statusText = !isWorking(integration)
@@ -71,6 +75,7 @@ function WhatsAppWebDetails() {
         {/* Re-pairing a disconnected number connects it anew: the cap counts
             only connected accounts. */}
         {!isConnected && <AccountLimitAlert />}
+        <AccountPicture row={integration} />
         <form>
           <label>
             <div className="label">{t("Número de teléfono")}</div>
@@ -81,6 +86,13 @@ function WhatsAppWebDetails() {
               readOnly
             />
           </label>
+
+          {profile?.about && (
+            <label>
+              <div className="label">{t("Acerca de")}</div>
+              <textarea className="text" value={profile?.about} readOnly />
+            </label>
+          )}
 
           <label>
             <div className="label">{t("Estado")}</div>

@@ -2,6 +2,12 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/supabase/client";
 import useBoundStore from "@/stores/useBoundStore";
 import { queryKeys } from "./queryKeys";
+import type { OrganizationAddressRow } from "@/supabase/types/database_types";
+import type {
+  InstagramOrganizationAddressExtra,
+  TikTokOrganizationAddressExtra,
+  WhatsAppOrganizationAddressExtra,
+} from "@/supabase/types/extra_types";
 
 export function useOrganizationsAddresses() {
   const orgId = useBoundStore((state) => state.ui.activeOrgId);
@@ -35,4 +41,32 @@ export function useOrganizationAddress(address: string | null | undefined) {
     enabled: !!orgId && !!address,
     select: (data) => data.data,
   });
+}
+
+/**
+ * An account's own picture, as stored (internal://): Instagram and TikTok keep
+ * it in `picture`, WhatsApp in the profile it reads. Undefined until a profile
+ * read stores one, and when the account has none.
+ */
+export function accountPicture(
+  row: OrganizationAddressRow | null | undefined,
+): string | undefined {
+  switch (row?.service) {
+    case "whatsapp":
+    case "whatsapp-web":
+      return (
+        (row.extra as WhatsAppOrganizationAddressExtra | null)?.profile
+          ?.picture || undefined
+      );
+    case "instagram":
+    case "tiktok":
+      return (
+        (
+          row.extra as
+            | InstagramOrganizationAddressExtra
+            | TikTokOrganizationAddressExtra
+            | null
+        )?.picture || undefined
+      );
+  }
 }

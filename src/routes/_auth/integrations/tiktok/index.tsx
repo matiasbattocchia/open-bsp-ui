@@ -8,7 +8,7 @@ import { Link, Plus } from "lucide-react";
 import type { TikTokOrganizationAddressExtra } from "@/supabase/client";
 import ConnectionOwner from "@/components/ConnectionOwner";
 import { ConnectionStatus } from "@/components/ConnectionIssue";
-import WarningBadge from "@/components/WarningBadge";
+import AccountAvatar from "@/components/AccountAvatar";
 import ServiceIcon from "@/components/ServiceIcon";
 
 export const Route = createFileRoute("/_auth/integrations/tiktok/")({
@@ -68,11 +68,11 @@ function TikTokIndex() {
               <SectionItem
                 key={integration.address}
                 aside={
-                  <div className="p-[8px]">
-                    <WarningBadge show={!!integration.issue}>
-                      <ServiceIcon service="tiktok" size={24} />
-                    </WarningBadge>
-                  </div>
+                  <AccountAvatar
+                    row={integration}
+                    warning={!!integration.issue}
+                    icon={<ServiceIcon service="tiktok" size={24} />}
+                  />
                 }
                 title={title}
                 description={

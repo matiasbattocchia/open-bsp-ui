@@ -4,6 +4,7 @@ import SectionBody from "@/components/SectionBody";
 import Button from "@/components/Button";
 import SectionFooter from "@/components/SectionFooter";
 import AccountLimitAlert from "@/components/stats/AccountLimitAlert";
+import { AccountPicture } from "@/components/AccountAvatar";
 import { useInstagramConnect } from "@/hooks/useInstagramConnect";
 import { useCanConnectAccount } from "@/queries/useBilling";
 import {
@@ -68,6 +69,7 @@ function InstagramAddressDetail() {
         {/* Connecting again is a new connection: the cap counts only
             connected accounts. */}
         {!isConnected && <AccountLimitAlert />}
+        <AccountPicture row={integration} />
         <form>
           {extra?.name && (
             <label>
@@ -85,6 +87,13 @@ function InstagramAddressDetail() {
               readOnly
             />
           </label>
+
+          {extra?.biography && (
+            <label>
+              <div className="label">{t("Biografía")}</div>
+              <textarea className="text" value={extra?.biography} readOnly />
+            </label>
+          )}
 
           <label>
             <div className="label">{t("ID de cuenta")}</div>

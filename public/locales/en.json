@@ -564,5 +564,8 @@
   "Otra conexión tomó la sesión de WhatsApp Web.": "Another connection took over the WhatsApp Web session.",
   "No se envían ni reciben mensajes hasta que se reinicie el puente. Se vuelve a conectar sola entonces.": "Messages aren't sent or received until the bridge restarts; it reconnects by itself then.",
   "WhatsApp dejó de aceptar el cliente del puente hasta que se actualice.": "WhatsApp stopped accepting the bridge's client until it's updated.",
-  "Mientras tanto no se envían ni reciben mensajes. Se vuelve a conectar sola cuando se actualice el puente.": "Meanwhile messages aren't sent or received. It reconnects by itself once the bridge is updated."
+  "Mientras tanto no se envían ni reciben mensajes. Se vuelve a conectar sola cuando se actualice el puente.": "Meanwhile messages aren't sent or received. It reconnects by itself once the bridge is updated.",
+  "Biografía": "Bio",
+  "Acerca de": "About",
+  "Descripción": "Description"
 }

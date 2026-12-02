@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 const Avatar = ({
   src,
@@ -7,7 +7,7 @@ const Avatar = ({
   className,
 }: {
   src?: string | null;
-  fallback?: string | null;
+  fallback?: ReactNode;
   size: number;
   className: string;
 }) => {

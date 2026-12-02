@@ -6,13 +6,17 @@ import { useWhatsAppDisconnect } from "@/queries/useWhatsAppSignup";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useCurrentAgent } from "@/queries/useAgents";
 import { formatPhoneNumber } from "@/utils/FormatUtils";
-import type { WhatsAppOrganizationAddressExtra } from "@/supabase/client";
+import type {
+  WhatsAppBusinessProfile,
+  WhatsAppOrganizationAddressExtra,
+} from "@/supabase/client";
 import { useState } from "react";
 import Button from "@/components/Button";
 import SectionFooter from "@/components/SectionFooter";
 import SectionItem from "@/components/SectionItem";
 import WhatsAppIntegration from "@/components/WhatsAppIntegration";
 import AccountLimitAlert from "@/components/stats/AccountLimitAlert";
+import { AccountPicture } from "@/components/AccountAvatar";
 import { useCanConnectAccount } from "@/queries/useBilling";
 import { LayoutTemplate } from "lucide-react";
 import {
@@ -49,6 +53,7 @@ function WhatsAppDetails() {
   const extra = integration.extra as
     | WhatsAppOrganizationAddressExtra
     | undefined;
+  const profile = extra?.profile as WhatsAppBusinessProfile | undefined;
   const flowType = extra?.flow_type;
   const isCoexistence = flowType === "existing_phone_number";
   const isConnected = integration.status === "connected";
@@ -87,6 +92,7 @@ function WhatsAppDetails() {
         {/* Connecting again is a new connection: the cap counts only
             connected accounts. */}
         {!isConnected && !held && <AccountLimitAlert />}
+        <AccountPicture row={integration} />
         {/* Set apart from the form by its field gap. Templates live at Meta,
             reached with the account's token: none while disconnected. */}
         <div className="mb-[20px]">
@@ -119,6 +125,24 @@ function WhatsAppDetails() {
               readOnly
             />
           </label>
+
+          {profile?.about && (
+            <label>
+              <div className="label">{t("Acerca de")}</div>
+              <textarea className="text" value={profile?.about} readOnly />
+            </label>
+          )}
+
+          {profile?.description && (
+            <label>
+              <div className="label">{t("Descripción")}</div>
+              <textarea
+                className="text"
+                value={profile?.description}
+                readOnly
+              />
+            </label>
+          )}
 
           <label>
             <div className="label">{t("Número de teléfono")}</div>

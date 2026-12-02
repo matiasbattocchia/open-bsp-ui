@@ -9,7 +9,7 @@ import { Link, Plus } from "lucide-react";
 import type { InstagramOrganizationAddressExtra } from "@/supabase/client";
 import ConnectionOwner from "@/components/ConnectionOwner";
 import { activeIssue, ConnectionStatus } from "@/components/ConnectionIssue";
-import WarningBadge from "@/components/WarningBadge";
+import AccountAvatar from "@/components/AccountAvatar";
 
 export const Route = createFileRoute("/_auth/integrations/instagram/")({
   component: InstagramIndex,
@@ -68,13 +68,15 @@ function InstagramIndex() {
               <SectionItem
                 key={integration.address}
                 aside={
-                  <div className="p-[8px]">
-                    <WarningBadge show={!!activeIssue(integration)}>
+                  <AccountAvatar
+                    row={integration}
+                    warning={!!activeIssue(integration)}
+                    icon={
                       <InstagramOutlined
                         style={{ fontSize: "24px", color: "#E1306C" }}
                       />
-                    </WarningBadge>
-                  </div>
+                    }
+                  />
                 }
                 title={title}
                 description={

@@ -9,7 +9,7 @@ import { Plus } from "lucide-react";
 import { formatPhoneNumber } from "@/utils/FormatUtils";
 import ConnectionOwner from "@/components/ConnectionOwner";
 import { activeIssue, ConnectionStatus } from "@/components/ConnectionIssue";
-import WarningBadge from "@/components/WarningBadge";
+import AccountAvatar from "@/components/AccountAvatar";
 
 export const Route = createFileRoute("/_auth/integrations/whatsapp-web/")({
   component: WhatsAppWebIndex,
@@ -48,11 +48,11 @@ function WhatsAppWebIndex() {
             <SectionItem
               key={integration.address}
               aside={
-                <div className="p-[8px]">
-                  <WarningBadge show={!!activeIssue(integration)}>
-                    <ServiceIcon service="whatsapp-web" size={24} />
-                  </WarningBadge>
-                </div>
+                <AccountAvatar
+                  row={integration}
+                  warning={!!activeIssue(integration)}
+                  icon={<ServiceIcon service="whatsapp-web" size={24} />}
+                />
               }
               title={formatPhoneNumber(integration.address)}
               description={

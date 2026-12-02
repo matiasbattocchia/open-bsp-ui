@@ -9,7 +9,7 @@ import { Link, Plus } from "lucide-react";
 import { formatPhoneNumber } from "@/utils/FormatUtils";
 import ConnectionOwner from "@/components/ConnectionOwner";
 import { activeIssue, ConnectionStatus } from "@/components/ConnectionIssue";
-import WarningBadge from "@/components/WarningBadge";
+import AccountAvatar from "@/components/AccountAvatar";
 
 export const Route = createFileRoute("/_auth/integrations/whatsapp/")({
   component: WhatsAppIndex,
@@ -62,13 +62,15 @@ function WhatsAppIndex() {
             <SectionItem
               key={integration.address}
               aside={
-                <div className="p-[8px]">
-                  <WarningBadge show={!!activeIssue(integration)}>
+                <AccountAvatar
+                  row={integration}
+                  warning={!!activeIssue(integration)}
+                  icon={
                     <WhatsAppOutlined
                       style={{ fontSize: "24px", color: "#25D366" }}
                     />
-                  </WarningBadge>
-                </div>
+                  }
+                />
               }
               title={formatPhoneNumber(
                 (integration.extra as { phone_number?: string })

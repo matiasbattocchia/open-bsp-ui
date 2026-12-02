@@ -564,5 +564,8 @@
   "Otra conexión tomó la sesión de WhatsApp Web.": "Une autre connexion a pris la session WhatsApp Web.",
   "No se envían ni reciben mensajes hasta que se reinicie el puente. Se vuelve a conectar sola entonces.": "Aucun message n'est envoyé ni reçu tant que le pont n'a pas redémarré ; elle se reconnecte alors toute seule.",
   "WhatsApp dejó de aceptar el cliente del puente hasta que se actualice.": "WhatsApp n'accepte plus le client du pont tant qu'il n'est pas mis à jour.",
-  "Mientras tanto no se envían ni reciben mensajes. Se vuelve a conectar sola cuando se actualice el puente.": "En attendant, aucun message n'est envoyé ni reçu. Elle se reconnecte toute seule une fois le pont mis à jour."
+  "Mientras tanto no se envían ni reciben mensajes. Se vuelve a conectar sola cuando se actualice el puente.": "En attendant, aucun message n'est envoyé ni reçu. Elle se reconnecte toute seule une fois le pont mis à jour.",
+  "Biografía": "Biographie",
+  "Acerca de": "Infos",
+  "Descripción": "Description"
 }

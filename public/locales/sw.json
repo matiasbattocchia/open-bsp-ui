@@ -564,5 +564,8 @@
   "Otra conexión tomó la sesión de WhatsApp Web.": "Muunganisho mwingine umechukua kipindi cha WhatsApp Web.",
   "No se envían ni reciben mensajes hasta que se reinicie el puente. Se vuelve a conectar sola entonces.": "Hakuna ujumbe unaotumwa wala kupokelewa hadi daraja lianze upya; itaunganishwa yenyewe wakati huo.",
   "WhatsApp dejó de aceptar el cliente del puente hasta que se actualice.": "WhatsApp imeacha kukubali programu ya daraja hadi isasishwe.",
-  "Mientras tanto no se envían ni reciben mensajes. Se vuelve a conectar sola cuando se actualice el puente.": "Kwa sasa hakuna ujumbe unaotumwa wala kupokelewa. Itaunganishwa yenyewe daraja likisasishwa."
+  "Mientras tanto no se envían ni reciben mensajes. Se vuelve a conectar sola cuando se actualice el puente.": "Kwa sasa hakuna ujumbe unaotumwa wala kupokelewa. Itaunganishwa yenyewe daraja likisasishwa.",
+  "Biografía": "Wasifu",
+  "Acerca de": "Kuhusu",
+  "Descripción": "Maelezo"
 }
