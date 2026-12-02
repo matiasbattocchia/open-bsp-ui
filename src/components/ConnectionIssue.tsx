@@ -236,6 +236,22 @@ function cause(
         t("El número o su cuenta de WhatsApp Business se eliminó en Meta."),
         t("Ya no se pueden enviar ni recibir mensajes con este número."),
       ];
+    case "replaced":
+      return [
+        t("Otra conexión tomó la sesión de WhatsApp Web."),
+        t(
+          "No se envían ni reciben mensajes hasta que se reinicie el puente. Se vuelve a conectar sola entonces.",
+        ),
+      ];
+    case "outdated":
+      return [
+        t(
+          "WhatsApp dejó de aceptar el cliente del puente hasta que se actualice.",
+        ),
+        t(
+          "Mientras tanto no se envían ni reciben mensajes. Se vuelve a conectar sola cuando se actualice el puente.",
+        ),
+      ];
     case "moved":
       return [
         t(

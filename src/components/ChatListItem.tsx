@@ -118,7 +118,7 @@ export function mediaPreview(
     case "audio":
       mediaIconClass += " h-[20px] w-[12px]";
 
-      if (status === "read") {
+      if (status === "read" || status === "played") {
         mediaIconClass += " text-primary";
       }
 

@@ -559,5 +559,9 @@
   "Pedido": "Pedido",
   "Invitación al grupo": "Convite para o grupo",
   "No se pudo descifrar el mensaje": "Não foi possível descriptografar a mensagem",
-  "Foto o video de una sola vez: solo se ve en el teléfono": "Foto ou vídeo de visualização única: só pode ser visto no telefone"
+  "Foto o video de una sola vez: solo se ve en el teléfono": "Foto ou vídeo de visualização única: só pode ser visto no telefone",
+  "Otra conexión tomó la sesión de WhatsApp Web.": "Outra conexão assumiu a sessão do WhatsApp Web.",
+  "No se envían ni reciben mensajes hasta que se reinicie el puente. Se vuelve a conectar sola entonces.": "Nenhuma mensagem é enviada ou recebida até a ponte reiniciar; ela se reconecta sozinha então.",
+  "WhatsApp dejó de aceptar el cliente del puente hasta que se actualice.": "O WhatsApp deixou de aceitar o cliente da ponte até que seja atualizado.",
+  "Mientras tanto no se envían ni reciben mensajes. Se vuelve a conectar sola cuando se actualice el puente.": "Enquanto isso, nenhuma mensagem é enviada ou recebida. Ela se reconecta sozinha quando a ponte for atualizada."
 }

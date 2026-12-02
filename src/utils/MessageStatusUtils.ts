@@ -12,6 +12,7 @@ const outgoingStatusHierarchy = [
   "sent",
   "delivered",
   "read",
+  "played",
   "failed",
 ] as const;
 
@@ -67,6 +68,7 @@ export function getStatusIcon(
         color: "",
       };
     case "read":
+    case "played":
       return {
         icon: "double-check",
         color: "text-primary",

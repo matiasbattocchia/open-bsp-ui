@@ -559,5 +559,9 @@
   "Pedido": "Agizo",
   "Invitación al grupo": "Mwaliko wa kujiunga na kikundi",
   "No se pudo descifrar el mensaje": "Ujumbe haukuweza kusimbuliwa",
-  "Foto o video de una sola vez: solo se ve en el teléfono": "Picha au video ya kutazamwa mara moja: inaonekana kwenye simu pekee"
+  "Foto o video de una sola vez: solo se ve en el teléfono": "Picha au video ya kutazamwa mara moja: inaonekana kwenye simu pekee",
+  "Otra conexión tomó la sesión de WhatsApp Web.": "Muunganisho mwingine umechukua kipindi cha WhatsApp Web.",
+  "No se envían ni reciben mensajes hasta que se reinicie el puente. Se vuelve a conectar sola entonces.": "Hakuna ujumbe unaotumwa wala kupokelewa hadi daraja lianze upya; itaunganishwa yenyewe wakati huo.",
+  "WhatsApp dejó de aceptar el cliente del puente hasta que se actualice.": "WhatsApp imeacha kukubali programu ya daraja hadi isasishwe.",
+  "Mientras tanto no se envían ni reciben mensajes. Se vuelve a conectar sola cuando se actualice el puente.": "Kwa sasa hakuna ujumbe unaotumwa wala kupokelewa. Itaunganishwa yenyewe daraja likisasishwa."
 }
