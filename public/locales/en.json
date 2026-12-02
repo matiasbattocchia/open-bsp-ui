@@ -555,5 +555,9 @@
   "Usá minúsculas, números y guiones bajos": "Use lowercase letters, numbers and underscores",
   "El encabezado admite una sola variable": "The header takes a single variable",
   "Oferta para {{nombre}}": "Offer for {{name}}",
-  "Hola {{nombre}}, tu pedido está listo.": "Hello {{name}}, your order is ready."
+  "Hola {{nombre}}, tu pedido está listo.": "Hello {{name}}, your order is ready.",
+  "Pedido": "Order",
+  "Invitación al grupo": "Invitation to the group",
+  "No se pudo descifrar el mensaje": "The message could not be decrypted",
+  "Foto o video de una sola vez: solo se ve en el teléfono": "View-once photo or video: it can only be seen on the phone"
 }

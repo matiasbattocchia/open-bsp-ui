@@ -555,5 +555,9 @@
   "Usá minúsculas, números y guiones bajos": "Utilisez des minuscules, des chiffres et des tirets bas",
   "El encabezado admite una sola variable": "L'en-tête n'accepte qu'une seule variable",
   "Oferta para {{nombre}}": "Offre pour {{nom}}",
-  "Hola {{nombre}}, tu pedido está listo.": "Bonjour {{nom}}, votre commande est prête."
+  "Hola {{nombre}}, tu pedido está listo.": "Bonjour {{nom}}, votre commande est prête.",
+  "Pedido": "Commande",
+  "Invitación al grupo": "Invitation au groupe",
+  "No se pudo descifrar el mensaje": "Le message n'a pas pu être déchiffré",
+  "Foto o video de una sola vez: solo se ve en el teléfono": "Photo ou vidéo à vue unique : visible uniquement sur le téléphone"
 }

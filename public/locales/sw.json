@@ -555,5 +555,9 @@
   "Usá minúsculas, números y guiones bajos": "Tumia herufi ndogo, namba na mistari ya chini",
   "El encabezado admite una sola variable": "Kichwa kinakubali kigezo kimoja tu",
   "Oferta para {{nombre}}": "Toleo kwa {{jina}}",
-  "Hola {{nombre}}, tu pedido está listo.": "Habari {{jina}}, agizo lako liko tayari."
+  "Hola {{nombre}}, tu pedido está listo.": "Habari {{jina}}, agizo lako liko tayari.",
+  "Pedido": "Agizo",
+  "Invitación al grupo": "Mwaliko wa kujiunga na kikundi",
+  "No se pudo descifrar el mensaje": "Ujumbe haukuweza kusimbuliwa",
+  "Foto o video de una sola vez: solo se ve en el teléfono": "Picha au video ya kutazamwa mara moja: inaonekana kwenye simu pekee"
 }

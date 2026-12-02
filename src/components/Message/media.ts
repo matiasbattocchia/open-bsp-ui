@@ -63,6 +63,12 @@ export function unsupportedLabel(
       "TikTok no comparte los mensajes del Espacio Económico Europeo, Suiza o el Reino Unido.",
     );
   }
+  if (content.data?.type === "undecryptable") {
+    return t("No se pudo descifrar el mensaje");
+  }
+  if (content.data?.type === "viewOnce") {
+    return t("Foto o video de una sola vez: solo se ve en el teléfono");
+  }
 
   return t("Mensaje no compatible");
 }

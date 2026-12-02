@@ -888,6 +888,54 @@ export default function Message(props: UIMessage & { message: MessageRow }) {
       />
     );
     text = true;
+  } else if (
+    props.message.content.type === "data" &&
+    props.message.content.kind === "order"
+  ) {
+    const order = props.message.content.data;
+    content = (
+      <TextMessage
+        header={headerText}
+        body={
+          `🛒 *${t("Pedido")}*\n\n` +
+          order.product_items
+            .map(
+              (item) =>
+                `- ${item.quantity} × ${item.name ?? item.product_retailer_id} · ${item.item_price} ${item.currency}`,
+            )
+            .join("\n") +
+          (order.text ? `\n\n_${order.text}_` : "")
+        }
+        type="markdown"
+        direction={direction}
+        timestamp={props.message.timestamp}
+        status={direction === "outgoing" ? props.message.status : undefined}
+        fixedWidth={fixedWidth}
+      />
+    );
+    text = true;
+  } else if (
+    props.message.content.type === "data" &&
+    props.message.content.kind === "group_invite"
+  ) {
+    const invite = props.message.content.data;
+    content = (
+      <TextMessage
+        header={headerText}
+        body={
+          `👥 ${t("Invitación al grupo")} *${invite.name ?? invite.group}*` +
+          (props.message.content.text
+            ? `\n\n${props.message.content.text}`
+            : "")
+        }
+        type="markdown"
+        direction={direction}
+        timestamp={props.message.timestamp}
+        status={direction === "outgoing" ? props.message.status : undefined}
+        fixedWidth={fixedWidth}
+      />
+    );
+    text = true;
   } else if (props.message.content.type === "data") {
     content = (
       <TextMessage

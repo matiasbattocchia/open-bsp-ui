@@ -463,6 +463,12 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
                     preview.content.kind === "share" &&
                     shareLabel(preview.content.data.type, t)}
                   {preview?.content.type === "data" &&
+                    preview.content.kind === "order" &&
+                    `🛒 ${t("Pedido")}`}
+                  {preview?.content.type === "data" &&
+                    preview.content.kind === "group_invite" &&
+                    `👥 ${preview.content.data.name ?? t("Invitación al grupo")}`}
+                  {preview?.content.type === "data" &&
                     preview.content.kind === "unsupported" &&
                     unsupportedLabel(preview.content, t)}
                   {preview?.content.type === "data" &&
@@ -470,6 +476,8 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
                     preview.content.kind !== "poll" &&
                     preview.content.kind !== "poll_vote" &&
                     preview.content.kind !== "share" &&
+                    preview.content.kind !== "order" &&
+                    preview.content.kind !== "group_invite" &&
                     preview.content.kind !== "unsupported" &&
                     (preview.content.text ??
                       (preview.content.kind === "template"

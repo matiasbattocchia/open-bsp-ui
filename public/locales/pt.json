@@ -555,5 +555,9 @@
   "Usá minúsculas, números y guiones bajos": "Use letras minúsculas, números e sublinhados",
   "El encabezado admite una sola variable": "O cabeçalho aceita uma única variável",
   "Oferta para {{nombre}}": "Oferta para {{nome}}",
-  "Hola {{nombre}}, tu pedido está listo.": "Olá {{nome}}, seu pedido está pronto."
+  "Hola {{nombre}}, tu pedido está listo.": "Olá {{nome}}, seu pedido está pronto.",
+  "Pedido": "Pedido",
+  "Invitación al grupo": "Convite para o grupo",
+  "No se pudo descifrar el mensaje": "Não foi possível descriptografar a mensagem",
+  "Foto o video de una sola vez: solo se ve en el teléfono": "Foto ou vídeo de visualização única: só pode ser visto no telefone"
 }
