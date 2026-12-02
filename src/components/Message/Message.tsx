@@ -36,7 +36,7 @@ import type { Json } from "@/supabase/db_types";
 import { useQuotedMessage } from "@/queries/useQuotedMessage";
 import { replyRef } from "@/utils/ReplyUtils";
 import type { MessageRow as PostRow } from "@/supabase/client";
-import { POST_KINDS } from "@/supabase/types/message_types";
+import { POST_KINDS, type PostKind } from "@/supabase/types/message_types";
 
 /**
  * A publication's post as a comment quotes it: its link, caption and cover
@@ -401,9 +401,16 @@ function ReplyButton({
   );
 }
 
-// Where a post shown as its media is on the service.
-function PostLink({ url }: { url: string }) {
+// Where a post shown as its media is on the service, named by what it was
+// published as.
+function PostLink({ url, kind }: { url: string; kind: PostKind }) {
   const { translate: t } = useTranslation();
+  const label =
+    kind === "reel"
+      ? t("Ver reel")
+      : kind === "story"
+        ? t("Ver historia")
+        : t("Ver publicación");
 
   return (
     <a
@@ -413,7 +420,7 @@ function PostLink({ url }: { url: string }) {
       className="flex items-center gap-1 px-[6px] pt-[3px] pb-[5px] text-[13px] text-primary hover:underline w-fit"
     >
       <ExternalLink className="w-[14px] h-[14px]" />
-      {t("Ver publicación")}
+      {label}
     </a>
   );
 }
@@ -933,7 +940,7 @@ export default function Message(props: UIMessage & { message: MessageRow }) {
   if (postUrl) {
     content = (
       <>
-        <PostLink url={postUrl} />
+        <PostLink url={postUrl} kind={props.message.content.kind as PostKind} />
         {content}
       </>
     );
