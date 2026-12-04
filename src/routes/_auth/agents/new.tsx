@@ -76,7 +76,7 @@ function AddAgent() {
   const createAgent = useCreateAgent();
   const { data: currentAgent } = useCurrentAgent();
   const isAdmin = ["admin", "owner"].includes(currentAgent?.role || "");
-  const [provider, setProvider] = useState<keyof typeof protocols>("groq");
+  const [provider, setProvider] = useState<keyof typeof protocols>("anthropic");
   const { data: creditModels } = useCreditModels();
 
   const {
@@ -90,7 +90,7 @@ function AddAgent() {
     defaultValues: {
       extra: {
         mode: "active",
-        api_url: "groq",
+        api_url: "anthropic",
         protocol: "chat_completions",
         model: "",
         tools: [],
@@ -101,10 +101,10 @@ function AddAgent() {
   const model = useWatch({ control, name: "extra.model" });
   const apiKey = useWatch({ control, name: "extra.api_key" });
 
-  // Groq's cheapest model on credits, once the offered models arrive.
+  // Anthropic's cheapest model on credits, once the offered models arrive.
   useEffect(() => {
-    if (!getValues("extra.model") && creditModels?.groq?.[0]) {
-      setValue("extra.model", creditModels.groq[0]);
+    if (!getValues("extra.model") && creditModels?.anthropic?.[0]) {
+      setValue("extra.model", creditModels.anthropic[0]);
     }
   }, [creditModels, getValues, setValue]);
 
