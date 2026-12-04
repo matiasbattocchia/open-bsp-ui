@@ -22,6 +22,7 @@ import SelectField from "@/components/SelectField";
 import TextAreaField from "@/components/TextAreaField";
 import SectionField from "@/components/SectionField";
 import ToolsSection from "@/components/ToolsSection";
+import ApiKeyWarning from "@/components/ApiKeyWarning";
 
 export const Route = createFileRoute("/_auth/agents/$agentId")({
   component: AgentDetail,
@@ -72,6 +73,7 @@ function AgentDetail() {
   } = useForm<AIAgentUpdate>({ values: normalizedAgent });
 
   const model = useWatch({ control, name: "extra.model" });
+  const apiKey = useWatch({ control, name: "extra.api_key" });
 
   const handleChat = async () => {
     if (!activeOrgId || !localAddress || !currentAgent) return;
@@ -214,6 +216,8 @@ function AgentDetail() {
                   {...register("extra.api_key")}
                 />
               </label>
+
+              <ApiKeyWarning provider={provider} apiKey={apiKey} />
 
               {provider !== "custom" && apiKeyInstructions[provider] && (
                 <div className="instructions">

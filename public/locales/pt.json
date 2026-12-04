@@ -567,5 +567,7 @@
   "Mientras tanto no se envían ni reciben mensajes. Se vuelve a conectar sola cuando se actualice el puente.": "Enquanto isso, nenhuma mensagem é enviada ou recebida. Ela se reconecta sozinha quando a ponte for atualizada.",
   "Biografía": "Biografia",
   "Acerca de": "Recado",
-  "Descripción": "Descrição"
+  "Descripción": "Descrição",
+  "Esta clave no parece de este proveedor.": "Esta chave não parece ser deste provedor.",
+  "Parece de": "Parece ser de"
 }

@@ -13,6 +13,7 @@ import SelectField from "@/components/SelectField";
 import TextAreaField from "@/components/TextAreaField";
 import SectionField from "@/components/SectionField";
 import ToolsSection from "@/components/ToolsSection";
+import ApiKeyWarning from "@/components/ApiKeyWarning";
 
 export const Route = createFileRoute("/_auth/agents/new")({
   component: AddAgent,
@@ -97,6 +98,7 @@ function AddAgent() {
   });
 
   const model = useWatch({ control, name: "extra.model" });
+  const apiKey = useWatch({ control, name: "extra.api_key" });
 
   // Groq's cheapest model on credits, once the offered models arrive.
   useEffect(() => {
@@ -230,6 +232,8 @@ function AddAgent() {
                   {...register("extra.api_key")}
                 />
               </label>
+
+              <ApiKeyWarning provider={provider} apiKey={apiKey} />
 
               {provider !== "custom" && apiKeyInstructions[provider] && (
                 <div className="instructions">

@@ -567,5 +567,7 @@
   "Mientras tanto no se envían ni reciben mensajes. Se vuelve a conectar sola cuando se actualice el puente.": "En attendant, aucun message n'est envoyé ni reçu. Elle se reconnecte toute seule une fois le pont mis à jour.",
   "Biografía": "Biographie",
   "Acerca de": "Infos",
-  "Descripción": "Description"
+  "Descripción": "Description",
+  "Esta clave no parece de este proveedor.": "Cette clé ne semble pas venir de ce fournisseur.",
+  "Parece de": "Elle semble venir de"
 }

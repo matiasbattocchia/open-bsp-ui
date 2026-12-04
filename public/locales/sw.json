@@ -567,5 +567,7 @@
   "Mientras tanto no se envían ni reciben mensajes. Se vuelve a conectar sola cuando se actualice el puente.": "Kwa sasa hakuna ujumbe unaotumwa wala kupokelewa. Itaunganishwa yenyewe daraja likisasishwa.",
   "Biografía": "Wasifu",
   "Acerca de": "Kuhusu",
-  "Descripción": "Maelezo"
+  "Descripción": "Maelezo",
+  "Esta clave no parece de este proveedor.": "Ufunguo huu hauonekani kuwa wa mtoa huduma huyu.",
+  "Parece de": "Unaonekana kuwa wa"
 }
