@@ -8,6 +8,8 @@ import SectionItem from "@/components/SectionItem";
 import { ProductIcon } from "@/components/usage/QuotaItem";
 import { translateProductName } from "@/components/usage/quota";
 import {
+  changeDay,
+  nextFirst,
   planName,
   planOffer,
   planPrice,
@@ -16,8 +18,10 @@ import {
 import { useTranslation } from "@/hooks/useTranslation";
 import { useCurrentAgent } from "@/queries/useAgents";
 import {
+  useChangePlan,
   usePlans,
   useProducts,
+  useScheduledPlanChange,
   useSubscription,
   useTiers,
 } from "@/queries/useBilling";
@@ -36,7 +40,10 @@ function PlanDetail() {
   const { data: tiers } = useTiers();
   const { data: subscription } = useSubscription();
   const { data: agent } = useCurrentAgent();
-  // There are no online payments yet: the button tells how to ask for it.
+  const { data: scheduled } = useScheduledPlanChange();
+  const changePlan = useChangePlan();
+  // There are no online payments yet: an upgrade's button tells how to ask
+  // for it.
   const [showContact, setShowContact] = useState(false);
 
   const plan = plans?.find((p) => p.id === planId);
@@ -46,14 +53,22 @@ function PlanDetail() {
 
   const current = plans?.find((p) => p.id === subscription.plan_id);
   const isCurrent = plan.id === current?.id;
+  const isUpgrade = plan.price > (current?.price ?? 0);
   const tier = planTier(
     plan.min_tier,
-    subscription.tiers?.level ?? 0,
+    isCurrent || isUpgrade ? (subscription.tiers?.level ?? 0) : 0,
     tiers ?? [],
   );
   const name = planName(plan.id);
   const price = planPrice(plan, t);
-  const isAdmin = ["admin", "owner"].includes(agent?.role || "");
+  // A plan is money: the owner's call, like API keys and webhooks.
+  const isOwner = agent?.role === "owner";
+  // The change waiting for the 1st, when it is this page's to show: from the
+  // current plan or to this one.
+  const pending =
+    scheduled && (isCurrent || scheduled.to_plan_id === plan.id)
+      ? scheduled
+      : null;
 
   return (
     <>
@@ -68,6 +83,15 @@ function PlanDetail() {
           </span>
           {isCurrent && (
             <span className="text-[14px] text-primary">{t("Plan actual")}</span>
+          )}
+          {pending && (
+            <span
+              className={`text-[14px] ${isCurrent ? "text-muted-foreground" : "text-primary"}`}
+            >
+              {isCurrent &&
+                `${t("Cambia a")} ${planName(pending.to_plan_id)} · `}
+              {t("Desde el")} {changeDay(pending.effective_at)}
+            </span>
           )}
         </div>
 
@@ -104,13 +128,26 @@ function PlanDetail() {
         })}
       </SectionBody>
 
-      {!isCurrent && (
+      {pending ? (
+        <SectionFooter>
+          <PlanChangeError error={changePlan.error} />
+          <Button
+            type="button"
+            onClick={() => current && changePlan.mutate(current.id)}
+            loading={changePlan.isPending}
+            disabled={!isOwner}
+            disabledReason={t("Requiere permisos de propietario")}
+          >
+            {t("Cancelar el cambio")}
+          </Button>
+        </SectionFooter>
+      ) : isCurrent ? null : isUpgrade ? (
         <SectionFooter>
           {showContact ? (
             <div className="instructions">
               <p>
                 {t(
-                  "Todavía no hay pagos en línea: los cambios de plan se hacen a mano.",
+                  "Todavía no hay pagos en línea: las mejoras de plan se hacen a mano.",
                 )}
               </p>
               <p>
@@ -133,18 +170,41 @@ function PlanDetail() {
               type="button"
               className="primary"
               onClick={() => setShowContact(true)}
-              disabled={!isAdmin}
-              disabledReason={t("Requiere permisos de administrador")}
+              disabled={!isOwner}
+              disabledReason={t("Requiere permisos de propietario")}
             >
-              {(plan.price > (current?.price ?? 0)
-                ? t("Mejorar a")
-                : t("Cambiar a")) +
-                " " +
-                name}
+              {`${t("Mejorar a")} ${name}`}
             </Button>
           )}
         </SectionFooter>
+      ) : (
+        // A downgrade waits for the 1st, when the month's usage starts over.
+        <SectionFooter>
+          <PlanChangeError error={changePlan.error} />
+          <Button
+            type="button"
+            className="primary"
+            onClick={() => changePlan.mutate(plan.id)}
+            loading={changePlan.isPending}
+            disabled={!isOwner}
+            disabledReason={t("Requiere permisos de propietario")}
+            confirm={`${t("¿Cambiar el")} ${changeDay(nextFirst())}?`}
+          >
+            {`${t("Cambiar a")} ${name}`}
+          </Button>
+        </SectionFooter>
       )}
     </>
+  );
+}
+
+function PlanChangeError({ error }: { error: Error | null }) {
+  const { translate: t } = useTranslation();
+  if (!error) return null;
+
+  return (
+    <p className="text-[14px] text-destructive">
+      {t("No se pudo cambiar el plan")}
+    </p>
   );
 }

@@ -74,6 +74,8 @@ export const queryKeys = {
       [orgId, "billing", "tier_limits"] as const,
     planProducts: (orgId: NullableId) =>
       [orgId, "billing", "plan_products"] as const,
+    scheduledChange: (orgId: NullableId) =>
+      [orgId, "billing", "scheduled_change"] as const,
   },
   media: {
     // A stored file by its internal uri, which names its organization.

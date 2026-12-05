@@ -3,9 +3,13 @@ import { CreditCard } from "lucide-react";
 import SectionBody from "@/components/SectionBody";
 import SectionHeader from "@/components/SectionHeader";
 import SectionItem from "@/components/SectionItem";
-import { planName, planPrice } from "@/components/plans/plan";
+import { changeDay, planName, planPrice } from "@/components/plans/plan";
 import { useTranslation } from "@/hooks/useTranslation";
-import { usePlans, useSubscription } from "@/queries/useBilling";
+import {
+  usePlans,
+  useScheduledPlanChange,
+  useSubscription,
+} from "@/queries/useBilling";
 
 export const Route = createFileRoute("/_auth/settings/plans/")({
   component: Plans,
@@ -16,6 +20,7 @@ function Plans() {
   const navigate = useNavigate();
   const { data: plans } = usePlans();
   const { data: subscription } = useSubscription();
+  const { data: scheduled } = useScheduledPlanChange();
 
   return (
     <>
@@ -23,6 +28,7 @@ function Plans() {
       <SectionBody>
         {plans?.map((plan) => {
           const isCurrent = plan.id === subscription?.plan_id;
+          const isNext = plan.id === scheduled?.to_plan_id;
           const price = planPrice(plan, t);
 
           return (
@@ -31,7 +37,10 @@ function Plans() {
               title={planName(plan.id)}
               description={
                 [price.amount, price.period].join(" ").trim() +
-                (isCurrent ? ` · ${t("Plan actual")}` : "")
+                (isCurrent ? ` · ${t("Plan actual")}` : "") +
+                (isNext
+                  ? ` · ${t("Desde el")} ${changeDay(scheduled.effective_at)}`
+                  : "")
               }
               aside={
                 <div

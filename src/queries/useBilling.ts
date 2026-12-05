@@ -1,6 +1,6 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { quotaStatus } from "@/components/usage/quota";
-import { supabase } from "@/supabase/client";
+import { invokeFunction, supabase } from "@/supabase/client";
 import useBoundStore from "@/stores/useBoundStore";
 import { queryKeys } from "./queryKeys";
 
@@ -146,6 +146,54 @@ export function useSubscription() {
         .throwOnError(),
     enabled: !!orgId,
     select: (data) => data.data,
+  });
+}
+
+/**
+ * The plan change waiting for the 1st, or null. Plan changes carry what they
+ * charge, so only owners read them: for anyone else none waits.
+ */
+export function useScheduledPlanChange() {
+  const orgId = useBoundStore((state) => state.ui.activeOrgId);
+
+  return useQuery({
+    queryKey: queryKeys.billing.scheduledChange(orgId),
+    queryFn: async () =>
+      await supabase
+        .schema("billing")
+        .from("subscription_changes")
+        .select()
+        .eq("organization_id", orgId!)
+        .eq("status", "scheduled")
+        .maybeSingle()
+        .throwOnError(),
+    enabled: !!orgId,
+    select: (data) => data.data,
+  });
+}
+
+/**
+ * Moves the organization to a plan, through the billing edge function: a
+ * cheaper one on the next 1st; the current one cancels the change waiting.
+ * An upgrade is refused until there is checkout.
+ */
+export function useChangePlan() {
+  const orgId = useBoundStore((state) => state.ui.activeOrgId);
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (plan_id: string) => {
+      if (!orgId) throw new Error("No active organization");
+
+      await invokeFunction("billing/plan", {
+        method: "POST",
+        body: { organization_id: orgId, plan_id },
+      });
+    },
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.billing.scheduledChange(orgId),
+      }),
   });
 }
 
