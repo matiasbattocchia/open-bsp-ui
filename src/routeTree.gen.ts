@@ -16,7 +16,7 @@ import { Route as OauthTiktokRouteImport } from './routes/oauth/tiktok'
 import { Route as OauthInstagramRouteImport } from './routes/oauth/instagram'
 import { Route as OauthConsentRouteImport } from './routes/oauth/consent'
 import { Route as OauthCallbackRouteImport } from './routes/oauth/callback'
-import { Route as AuthStatsIndexRouteImport } from './routes/_auth/stats/index'
+import { Route as AuthUsageIndexRouteImport } from './routes/_auth/usage/index'
 import { Route as AuthSettingsIndexRouteImport } from './routes/_auth/settings/index'
 import { Route as AuthIntegrationsIndexRouteImport } from './routes/_auth/integrations/index'
 import { Route as AuthConversationsIndexRouteImport } from './routes/_auth/conversations/index'
@@ -26,7 +26,7 @@ import { Route as OnboardWhatsappTokenRouteImport } from './routes/onboard.whats
 import { Route as OnboardTiktokTokenRouteImport } from './routes/onboard.tiktok.$token'
 import { Route as OnboardInstagramCallbackRouteImport } from './routes/onboard.instagram.callback'
 import { Route as OnboardInstagramTokenRouteImport } from './routes/onboard.instagram.$token'
-import { Route as AuthStatsProductIdRouteImport } from './routes/_auth/stats/$productId'
+import { Route as AuthUsageProductIdRouteImport } from './routes/_auth/usage/$productId'
 import { Route as AuthIntegrationsMediaPreprocessingRouteImport } from './routes/_auth/integrations/media-preprocessing'
 import { Route as AuthConversationsNewRouteImport } from './routes/_auth/conversations/new'
 import { Route as AuthContactsNewRouteImport } from './routes/_auth/contacts/new'
@@ -105,9 +105,9 @@ const OauthCallbackRoute = OauthCallbackRouteImport.update({
   path: '/oauth/callback',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthStatsIndexRoute = AuthStatsIndexRouteImport.update({
-  id: '/stats/',
-  path: '/stats/',
+const AuthUsageIndexRoute = AuthUsageIndexRouteImport.update({
+  id: '/usage/',
+  path: '/usage/',
   getParentRoute: () => AuthRoute,
 } as any)
 const AuthSettingsIndexRoute = AuthSettingsIndexRouteImport.update({
@@ -156,9 +156,9 @@ const OnboardInstagramTokenRoute = OnboardInstagramTokenRouteImport.update({
   path: '/onboard/instagram/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthStatsProductIdRoute = AuthStatsProductIdRouteImport.update({
-  id: '/stats/$productId',
-  path: '/stats/$productId',
+const AuthUsageProductIdRoute = AuthUsageProductIdRouteImport.update({
+  id: '/usage/$productId',
+  path: '/usage/$productId',
   getParentRoute: () => AuthRoute,
 } as any)
 const AuthIntegrationsMediaPreprocessingRoute =
@@ -423,7 +423,7 @@ export interface FileRoutesByFullPath {
   '/contacts/new': typeof AuthContactsNewRoute
   '/conversations/new': typeof AuthConversationsNewRoute
   '/integrations/media-preprocessing': typeof AuthIntegrationsMediaPreprocessingRoute
-  '/stats/$productId': typeof AuthStatsProductIdRoute
+  '/usage/$productId': typeof AuthUsageProductIdRoute
   '/onboard/instagram/$token': typeof OnboardInstagramTokenRoute
   '/onboard/instagram/callback': typeof OnboardInstagramCallbackRoute
   '/onboard/tiktok/$token': typeof OnboardTiktokTokenRoute
@@ -433,7 +433,7 @@ export interface FileRoutesByFullPath {
   '/conversations': typeof AuthConversationsIndexRoute
   '/integrations': typeof AuthIntegrationsIndexRoute
   '/settings': typeof AuthSettingsIndexRoute
-  '/stats': typeof AuthStatsIndexRoute
+  '/usage': typeof AuthUsageIndexRoute
   '/integrations/instagram/new': typeof AuthIntegrationsInstagramNewRoute
   '/integrations/tiktok/new': typeof AuthIntegrationsTiktokNewRoute
   '/integrations/whatsapp-web/new': typeof AuthIntegrationsWhatsappWebNewRoute
@@ -485,7 +485,7 @@ export interface FileRoutesByTo {
   '/contacts/new': typeof AuthContactsNewRoute
   '/conversations/new': typeof AuthConversationsNewRoute
   '/integrations/media-preprocessing': typeof AuthIntegrationsMediaPreprocessingRoute
-  '/stats/$productId': typeof AuthStatsProductIdRoute
+  '/usage/$productId': typeof AuthUsageProductIdRoute
   '/onboard/instagram/$token': typeof OnboardInstagramTokenRoute
   '/onboard/instagram/callback': typeof OnboardInstagramCallbackRoute
   '/onboard/tiktok/$token': typeof OnboardTiktokTokenRoute
@@ -495,7 +495,7 @@ export interface FileRoutesByTo {
   '/conversations': typeof AuthConversationsIndexRoute
   '/integrations': typeof AuthIntegrationsIndexRoute
   '/settings': typeof AuthSettingsIndexRoute
-  '/stats': typeof AuthStatsIndexRoute
+  '/usage': typeof AuthUsageIndexRoute
   '/integrations/instagram/new': typeof AuthIntegrationsInstagramNewRoute
   '/integrations/tiktok/new': typeof AuthIntegrationsTiktokNewRoute
   '/integrations/whatsapp-web/new': typeof AuthIntegrationsWhatsappWebNewRoute
@@ -549,7 +549,7 @@ export interface FileRoutesById {
   '/_auth/contacts/new': typeof AuthContactsNewRoute
   '/_auth/conversations/new': typeof AuthConversationsNewRoute
   '/_auth/integrations/media-preprocessing': typeof AuthIntegrationsMediaPreprocessingRoute
-  '/_auth/stats/$productId': typeof AuthStatsProductIdRoute
+  '/_auth/usage/$productId': typeof AuthUsageProductIdRoute
   '/onboard/instagram/$token': typeof OnboardInstagramTokenRoute
   '/onboard/instagram/callback': typeof OnboardInstagramCallbackRoute
   '/onboard/tiktok/$token': typeof OnboardTiktokTokenRoute
@@ -559,7 +559,7 @@ export interface FileRoutesById {
   '/_auth/conversations/': typeof AuthConversationsIndexRoute
   '/_auth/integrations/': typeof AuthIntegrationsIndexRoute
   '/_auth/settings/': typeof AuthSettingsIndexRoute
-  '/_auth/stats/': typeof AuthStatsIndexRoute
+  '/_auth/usage/': typeof AuthUsageIndexRoute
   '/_auth/integrations/instagram/new': typeof AuthIntegrationsInstagramNewRoute
   '/_auth/integrations/tiktok/new': typeof AuthIntegrationsTiktokNewRoute
   '/_auth/integrations/whatsapp-web/new': typeof AuthIntegrationsWhatsappWebNewRoute
@@ -613,7 +613,7 @@ export interface FileRouteTypes {
     | '/contacts/new'
     | '/conversations/new'
     | '/integrations/media-preprocessing'
-    | '/stats/$productId'
+    | '/usage/$productId'
     | '/onboard/instagram/$token'
     | '/onboard/instagram/callback'
     | '/onboard/tiktok/$token'
@@ -623,7 +623,7 @@ export interface FileRouteTypes {
     | '/conversations'
     | '/integrations'
     | '/settings'
-    | '/stats'
+    | '/usage'
     | '/integrations/instagram/new'
     | '/integrations/tiktok/new'
     | '/integrations/whatsapp-web/new'
@@ -675,7 +675,7 @@ export interface FileRouteTypes {
     | '/contacts/new'
     | '/conversations/new'
     | '/integrations/media-preprocessing'
-    | '/stats/$productId'
+    | '/usage/$productId'
     | '/onboard/instagram/$token'
     | '/onboard/instagram/callback'
     | '/onboard/tiktok/$token'
@@ -685,7 +685,7 @@ export interface FileRouteTypes {
     | '/conversations'
     | '/integrations'
     | '/settings'
-    | '/stats'
+    | '/usage'
     | '/integrations/instagram/new'
     | '/integrations/tiktok/new'
     | '/integrations/whatsapp-web/new'
@@ -738,7 +738,7 @@ export interface FileRouteTypes {
     | '/_auth/contacts/new'
     | '/_auth/conversations/new'
     | '/_auth/integrations/media-preprocessing'
-    | '/_auth/stats/$productId'
+    | '/_auth/usage/$productId'
     | '/onboard/instagram/$token'
     | '/onboard/instagram/callback'
     | '/onboard/tiktok/$token'
@@ -748,7 +748,7 @@ export interface FileRouteTypes {
     | '/_auth/conversations/'
     | '/_auth/integrations/'
     | '/_auth/settings/'
-    | '/_auth/stats/'
+    | '/_auth/usage/'
     | '/_auth/integrations/instagram/new'
     | '/_auth/integrations/tiktok/new'
     | '/_auth/integrations/whatsapp-web/new'
@@ -852,11 +852,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OauthCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_auth/stats/': {
-      id: '/_auth/stats/'
-      path: '/stats'
-      fullPath: '/stats'
-      preLoaderRoute: typeof AuthStatsIndexRouteImport
+    '/_auth/usage/': {
+      id: '/_auth/usage/'
+      path: '/usage'
+      fullPath: '/usage'
+      preLoaderRoute: typeof AuthUsageIndexRouteImport
       parentRoute: typeof AuthRoute
     }
     '/_auth/settings/': {
@@ -922,11 +922,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OnboardInstagramTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_auth/stats/$productId': {
-      id: '/_auth/stats/$productId'
-      path: '/stats/$productId'
-      fullPath: '/stats/$productId'
-      preLoaderRoute: typeof AuthStatsProductIdRouteImport
+    '/_auth/usage/$productId': {
+      id: '/_auth/usage/$productId'
+      path: '/usage/$productId'
+      fullPath: '/usage/$productId'
+      preLoaderRoute: typeof AuthUsageProductIdRouteImport
       parentRoute: typeof AuthRoute
     }
     '/_auth/integrations/media-preprocessing': {
@@ -1241,13 +1241,13 @@ interface AuthRouteChildren {
   AuthContactsNewRoute: typeof AuthContactsNewRoute
   AuthConversationsNewRoute: typeof AuthConversationsNewRoute
   AuthIntegrationsMediaPreprocessingRoute: typeof AuthIntegrationsMediaPreprocessingRoute
-  AuthStatsProductIdRoute: typeof AuthStatsProductIdRoute
+  AuthUsageProductIdRoute: typeof AuthUsageProductIdRoute
   AuthAgentsIndexRoute: typeof AuthAgentsIndexRoute
   AuthContactsIndexRoute: typeof AuthContactsIndexRoute
   AuthConversationsIndexRoute: typeof AuthConversationsIndexRoute
   AuthIntegrationsIndexRoute: typeof AuthIntegrationsIndexRoute
   AuthSettingsIndexRoute: typeof AuthSettingsIndexRoute
-  AuthStatsIndexRoute: typeof AuthStatsIndexRoute
+  AuthUsageIndexRoute: typeof AuthUsageIndexRoute
   AuthIntegrationsInstagramNewRoute: typeof AuthIntegrationsInstagramNewRoute
   AuthIntegrationsTiktokNewRoute: typeof AuthIntegrationsTiktokNewRoute
   AuthIntegrationsWhatsappWebNewRoute: typeof AuthIntegrationsWhatsappWebNewRoute
@@ -1296,13 +1296,13 @@ const AuthRouteChildren: AuthRouteChildren = {
   AuthConversationsNewRoute: AuthConversationsNewRoute,
   AuthIntegrationsMediaPreprocessingRoute:
     AuthIntegrationsMediaPreprocessingRoute,
-  AuthStatsProductIdRoute: AuthStatsProductIdRoute,
+  AuthUsageProductIdRoute: AuthUsageProductIdRoute,
   AuthAgentsIndexRoute: AuthAgentsIndexRoute,
   AuthContactsIndexRoute: AuthContactsIndexRoute,
   AuthConversationsIndexRoute: AuthConversationsIndexRoute,
   AuthIntegrationsIndexRoute: AuthIntegrationsIndexRoute,
   AuthSettingsIndexRoute: AuthSettingsIndexRoute,
-  AuthStatsIndexRoute: AuthStatsIndexRoute,
+  AuthUsageIndexRoute: AuthUsageIndexRoute,
   AuthIntegrationsInstagramNewRoute: AuthIntegrationsInstagramNewRoute,
   AuthIntegrationsTiktokNewRoute: AuthIntegrationsTiktokNewRoute,
   AuthIntegrationsWhatsappWebNewRoute: AuthIntegrationsWhatsappWebNewRoute,

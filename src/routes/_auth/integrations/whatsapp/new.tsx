@@ -7,7 +7,7 @@ import WhatsAppIntegration from "@/components/WhatsAppIntegration";
 import { useTranslation } from "@/hooks/useTranslation";
 import ScopeToggle from "@/components/ScopeToggle";
 import { useConnectionScope } from "@/hooks/useConnectionScope";
-import AccountLimitAlert from "@/components/stats/AccountLimitAlert";
+import AccountLimitAlert from "@/components/usage/AccountLimitAlert";
 import { useCanConnectAccount } from "@/queries/useBilling";
 
 export const Route = createFileRoute("/_auth/integrations/whatsapp/new")({

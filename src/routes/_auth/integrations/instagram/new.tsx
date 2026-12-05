@@ -7,7 +7,7 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { useInstagramConnect } from "@/hooks/useInstagramConnect";
 import ScopeToggle from "@/components/ScopeToggle";
 import { useConnectionScope } from "@/hooks/useConnectionScope";
-import AccountLimitAlert from "@/components/stats/AccountLimitAlert";
+import AccountLimitAlert from "@/components/usage/AccountLimitAlert";
 import { useCanConnectAccount } from "@/queries/useBilling";
 
 export const Route = createFileRoute("/_auth/integrations/instagram/new")({

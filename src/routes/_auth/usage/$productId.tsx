@@ -3,28 +3,28 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import SectionHeader from "@/components/SectionHeader";
 import SectionBody from "@/components/SectionBody";
 import PillToggle from "@/components/PillToggle";
-import { QuotaBar, QuotaLegend } from "@/components/stats/QuotaBar";
-import QuotaAlert from "@/components/stats/QuotaAlert";
-import UsageChart, { type Reference } from "@/components/stats/UsageChart";
+import { QuotaBar, QuotaLegend } from "@/components/usage/QuotaBar";
+import QuotaAlert from "@/components/usage/QuotaAlert";
+import UsageChart, { type Reference } from "@/components/usage/UsageChart";
 import {
   quotaAmount,
   quotaRange,
   quotaSegments,
   productExplainer,
   translateProductName,
-} from "@/components/stats/quota";
+} from "@/components/usage/quota";
 import {
   accumulate,
   fillSeries,
   levelSeries,
   rangePeriods,
   type Range,
-} from "@/components/stats/series";
+} from "@/components/usage/series";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useQuotas, useUsage, type Quota } from "@/queries/useBilling";
 
-export const Route = createFileRoute("/_auth/stats/$productId")({
-  component: ProductStats,
+export const Route = createFileRoute("/_auth/usage/$productId")({
+  component: ProductUsage,
 });
 
 type View = "period" | "cumulative";
@@ -78,7 +78,7 @@ function quotaReferences(
   return references;
 }
 
-function ProductStats() {
+function ProductUsage() {
   const { translate: t } = useTranslation();
   const { productId } = Route.useParams();
   const navigate = useNavigate();
@@ -94,7 +94,7 @@ function ProductStats() {
   const [selectedView, setSelectedView] = useState<View>("period");
 
   if (!quota) {
-    return <SectionHeader title={t("Estadísticas")} />;
+    return <SectionHeader title={t("Uso")} />;
   }
 
   const segments = quotaSegments(quota, t);

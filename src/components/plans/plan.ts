@@ -1,4 +1,4 @@
-import { fmt, unitLabel } from "@/components/stats/quota";
+import { fmt, unitLabel } from "@/components/usage/quota";
 import { formatNumber } from "@/i18n/numbers";
 
 type Translate = (s: string) => string;
@@ -19,7 +19,7 @@ export function planName(id: string) {
 }
 
 /**
- * A plan's price as the stats show figures: the amount, then its period
+ * A plan's price as the usage pages show figures: the amount, then its period
  * apart ("$5", "/ mes") so it can be set in a quieter style. Whole prices
  * carry no cents.
  */

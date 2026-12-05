@@ -171,12 +171,12 @@ export default function ChatFooter() {
     if (isQuotaError(error)) void refreshUsage();
   };
 
-  // A locked input leads to what unlocks it: the messages stats at the cap,
+  // A locked input leads to what unlocks it: the messages usage at the cap,
   // a template once WhatsApp's window closed.
   const onLockedClick = () => {
     if (quotaReached) {
       void navigate({
-        to: "/stats/$productId",
+        to: "/usage/$productId",
         params: { productId: "messages" },
         hash: (prevHash) => prevHash!,
       });

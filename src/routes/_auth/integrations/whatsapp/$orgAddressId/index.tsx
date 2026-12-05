@@ -15,7 +15,7 @@ import Button from "@/components/Button";
 import SectionFooter from "@/components/SectionFooter";
 import SectionItem from "@/components/SectionItem";
 import WhatsAppIntegration from "@/components/WhatsAppIntegration";
-import AccountLimitAlert from "@/components/stats/AccountLimitAlert";
+import AccountLimitAlert from "@/components/usage/AccountLimitAlert";
 import { AccountPicture } from "@/components/AccountAvatar";
 import { useCanConnectAccount } from "@/queries/useBilling";
 import { LayoutTemplate } from "lucide-react";

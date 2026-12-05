@@ -16,8 +16,8 @@ import { useOrganizationsAddresses } from "@/queries/useOrganizationsAddresses";
 import { activeIssue, ConnectionIssueCard } from "@/components/ConnectionIssue";
 import type { OrganizationAddressRow } from "@/supabase/client";
 import { useQuotas } from "@/queries/useBilling";
-import QuotaAlert from "@/components/stats/QuotaAlert";
-import { quotaStatus } from "@/components/stats/quota";
+import QuotaAlert from "@/components/usage/QuotaAlert";
+import { quotaStatus } from "@/components/usage/quota";
 
 export const Route = createFileRoute("/_auth/conversations/")({
   component: Conversations,
@@ -136,7 +136,7 @@ function Conversations() {
                   quota={quota}
                   onClick={() =>
                     navigate({
-                      to: "/stats/$productId",
+                      to: "/usage/$productId",
                       params: { productId: quota.id },
                       hash: (prevHash) => prevHash!,
                     })

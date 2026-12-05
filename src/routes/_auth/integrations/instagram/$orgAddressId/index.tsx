@@ -3,7 +3,7 @@ import SectionHeader from "@/components/SectionHeader";
 import SectionBody from "@/components/SectionBody";
 import Button from "@/components/Button";
 import SectionFooter from "@/components/SectionFooter";
-import AccountLimitAlert from "@/components/stats/AccountLimitAlert";
+import AccountLimitAlert from "@/components/usage/AccountLimitAlert";
 import { AccountPicture } from "@/components/AccountAvatar";
 import { useInstagramConnect } from "@/hooks/useInstagramConnect";
 import { useCanConnectAccount } from "@/queries/useBilling";

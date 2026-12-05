@@ -93,11 +93,11 @@ export default function Menu() {
           <Unplug className="w-[24px] h-[24px] stroke-[2]" />
         </LinkButton>
 
-        {/* Stats button */}
+        {/* Usage button */}
         <LinkButton
-          to="/stats"
-          title={t("Estadísticas")}
-          isActive={pathname.startsWith("/stats")}
+          to="/usage"
+          title={t("Uso")}
+          isActive={pathname.startsWith("/usage")}
           className="mt-[10px]"
         >
           <BarChart3 className="w-[24px] h-[24px] stroke-[2]" />

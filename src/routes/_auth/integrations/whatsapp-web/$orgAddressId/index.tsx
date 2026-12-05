@@ -11,7 +11,7 @@ import {
 import { useTranslation } from "@/hooks/useTranslation";
 import { useCurrentAgent } from "@/queries/useAgents";
 import { formatPhoneNumber } from "@/utils/FormatUtils";
-import AccountLimitAlert from "@/components/stats/AccountLimitAlert";
+import AccountLimitAlert from "@/components/usage/AccountLimitAlert";
 import { AccountPicture } from "@/components/AccountAvatar";
 import type { WhatsAppOrganizationAddressExtra } from "@/supabase/client";
 import { useCanConnectAccount } from "@/queries/useBilling";

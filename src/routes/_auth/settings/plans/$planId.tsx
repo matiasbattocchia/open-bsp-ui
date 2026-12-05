@@ -5,8 +5,8 @@ import SectionBody from "@/components/SectionBody";
 import SectionFooter from "@/components/SectionFooter";
 import SectionHeader from "@/components/SectionHeader";
 import SectionItem from "@/components/SectionItem";
-import { ProductIcon } from "@/components/stats/QuotaItem";
-import { translateProductName } from "@/components/stats/quota";
+import { ProductIcon } from "@/components/usage/QuotaItem";
+import { translateProductName } from "@/components/usage/quota";
 import {
   planName,
   planOffer,
