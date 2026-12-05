@@ -141,7 +141,8 @@ export function useSubscription() {
         .from("subscriptions")
         .select("*, tiers(*), plans(*)")
         .eq("organization_id", orgId!)
-        .single()
+        // An organization can have none: billing does not apply to it.
+        .maybeSingle()
         .throwOnError(),
     enabled: !!orgId,
     select: (data) => data.data,
