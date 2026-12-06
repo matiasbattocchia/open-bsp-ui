@@ -581,5 +581,11 @@
   "Funcionando": "Inafanya kazi",
   "Sin entregas todavía": "Bado hakuna uwasilishaji",
   "Última entrega": "Uwasilishaji wa mwisho",
-  "Último error": "Hitilafu ya mwisho"
+  "Último error": "Hitilafu ya mwisho",
+  "Secreto de firma": "Siri ya kusaini",
+  "Copiar secreto": "Nakili siri",
+  "Rotar": "Badilisha",
+  "¿Rotar?": "Badilisha?",
+  "Rotado": "Imebadilishwa",
+  "Firma cada entrega (Standard Webhooks), para que tu endpoint compruebe que viene de OpenBSP. Al rotarlo, el anterior sigue firmando 24 horas.": "Husaini kila uwasilishaji (Standard Webhooks), ili endpoint yako ithibitishe kuwa unatoka OpenBSP. Baada ya kubadilisha, ya awali huendelea kusaini kwa saa 24."
 }

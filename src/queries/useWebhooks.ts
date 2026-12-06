@@ -7,6 +7,11 @@ export type WebhookRow = Database["public"]["Tables"]["webhooks"]["Row"];
 export type WebhookInsert = Database["public"]["Tables"]["webhooks"]["Insert"];
 export type WebhookUpdate = Database["public"]["Tables"]["webhooks"]["Update"];
 
+/** The urls OpenBSP takes (webhooks_url_https): https, or http to this
+ * machine. */
+export const WEBHOOK_URL_PATTERN =
+  /^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1|\[::1\]|[^/:?#]+\.localhost|host\.docker\.internal)(:\d+)?([/?#]|$))/i;
+
 export function useWebhooks() {
   const userId = useBoundStore((state) => state.ui.user?.id);
   const orgId = useBoundStore((state) => state.ui.activeOrgId);
@@ -117,6 +122,25 @@ export function useDeleteWebhook() {
     onSuccess: () => {
       void queryClient.invalidateQueries({
         queryKey: queryKeys.webhooks.all(orgId),
+      });
+    },
+  });
+}
+
+/** A new signing secret; the old one signs beside it for 24 hours. */
+export function useRotateWebhookSecret() {
+  const queryClient = useQueryClient();
+  const orgId = useBoundStore((state) => state.ui.activeOrgId);
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      await supabase
+        .rpc("rotate_webhook_secret", { webhook_id: id })
+        .throwOnError();
+    },
+    onSuccess: (_data, id) => {
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.webhooks.detail(orgId, id),
       });
     },
   });

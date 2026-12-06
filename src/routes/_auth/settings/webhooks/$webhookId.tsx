@@ -5,6 +5,8 @@ import {
   useWebhook,
   useUpdateWebhook,
   useDeleteWebhook,
+  useRotateWebhookSecret,
+  WEBHOOK_URL_PATTERN,
   type WebhookRow,
   type WebhookUpdate,
 } from "@/queries/useWebhooks";
@@ -15,6 +17,8 @@ import { useCurrentAgent } from "@/queries/useAgents";
 import Button from "@/components/Button";
 import SelectField from "@/components/SelectField";
 import Switch from "@/components/Switch";
+import { useState } from "react";
+import { Copy, Check } from "lucide-react";
 
 export const Route = createFileRoute("/_auth/settings/webhooks/$webhookId")({
   component: EditWebhook,
@@ -103,7 +107,10 @@ function EditWebhook() {
                 type="url"
                 className="text"
                 placeholder={t("https://ejemplo.com/webhook")}
-                {...register("url", { required: true })}
+                {...register("url", {
+                  required: true,
+                  pattern: WEBHOOK_URL_PATTERN,
+                })}
               />
             </label>
 
@@ -145,6 +152,8 @@ function EditWebhook() {
                 {...register("token")}
               />
             </label>
+
+            <SigningSecret webhook={webhook} isOwner={isOwner} />
           </form>
         </SectionBody>
 
@@ -205,5 +214,76 @@ function Health({ webhook }: { webhook: WebhookRow }) {
         </label>
       )}
     </>
+  );
+}
+
+/** The secret that signs every delivery, to copy into the endpoint, and its
+ * rotation. */
+function SigningSecret({
+  webhook,
+  isOwner,
+}: {
+  webhook: WebhookRow;
+  isOwner: boolean;
+}) {
+  const { translate: t } = useTranslation();
+  const rotate = useRotateWebhookSecret();
+  const [copied, setCopied] = useState(false);
+
+  function copySecret() {
+    navigator.clipboard
+      .writeText(webhook.signing_secret)
+      .then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      })
+      .catch(console.error);
+  }
+
+  return (
+    <label>
+      <div className="label">{t("Secreto de firma")}</div>
+      <div className="flex items-center gap-2">
+        <input
+          type="text"
+          className="text font-mono"
+          readOnly
+          value={webhook.signing_secret}
+        />
+        <button
+          type="button"
+          className="p-[8px] hover:bg-muted rounded-full shrink-0"
+          title={t("Copiar secreto")}
+          onClick={copySecret}
+        >
+          {copied ? (
+            <Check className="w-[20px] h-[20px] text-primary" />
+          ) : (
+            <Copy className="w-[20px] h-[20px] text-muted-foreground" />
+          )}
+        </button>
+        <Button
+          type="button"
+          className="shrink-0"
+          disabled={!isOwner}
+          disabledReason={t("Requiere permisos de propietario")}
+          loading={rotate.isPending}
+          confirm={t("¿Rotar?")}
+          onClick={() => rotate.mutate(webhook.id)}
+        >
+          {t("Rotar")}
+        </Button>
+      </div>
+      <div className="text-muted-foreground text-[14px] mt-[4px]">
+        {t(
+          "Firma cada entrega (Standard Webhooks), para que tu endpoint compruebe que viene de OpenBSP. Al rotarlo, el anterior sigue firmando 24 horas.",
+        )}
+        {webhook.previous_signing_secret &&
+          webhook.signing_secret_rotated_at &&
+          Date.now() - Date.parse(webhook.signing_secret_rotated_at) <
+            24 * 60 * 60 * 1000 &&
+          ` ${t("Rotado")}: ${new Date(webhook.signing_secret_rotated_at).toLocaleString()}`}
+      </div>
+    </label>
   );
 }

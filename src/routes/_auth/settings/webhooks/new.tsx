@@ -2,7 +2,11 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import SectionHeader from "@/components/SectionHeader";
 import SectionFooter from "@/components/SectionFooter";
 import { useTranslation } from "@/hooks/useTranslation";
-import { useCreateWebhook, type WebhookInsert } from "@/queries/useWebhooks";
+import {
+  useCreateWebhook,
+  WEBHOOK_URL_PATTERN,
+  type WebhookInsert,
+} from "@/queries/useWebhooks";
 import { useCurrentAgent } from "@/queries/useAgents";
 import { useForm } from "react-hook-form";
 import SectionBody from "@/components/SectionBody";
@@ -62,7 +66,10 @@ function AddWebhook() {
                 type="url"
                 className="text"
                 placeholder={t("https://ejemplo.com/webhook")}
-                {...register("url", { required: true })}
+                {...register("url", {
+                  required: true,
+                  pattern: WEBHOOK_URL_PATTERN,
+                })}
               />
             </label>
 

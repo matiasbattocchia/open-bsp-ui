@@ -581,5 +581,11 @@
   "Funcionando": "Fonctionne",
   "Sin entregas todavía": "Aucune livraison pour l'instant",
   "Última entrega": "Dernière livraison",
-  "Último error": "Dernière erreur"
+  "Último error": "Dernière erreur",
+  "Secreto de firma": "Secret de signature",
+  "Copiar secreto": "Copier le secret",
+  "Rotar": "Renouveler",
+  "¿Rotar?": "Renouveler ?",
+  "Rotado": "Renouvelé",
+  "Firma cada entrega (Standard Webhooks), para que tu endpoint compruebe que viene de OpenBSP. Al rotarlo, el anterior sigue firmando 24 horas.": "Signe chaque envoi (Standard Webhooks), pour que votre endpoint vérifie qu'il vient d'OpenBSP. Après un renouvellement, l'ancien continue de signer pendant 24 heures."
 }
