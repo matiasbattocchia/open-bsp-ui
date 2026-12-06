@@ -14,6 +14,7 @@ import VideoMessage from "./VideoMessage";
 import PartsMessage from "./PartsMessage";
 import { mediaCategory, shareLabel, unsupportedLabel } from "./media";
 import StatusIcon from "./StatusIcon";
+import { MessageContext } from "./MessageContext";
 import Quote, { PostQuote, type PostQuoteData } from "./Quote";
 import dayjs from "dayjs";
 import { Remarkable } from "remarkable";
@@ -566,6 +567,14 @@ type UIMessage = {
 };
 
 export default function Message(props: UIMessage & { message: MessageRow }) {
+  return (
+    <MessageContext.Provider value={props.message}>
+      <MessageContent {...props} />
+    </MessageContext.Provider>
+  );
+}
+
+function MessageContent(props: UIMessage & { message: MessageRow }) {
   const { translate: t } = useTranslation();
 
   const ownAgentId = useBoundStore((state) => state.chat.ownAgentId);

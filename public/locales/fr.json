@@ -587,5 +587,9 @@
   "Rotar": "Renouveler",
   "¿Rotar?": "Renouveler ?",
   "Rotado": "Renouvelé",
-  "Firma cada entrega (Standard Webhooks), para que tu endpoint compruebe que viene de OpenBSP. Al rotarlo, el anterior sigue firmando 24 horas.": "Signe chaque envoi (Standard Webhooks), pour que votre endpoint vérifie qu'il vient d'OpenBSP. Après un renouvellement, l'ancien continue de signer pendant 24 heures."
+  "Firma cada entrega (Standard Webhooks), para que tu endpoint compruebe que viene de OpenBSP. Al rotarlo, el anterior sigue firmando 24 horas.": "Signe chaque envoi (Standard Webhooks), pour que votre endpoint vérifie qu'il vient d'OpenBSP. Après un renouvellement, l'ancien continue de signer pendant 24 heures.",
+  "No se envió": "Non envoyé",
+  "No se pudo enviar": "N'a pas pu être envoyé",
+  "Reintentando": "Nouvelle tentative",
+  "Reprogramado para": "Reprogrammé pour"
 }

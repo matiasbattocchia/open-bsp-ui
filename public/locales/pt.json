@@ -587,5 +587,9 @@
   "Rotar": "Rotacionar",
   "¿Rotar?": "Rotacionar?",
   "Rotado": "Rotacionado",
-  "Firma cada entrega (Standard Webhooks), para que tu endpoint compruebe que viene de OpenBSP. Al rotarlo, el anterior sigue firmando 24 horas.": "Assina cada entrega (Standard Webhooks), para que seu endpoint verifique que vem da OpenBSP. Ao rotacioná-lo, o anterior continua assinando por 24 horas."
+  "Firma cada entrega (Standard Webhooks), para que tu endpoint compruebe que viene de OpenBSP. Al rotarlo, el anterior sigue firmando 24 horas.": "Assina cada entrega (Standard Webhooks), para que seu endpoint verifique que vem da OpenBSP. Ao rotacioná-lo, o anterior continua assinando por 24 horas.",
+  "No se envió": "Não enviado",
+  "No se pudo enviar": "Não foi possível enviar",
+  "Reintentando": "Tentando novamente",
+  "Reprogramado para": "Reagendado para"
 }

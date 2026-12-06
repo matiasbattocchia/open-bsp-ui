@@ -587,5 +587,9 @@
   "Rotar": "Badilisha",
   "¿Rotar?": "Badilisha?",
   "Rotado": "Imebadilishwa",
-  "Firma cada entrega (Standard Webhooks), para que tu endpoint compruebe que viene de OpenBSP. Al rotarlo, el anterior sigue firmando 24 horas.": "Husaini kila uwasilishaji (Standard Webhooks), ili endpoint yako ithibitishe kuwa unatoka OpenBSP. Baada ya kubadilisha, ya awali huendelea kusaini kwa saa 24."
+  "Firma cada entrega (Standard Webhooks), para que tu endpoint compruebe que viene de OpenBSP. Al rotarlo, el anterior sigue firmando 24 horas.": "Husaini kila uwasilishaji (Standard Webhooks), ili endpoint yako ithibitishe kuwa unatoka OpenBSP. Baada ya kubadilisha, ya awali huendelea kusaini kwa saa 24.",
+  "No se envió": "Haijatumwa",
+  "No se pudo enviar": "Haikuweza kutumwa",
+  "Reintentando": "Inajaribu tena",
+  "Reprogramado para": "Imepangwa upya kwa"
 }

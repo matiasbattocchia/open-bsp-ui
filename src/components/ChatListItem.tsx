@@ -172,7 +172,7 @@ function statusIcon(status: OutgoingStatus) {
       <svg
         className={
           `h-[18px] mr-[2px] ${color}` +
-          (icon === "clock" ? " w-[14px]" : " w-[18px]")
+          (icon === "clock" || icon === "calendar" ? " w-[14px]" : " w-[18px]")
         }
       >
         <use href={`/icons.svg#chat-${icon}`} />

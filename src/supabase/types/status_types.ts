@@ -41,6 +41,9 @@ export type OutgoingStatus = {
   edited?: string; // sender edited the message (Instagram, WhatsApp coexistence)
   deleted?: string; // sender deleted/revoked the message (Instagram, WhatsApp coexistence)
   failed?: string;
+  // When a message the service held back goes again (WhatsApp's 131049); the
+  // dispatch queue waits for it.
+  rescheduled?: string;
   preprocessing?: string;
   preprocessed?: string;
   // A post being published (_shared/publish.ts): when the run publishing it

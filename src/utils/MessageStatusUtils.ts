@@ -16,22 +16,30 @@ const outgoingStatusHierarchy = [
   "failed",
 ] as const;
 
+/** A status as shown: the hierarchy's levels, and `scheduled` for a message
+ * waiting for a later time (pending, `rescheduled` ahead). */
+export type DisplayStatus =
+  | (typeof outgoingStatusHierarchy)[number]
+  | "scheduled";
+
 /**
  * From a status object determine based on the hierarchy created by the objects
  * above which his the highest status that the object has in it.
  * @param status
  * @returns
  */
-export function getHighestStatus(
-  status: OutgoingStatus,
-): (typeof outgoingStatusHierarchy)[number] {
+export function getHighestStatus(status: OutgoingStatus): DisplayStatus {
   if (!status) {
     return "pending";
   }
 
   for (const level of toReversed(outgoingStatusHierarchy)) {
     if (level in status) {
-      return level;
+      return level === "pending" &&
+        status.rescheduled &&
+        Date.parse(status.rescheduled) > Date.now()
+        ? "scheduled"
+        : level;
     }
   }
 
@@ -39,13 +47,42 @@ export function getHighestStatus(
 }
 
 /**
+ * One line for an error kept in `status.errors`, whatever wrote it: a string
+ * (a dispatcher's own), a service's error object (WhatsApp's webhook errors,
+ * a Graph `{error: {...}}`, Slack's `{error: "..."}`) or a refused insert
+ * (`message`, `details`, `hint`).
+ */
+export function describeError(error: unknown): string {
+  if (typeof error === "string") return error;
+  if (!error || typeof error !== "object") return String(error);
+
+  const e = error as Record<string, unknown>;
+  if (e.error && typeof e.error === "object") return describeError(e.error);
+
+  const lines = [
+    e.title,
+    e.message,
+    (e.error_data as { details?: unknown } | undefined)?.details,
+    e.details,
+    e.hint,
+    typeof e.error === "string" ? e.error : undefined,
+  ].filter((line): line is string => typeof line === "string" && !!line);
+
+  const text = [...new Set(lines)].join(" ");
+  const code =
+    typeof e.code === "number" || typeof e.code === "string"
+      ? ` (${e.code})`
+      : "";
+
+  return text ? text + code : JSON.stringify(error);
+}
+
+/**
  * For a given status string return the corresponding icon and color to be applied
  * @param status
  * @returns { icon: string, color: string }
  */
-export function getStatusIcon(
-  status: (typeof outgoingStatusHierarchy)[number],
-): {
+export function getStatusIcon(status: DisplayStatus): {
   icon: string;
   color: string;
 } {
@@ -54,6 +91,11 @@ export function getStatusIcon(
     case "held_for_quality_assessment":
       return {
         icon: "clock",
+        color: "",
+      };
+    case "scheduled":
+      return {
+        icon: "calendar",
         color: "",
       };
     case "accepted":
