@@ -5,6 +5,7 @@ import { useTranslation } from "@/hooks/useTranslation";
 import {
   useCreateWebhook,
   WEBHOOK_URL_PATTERN,
+  type WebhookForm,
   type WebhookInsert,
 } from "@/queries/useWebhooks";
 import { useCurrentAgent } from "@/queries/useAgents";
@@ -29,7 +30,7 @@ function AddWebhook() {
     handleSubmit,
     control,
     formState: { isValid, isDirty },
-  } = useForm<WebhookInsert>({
+  } = useForm<WebhookForm<WebhookInsert>>({
     defaultValues: {
       operations: ["insert", "update"],
       tables: ["messages"],

@@ -7,6 +7,12 @@ export type WebhookRow = Database["public"]["Tables"]["webhooks"]["Row"];
 export type WebhookInsert = Database["public"]["Tables"]["webhooks"]["Insert"];
 export type WebhookUpdate = Database["public"]["Tables"]["webhooks"]["Update"];
 
+/** A webhook as its forms edit it: the token as a field, kept in the vault. */
+export type WebhookForm<T extends WebhookInsert | WebhookUpdate> = Omit<
+  T,
+  "token" | "vault"
+> & { token?: string };
+
 /** The urls OpenBSP takes (webhooks_url_https): https, or http to this
  * machine. */
 export const WEBHOOK_URL_PATTERN =

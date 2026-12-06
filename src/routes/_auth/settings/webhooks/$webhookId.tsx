@@ -8,6 +8,7 @@ import {
   useRotateWebhookSecret,
   WEBHOOK_URL_PATTERN,
   type WebhookRow,
+  type WebhookForm,
   type WebhookUpdate,
 } from "@/queries/useWebhooks";
 import { Controller, useForm } from "react-hook-form";
@@ -39,11 +40,9 @@ function EditWebhook() {
     handleSubmit,
     control,
     formState: { isValid, isDirty },
-  } = useForm<WebhookUpdate>({
+  } = useForm<WebhookForm<WebhookUpdate>>({
     values: webhook && {
       ...webhook,
-      // Edited as the token, read from the vault.
-      vault: undefined,
       token: webhook.decrypted_vault?.token ?? "",
     },
   });
