@@ -196,7 +196,7 @@
   "Listar eventos": "Listar eventos",
   "Listar plantillas": "Listar modelos",
   "Los propietarios tienen control total, los administradores gestionan configuraciones y los miembros responden a las conversaciones.": "Os proprietários têm controle total, os administradores gerenciam configurações e os membros respondem às conversas.",
-  "Los webhooks notifican a tu servidor cuando ocurren eventos. Selecciona la tabla y operaciones que quieres monitorear.": "Os webhooks notificam seu servidor quando eventos ocorrem. Selecione a tabela e operações que deseja monitorar.",
+  "Los webhooks notifican a tu servidor cuando ocurren eventos. Selecciona las tablas y operaciones que quieres monitorear. Una organización tiene hasta 3 webhooks.": "Os webhooks notificam seu servidor quando eventos ocorrem. Selecione as tabelas e operações que deseja monitorar. Uma organização tem até 3 webhooks.",
   "Mar": "Mar",
   "Marcar como no leído": "Marcar como não lido",
   "May": "Mai",
@@ -303,7 +303,7 @@
   "Solo se muestran plantillas aprobadas": "Apenas modelos aprovados são exibidos",
   "Sus conversaciones las ve todo el equipo.": "Suas conversas ficam visíveis para toda a equipe.",
   "Sus conversaciones las ves solo vos.": "Suas conversas ficam visíveis somente para você.",
-  "Tabla": "Tabela",
+  "Tablas": "Tabelas",
   "Te invitaron como": "Você foi convidado como",
   "Teléfono": "Telefone",
   "Temperatura": "Temperatura",
@@ -573,5 +573,13 @@
   "Acerca de": "Recado",
   "Descripción": "Descrição",
   "Esta clave no parece de este proveedor.": "Esta chave não parece ser deste provedor.",
-  "Parece de": "Parece ser de"
+  "Parece de": "Parece ser de",
+  "Pausado, no envía nada. Al reanudarlo, lo que no se pudo enviar en 12 horas no se reenvía.": "Pausado, não envia nada. Ao retomá-lo, o que não pôde ser enviado em 12 horas não é reenviado.",
+  "Pausado": "Pausado",
+  "Fallando": "Falhando",
+  "Fallando desde": "Falhando desde",
+  "Funcionando": "Funcionando",
+  "Sin entregas todavía": "Ainda sem entregas",
+  "Última entrega": "Última entrega",
+  "Último error": "Último erro"
 }

@@ -196,7 +196,7 @@
   "Listar eventos": "Orodhesha matukio",
   "Listar plantillas": "Orodhesha violezo",
   "Los propietarios tienen control total, los administradores gestionan configuraciones y los miembros responden a las conversaciones.": "Wamiliki wana udhibiti kamili, wasimamizi husimamia mipangilio na wanachama hujibu mazungumzo.",
-  "Los webhooks notifican a tu servidor cuando ocurren eventos. Selecciona la tabla y operaciones que quieres monitorear.": "Webhooks hujulisha seva yako matukio yanapotokea. Chagua jedwali na shughuli unazotaka kufuatilia.",
+  "Los webhooks notifican a tu servidor cuando ocurren eventos. Selecciona las tablas y operaciones que quieres monitorear. Una organización tiene hasta 3 webhooks.": "Webhooks hujulisha seva yako matukio yanapotokea. Chagua majedwali na shughuli unazotaka kufuatilia. Shirika lina hadi webhooks 3.",
   "Mar": "Mar",
   "Marcar como no leído": "Weka alama kama haijasomwa",
   "May": "Mei",
@@ -303,7 +303,7 @@
   "Solo se muestran plantillas aprobadas": "Violezo vilivyoidhinishwa pekee ndivyo huonyeshwa",
   "Sus conversaciones las ve todo el equipo.": "Mazungumzo yake yanaonekana kwa timu nzima.",
   "Sus conversaciones las ves solo vos.": "Mazungumzo yake yanaonekana kwako pekee.",
-  "Tabla": "Jedwali",
+  "Tablas": "Majedwali",
   "Te invitaron como": "Umealikwa kama",
   "Teléfono": "Simu",
   "Temperatura": "Joto",
@@ -573,5 +573,13 @@
   "Acerca de": "Kuhusu",
   "Descripción": "Maelezo",
   "Esta clave no parece de este proveedor.": "Ufunguo huu hauonekani kuwa wa mtoa huduma huyu.",
-  "Parece de": "Unaonekana kuwa wa"
+  "Parece de": "Unaonekana kuwa wa",
+  "Pausado, no envía nada. Al reanudarlo, lo que no se pudo enviar en 12 horas no se reenvía.": "Imesitishwa, haitumi chochote. Ikiendelea tena, kilichoshindwa kutumwa ndani ya saa 12 hakitumwi tena.",
+  "Pausado": "Imesitishwa",
+  "Fallando": "Inashindwa",
+  "Fallando desde": "Inashindwa tangu",
+  "Funcionando": "Inafanya kazi",
+  "Sin entregas todavía": "Bado hakuna uwasilishaji",
+  "Última entrega": "Uwasilishaji wa mwisho",
+  "Último error": "Hitilafu ya mwisho"
 }

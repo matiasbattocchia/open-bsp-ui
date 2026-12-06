@@ -196,7 +196,7 @@
   "Listar eventos": "List events",
   "Listar plantillas": "List templates",
   "Los propietarios tienen control total, los administradores gestionan configuraciones y los miembros responden a las conversaciones.": "Owners have full control, admins manage settings, and members respond to conversations.",
-  "Los webhooks notifican a tu servidor cuando ocurren eventos. Selecciona la tabla y operaciones que quieres monitorear.": "Webhooks notify your server when events occur. Select the table and operations you want to monitor.",
+  "Los webhooks notifican a tu servidor cuando ocurren eventos. Selecciona las tablas y operaciones que quieres monitorear. Una organización tiene hasta 3 webhooks.": "Webhooks notify your server when events occur. Select the tables and operations you want to monitor. An organization has up to 3 webhooks.",
   "Mar": "Mar",
   "Marcar como no leído": "Mark as unread",
   "May": "May",
@@ -303,7 +303,7 @@
   "Solo se muestran plantillas aprobadas": "Only approved templates are shown",
   "Sus conversaciones las ve todo el equipo.": "Its conversations are visible to the whole team.",
   "Sus conversaciones las ves solo vos.": "Its conversations are visible only to you.",
-  "Tabla": "Table",
+  "Tablas": "Tables",
   "Te invitaron como": "You were invited as",
   "Teléfono": "Phone",
   "Temperatura": "Temperature",
@@ -573,5 +573,13 @@
   "Acerca de": "About",
   "Descripción": "Description",
   "Esta clave no parece de este proveedor.": "This key doesn't look like one from this provider.",
-  "Parece de": "It looks like one from"
+  "Parece de": "It looks like one from",
+  "Pausado, no envía nada. Al reanudarlo, lo que no se pudo enviar en 12 horas no se reenvía.": "Paused, it sends nothing. When resumed, what could not be sent within 12 hours is not sent again.",
+  "Pausado": "Paused",
+  "Fallando": "Failing",
+  "Fallando desde": "Failing since",
+  "Funcionando": "Working",
+  "Sin entregas todavía": "No deliveries yet",
+  "Última entrega": "Last delivery",
+  "Último error": "Last error"
 }

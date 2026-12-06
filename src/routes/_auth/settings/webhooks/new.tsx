@@ -28,7 +28,7 @@ function AddWebhook() {
   } = useForm<WebhookInsert>({
     defaultValues: {
       operations: ["insert", "update"],
-      table_name: "messages",
+      tables: ["messages"],
     },
   });
 
@@ -52,7 +52,7 @@ function AddWebhook() {
           <fieldset disabled={!isOwner} className="contents">
             <p>
               {t(
-                "Los webhooks notifican a tu servidor cuando ocurren eventos. Selecciona la tabla y operaciones que quieres monitorear.",
+                "Los webhooks notifican a tu servidor cuando ocurren eventos. Selecciona las tablas y operaciones que quieres monitorear. Una organización tiene hasta 3 webhooks.",
               )}
             </p>
 
@@ -67,14 +67,14 @@ function AddWebhook() {
             </label>
 
             <SelectField
-              name="table_name"
+              name="tables"
               control={control}
-              label={t("Tabla")}
+              label={t("Tablas")}
+              multiple
               options={[
                 { value: "messages", label: t("Mensajes") },
                 { value: "conversations", label: t("Conversaciones") },
                 { value: "organizations_addresses", label: t("Cuentas") },
-                { value: "contacts", label: t("Contactos") },
                 {
                   value: "contacts_addresses",
                   label: t("Direcciones de contacto"),
