@@ -194,13 +194,13 @@ function WhatsAppDetails() {
             />
           </label>
 
-          {extra?.access_token && (
+          {integration.decrypted_vault?.access_token && (
             <label>
               <div className="label">{t("Token de acceso de WABA")}</div>
               <input
                 type="text"
                 className="text font-mono text-xs"
-                value={extra.access_token}
+                value={integration.decrypted_vault.access_token}
                 readOnly
               />
             </label>

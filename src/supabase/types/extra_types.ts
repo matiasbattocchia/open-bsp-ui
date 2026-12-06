@@ -44,7 +44,6 @@ export type WhatsAppOrganizationAddressExtra = {
   phone_number?: string;
   verified_name?: string;
   flow_type?: "only_waba" | "new_phone_number" | "existing_phone_number";
-  access_token?: string; // Meta system-user token
   callback_url?: string | null;
   verify_token?: string | null;
   // The onboarding link (onboarding_tokens.id) it last connected through;
@@ -82,7 +81,6 @@ export type InstagramOrganizationAddressExtra = {
   picture?: string;
   // ISO; the profile's last read: at connect, then daily on the refresh sweep.
   profile_read_at?: string;
-  access_token?: string; // Per-IG-account OAuth user token (long-lived, 60 days)
   token_expires_at?: string; // ISO; when the long-lived token expires
   token_refreshed_at?: string; // ISO; last successful refresh (or initial issue)
   scopes?: string[]; // granted permissions
@@ -94,8 +92,7 @@ export type InstagramOrganizationAddressExtra = {
 };
 
 // address = the account's open_id. The access token lives 24 hours, the
-// refresh token a year; token keys accept null so a disconnect can clear them
-// through the merge_update trigger.
+// refresh token a year.
 export type TikTokOrganizationAddressExtra = {
   open_id?: string;
   username?: string;
@@ -107,8 +104,6 @@ export type TikTokOrganizationAddressExtra = {
   picture?: string;
   // ISO; the profile's last read: at connect, then daily on the refresh sweep.
   profile_read_at?: string;
-  access_token?: string | null;
-  refresh_token?: string | null;
   token_expires_at?: string; // ISO
   refresh_token_expires_at?: string; // ISO
   token_refreshed_at?: string; // ISO; last successful refresh (or initial issue)
@@ -145,9 +140,7 @@ export type OrganizationAddressIssue = {
 
 // Slack has two row shapes: the workspace anchor (address = team id,
 // agent_id null) and per-member identities (address = `${team}:${user}`,
-// agent_id set) — the latter holds the member's xoxp user token. Token keys
-// accept null so a disconnect can clear them through the merge_update
-// trigger.
+// agent_id set) — the latter's vault holds the member's xoxp user token.
 export type SlackOrganizationAddressExtra = {
   // anchor
   team_name?: string;
@@ -155,10 +148,19 @@ export type SlackOrganizationAddressExtra = {
   // personal
   team_id?: string;
   slack_user_id?: string;
-  access_token?: string | null; // xoxp user token
-  refresh_token?: string | null; // present when token rotation is enabled
   expires_at?: string; // ISO; rotated-token expiry
   scopes?: string; // comma-separated granted user scopes
+};
+
+// A vault column as it reads: `true` for each key held.
+export type VaultKeys<T> = { [K in keyof T]?: true };
+
+// organizations_addresses.decrypted_vault: the account's credentials, kept in
+// Supabase Vault. Read when selected (`select("*, decrypted_vault")`), and
+// only by owners: null for everyone else, and on a member's personal account.
+export type OrganizationAddressVault = {
+  access_token?: string;
+  refresh_token?: string;
 };
 
 // Union — the column accepts either shape; consumers narrow via the row's

@@ -18,6 +18,8 @@ import type {
   ContactAddressExtra,
   ConversationExtra,
   OrganizationAddressExtra,
+  OrganizationAddressVault,
+  VaultKeys,
   OrganizationAddressIssue,
   OrganizationExtra,
 } from "./extra_types";
@@ -88,6 +90,9 @@ export type Database = MergeDeep<
           Row: {
             extra: OrganizationAddressExtra | null;
             issue: OrganizationAddressIssue | null;
+            vault: VaultKeys<OrganizationAddressVault> | null;
+            // Only when selected: `select("*, decrypted_vault")`.
+            decrypted_vault: OrganizationAddressVault | null;
           };
           Insert: {
             extra?: OrganizationAddressExtra | null;

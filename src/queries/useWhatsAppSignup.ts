@@ -29,6 +29,13 @@ export function useWhatsAppSignup() {
         queryKeys.organizations.addressDetail(organization_id, data.address),
         (old) => (old ? { ...old, data } : { data, error: null }),
       );
+      // The signup answers without credentials: read again for an owner's.
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.organizations.addressDetail(
+          organization_id,
+          data.address,
+        ),
+      });
     },
   });
 }

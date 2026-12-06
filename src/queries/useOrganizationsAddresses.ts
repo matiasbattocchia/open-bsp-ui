@@ -25,6 +25,7 @@ export function useOrganizationsAddresses() {
   });
 }
 
+/** An account, with its credentials for an owner (decrypted_vault). */
 export function useOrganizationAddress(address: string | null | undefined) {
   const orgId = useBoundStore((state) => state.ui.activeOrgId);
 
@@ -33,7 +34,7 @@ export function useOrganizationAddress(address: string | null | undefined) {
     queryFn: async () =>
       await supabase
         .from("organizations_addresses")
-        .select("*")
+        .select("*, decrypted_vault")
         .eq("organization_id", orgId!)
         .eq("address", address!)
         .single()
