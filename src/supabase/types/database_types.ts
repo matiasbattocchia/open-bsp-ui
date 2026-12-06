@@ -20,6 +20,7 @@ import type {
   OrganizationAddressExtra,
   OrganizationAddressVault,
   VaultKeys,
+  WebhookVault,
   OrganizationAddressIssue,
   OrganizationExtra,
 } from "./extra_types";
@@ -85,6 +86,20 @@ export type Database = MergeDeep<
           Row: { extra: OrganizationExtra | null };
           Insert: { extra?: OrganizationExtra | null };
           Update: { extra?: OrganizationExtra | null };
+        };
+        webhooks: {
+          Row: {
+            vault: VaultKeys<WebhookVault> | null;
+            // Only when selected: `select("*, decrypted_vault")`.
+            decrypted_vault: WebhookVault | null;
+          };
+          // Clients write the token; the signing secrets are OpenBSP's.
+          Insert: {
+            vault?: { token?: string | null } | null;
+          };
+          Update: {
+            vault?: { token?: string | null } | null;
+          };
         };
         organizations_addresses: {
           Row: {

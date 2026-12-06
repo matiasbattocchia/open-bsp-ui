@@ -40,7 +40,12 @@ function EditWebhook() {
     control,
     formState: { isValid, isDirty },
   } = useForm<WebhookUpdate>({
-    values: webhook,
+    values: webhook && {
+      ...webhook,
+      // Edited as the token, read from the vault.
+      vault: undefined,
+      token: webhook.decrypted_vault?.token ?? "",
+    },
   });
 
   return (
@@ -64,13 +69,16 @@ function EditWebhook() {
             id="webhook-form"
             onSubmit={handleSubmit((data) =>
               // The health columns are OpenBSP's, and table_name follows tables.
+              // The token goes to the vault, when changed.
               updateWebhook.mutate({
                 id: webhookId,
                 url: data.url,
                 tables: data.tables,
                 operations: data.operations,
-                token: data.token,
                 paused_at: data.paused_at,
+                ...(data.token !== (webhook.decrypted_vault?.token ?? "") && {
+                  vault: { token: data.token || null },
+                }),
               }),
             )}
           >
@@ -229,10 +237,11 @@ function SigningSecret({
   const { translate: t } = useTranslation();
   const rotate = useRotateWebhookSecret();
   const [copied, setCopied] = useState(false);
+  const secret = webhook.decrypted_vault?.signing_secret ?? "";
 
   function copySecret() {
     navigator.clipboard
-      .writeText(webhook.signing_secret)
+      .writeText(secret)
       .then(() => {
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
@@ -244,12 +253,7 @@ function SigningSecret({
     <label>
       <div className="label">{t("Secreto de firma")}</div>
       <div className="flex items-center gap-2">
-        <input
-          type="text"
-          className="text font-mono"
-          readOnly
-          value={webhook.signing_secret}
-        />
+        <input type="text" className="text font-mono" readOnly value={secret} />
         <button
           type="button"
           className="p-[8px] hover:bg-muted rounded-full shrink-0"
@@ -278,7 +282,7 @@ function SigningSecret({
         {t(
           "Firma cada entrega (Standard Webhooks), para que tu endpoint compruebe que viene de OpenBSP. Al rotarlo, el anterior sigue firmando 24 horas.",
         )}
-        {webhook.previous_signing_secret &&
+        {webhook.decrypted_vault?.previous_signing_secret &&
           webhook.signing_secret_rotated_at &&
           Date.now() - Date.parse(webhook.signing_secret_rotated_at) <
             24 * 60 * 60 * 1000 &&

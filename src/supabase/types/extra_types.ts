@@ -155,6 +155,14 @@ export type SlackOrganizationAddressExtra = {
 // A vault column as it reads: `true` for each key held.
 export type VaultKeys<T> = { [K in keyof T]?: true };
 
+// webhooks.decrypted_vault: the owner's token, and the signing secrets
+// OpenBSP makes. Read when selected, by owners.
+export type WebhookVault = {
+  token?: string;
+  signing_secret?: string;
+  previous_signing_secret?: string;
+};
+
 // organizations_addresses.decrypted_vault: the account's credentials, kept in
 // Supabase Vault. Read when selected (`select("*, decrypted_vault")`), and
 // only by owners: null for everyone else, and on a member's personal account.

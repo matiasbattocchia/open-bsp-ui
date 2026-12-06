@@ -29,6 +29,7 @@ export function useWebhooks() {
   });
 }
 
+/** A webhook with its secrets (decrypted_vault), which owners read. */
 export function useWebhook(id: string) {
   const userId = useBoundStore((state) => state.ui.user?.id);
   const orgId = useBoundStore((state) => state.ui.activeOrgId);
@@ -38,7 +39,7 @@ export function useWebhook(id: string) {
     queryFn: async () =>
       await supabase
         .from("webhooks")
-        .select()
+        .select("*, decrypted_vault")
         .eq("id", id)
         .eq("organization_id", orgId!)
         .single()
@@ -74,6 +75,10 @@ export function useCreateWebhook() {
         queryKeys.webhooks.detail(orgId, data.id),
         (old) => (old ? { ...old, data } : { data, error: null }),
       );
+      // A write can't return decrypted_vault beside `*`: read it again.
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.webhooks.detail(orgId, data.id),
+      });
     },
   });
 }
@@ -101,10 +106,21 @@ export function useUpdateWebhook() {
       void queryClient.invalidateQueries({
         queryKey: queryKeys.webhooks.all(orgId),
       });
+      // A write can't return decrypted_vault beside `*`: the secrets held
+      // until it is read again.
       queryClient.setQueryData<CachedResponse<WebhookRow>>(
         queryKeys.webhooks.detail(orgId, variables.id),
-        (old) => (old ? { ...old, data } : old),
+        (old) =>
+          old
+            ? {
+                ...old,
+                data: { ...data, decrypted_vault: old.data.decrypted_vault },
+              }
+            : old,
       );
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.webhooks.detail(orgId, variables.id),
+      });
     },
   });
 }

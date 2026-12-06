@@ -43,8 +43,9 @@ function AddWebhook() {
       <SectionBody>
         <form
           id="create-webhook-form"
-          onSubmit={handleSubmit((data) =>
-            createWebhook.mutate(data, {
+          onSubmit={handleSubmit(({ token, ...data }) =>
+            // The token goes to the vault.
+            createWebhook.mutate(token ? { ...data, vault: { token } } : data, {
               onSuccess: (webhook) =>
                 navigate({
                   to: `/settings/webhooks/${webhook!.id}`,
