@@ -4,7 +4,6 @@ import SectionItem from "@/components/SectionItem";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { FileText, Link, Plus } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
-import ServiceIcon from "@/components/ServiceIcon";
 import AccountAvatar from "@/components/AccountAvatar";
 import ConnectionOwner from "@/components/ConnectionOwner";
 import {
@@ -101,13 +100,7 @@ function IntegrationsIndex() {
         {accounts.map((row) => (
           <SectionItem
             key={`${row.service}:${row.address}`}
-            aside={
-              <AccountAvatar
-                row={row}
-                warning={!!activeIssue(row)}
-                icon={<ServiceIcon service={row.service} size={24} />}
-              />
-            }
+            aside={<AccountAvatar row={row} warning={!!activeIssue(row)} />}
             title={accountLabel(row)}
             description={
               // One run of text: spaces at a flex item's edge are dropped.
