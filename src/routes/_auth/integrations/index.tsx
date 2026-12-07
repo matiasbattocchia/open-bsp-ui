@@ -67,25 +67,6 @@ function IntegrationsIndex() {
     <>
       <SectionHeader title={t("Integraciones")} />
       <SectionBody>
-        {/* Set apart from the accounts by its field gap: it serves them all. */}
-        <div className="mb-[20px]">
-          <SectionItem
-            className="bg-accent"
-            aside={
-              <div className="p-[8px]">
-                <FileText className="w-[24px] h-[24px] text-muted-foreground" />
-              </div>
-            }
-            title={t("Pre-procesamiento de media")}
-            description={t("Interpreta audios, imágenes y documentos")}
-            onClick={() =>
-              navigate({
-                to: "/integrations/media-preprocessing",
-                hash: (prevHash) => prevHash!,
-              })
-            }
-          />
-        </div>
         <SectionItem
           title={t("Agregar integración")}
           aside={
@@ -96,6 +77,22 @@ function IntegrationsIndex() {
           onClick={() =>
             navigate({
               to: "/integrations/new",
+              hash: (prevHash) => prevHash!,
+            })
+          }
+        />
+        <SectionItem
+          className="bg-accent"
+          aside={
+            <div className="p-[8px]">
+              <FileText className="w-[24px] h-[24px] text-muted-foreground" />
+            </div>
+          }
+          title={t("Pre-procesamiento de media")}
+          description={t("Interpreta audios, imágenes y documentos")}
+          onClick={() =>
+            navigate({
+              to: "/integrations/media-preprocessing",
               hash: (prevHash) => prevHash!,
             })
           }
