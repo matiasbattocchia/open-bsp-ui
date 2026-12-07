@@ -22,6 +22,8 @@ import {
   type FormEventHandler,
   type PropsWithChildren,
   type ReactNode,
+  useLayoutEffect,
+  useRef,
   useState,
 } from "react";
 import { ExternalLink, Reply } from "lucide-react";
@@ -183,6 +185,14 @@ function templateHeader(
   return `${icon} ${escapeHtml(t(label))}`;
 }
 
+// A message taller than this (twelve lines) shows its first eight, the last
+// fading out: a cut through a line reads as a broken message.
+const COLLAPSE_ABOVE = 12 * 19;
+const COLLAPSED_STYLE = {
+  maxHeight: 8 * 19,
+  maskImage: "linear-gradient(to bottom, black calc(100% - 38px), transparent)",
+};
+
 export function TextMessage({
   header,
   body,
@@ -208,13 +218,21 @@ export function TextMessage({
 }) {
   const [expanded, setExpanded] = useState(false);
   const { translate: t } = useTranslation();
-  const MAX_LENGTH = 500;
 
-  // Calculate if content is "too long"
-  const isTooLong =
-    type === "json"
-      ? JSON.stringify(body).length > MAX_LENGTH
-      : (body as string).length > MAX_LENGTH;
+  // Long is how tall it shows, not how many characters it holds: a link's
+  // address is written but not shown, and a wide bubble fits more per line.
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const [long, setLong] = useState(false);
+  useLayoutEffect(() => {
+    const body = bodyRef.current;
+    if (!body) return;
+    const measure = () => setLong(body.offsetHeight > COLLAPSE_ABOVE);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(body);
+    return () => observer.disconnect();
+  }, []);
+  const collapsed = long && !expanded;
 
   return (
     <>
@@ -240,19 +258,20 @@ export function TextMessage({
             <>
               <div
                 className={
-                  "scrollbar-hide overflow-x-auto " +
-                  (isTooLong && !expanded
-                    ? "max-h-[150px] overflow-y-hidden"
-                    : "")
+                  "scrollbar-hide overflow-x-auto" +
+                  (collapsed ? " overflow-y-hidden" : "")
                 }
+                style={collapsed ? COLLAPSED_STYLE : undefined}
               >
-                <pre
-                  dangerouslySetInnerHTML={{
-                    __html: prettyPrintJson.toHtml(body as Json, {
-                      indent: 2,
-                    }),
-                  }}
-                />
+                <div ref={bodyRef}>
+                  <pre
+                    dangerouslySetInnerHTML={{
+                      __html: prettyPrintJson.toHtml(body as Json, {
+                        indent: 2,
+                      }),
+                    }}
+                  />
+                </div>
               </div>
 
               {/* This invisible inline element does not play well with Markdown block elements. */}
@@ -268,22 +287,23 @@ export function TextMessage({
           ) : (
             <div
               className={
-                "scrollbar-hide overflow-x-auto " +
-                (isTooLong && !expanded
-                  ? "max-h-[150px] overflow-y-hidden"
-                  : "")
+                "scrollbar-hide overflow-x-auto" +
+                (collapsed ? " overflow-y-hidden" : "")
               }
+              style={collapsed ? COLLAPSED_STYLE : undefined}
             >
-              <Markdown
-                content={body as string}
-                direction={direction}
-                onInput={onInput}
-                withoutEndingSpace={!!footer}
-              />
+              <div ref={bodyRef}>
+                <Markdown
+                  content={body as string}
+                  direction={direction}
+                  onInput={onInput}
+                  withoutEndingSpace={!!footer}
+                />
+              </div>
             </div>
           )}
 
-          {isTooLong && (
+          {long && (
             <div
               className="text-primary cursor-pointer mt-1"
               onClick={() => setExpanded(!expanded)}
