@@ -22,6 +22,7 @@
   "Agregar contacto": "Add contact",
   "Agregar filas": "Add rows",
   "Agregar herramienta": "Add tool",
+  "Agregar integración": "Add integration",
   "Agregar miembro": "Add member",
   "Agregar teléfono": "Add phone",
   "Agregar variable": "Add variable",
@@ -591,5 +592,6 @@
   "No se envió": "Not sent",
   "No se pudo enviar": "Could not be sent",
   "Reintentando": "Trying again",
-  "Reprogramado para": "Rescheduled for"
+  "Reprogramado para": "Rescheduled for",
+  "Para que un tercero conecte su cuenta": "For someone else to connect their account"
 }

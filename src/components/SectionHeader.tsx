@@ -8,6 +8,7 @@ import Spinner from "./Spinner";
 
 export default function SectionHeader({
   title,
+  back = "..",
   closeButton,
   onDelete,
   deleteDisabled,
@@ -17,6 +18,8 @@ export default function SectionHeader({
   deleteWarning,
 }: {
   title: string;
+  // Where the back arrow goes, when it isn't the parent path.
+  back?: string;
   closeButton?: boolean;
   onDelete?: () => void;
   deleteDisabled?: boolean;
@@ -66,7 +69,7 @@ export default function SectionHeader({
           </button>
         ) : (
           <LinkButton
-            to=".."
+            to={back}
             className="mr-[8px] ml-[-8px]"
             title={t("Volver")}
           >

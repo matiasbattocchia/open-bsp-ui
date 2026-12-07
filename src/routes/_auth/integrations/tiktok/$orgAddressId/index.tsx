@@ -46,6 +46,7 @@ function TikTokAddressDetail() {
   return (
     <>
       <SectionHeader
+        back="/integrations"
         title={
           extra?.username
             ? `@${extra.username}`

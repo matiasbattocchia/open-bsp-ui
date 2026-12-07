@@ -56,10 +56,14 @@ function OnboardingTokenDetail() {
       <>
         <SectionHeader
           title={token.name}
+          back="/integrations"
           onDelete={() =>
             deleteToken.mutate(tokenId, {
               onSuccess: () =>
-                navigate({ to: "..", hash: (prevHash) => prevHash! }),
+                navigate({
+                  to: "/integrations",
+                  hash: (prevHash) => prevHash!,
+                }),
             })
           }
           deleteDisabled={!isAdmin}

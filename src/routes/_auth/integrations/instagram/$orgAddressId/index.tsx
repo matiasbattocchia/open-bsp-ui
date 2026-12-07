@@ -52,6 +52,7 @@ function InstagramAddressDetail() {
   return (
     <>
       <SectionHeader
+        back="/integrations"
         title={
           extra?.username
             ? `@${extra.username}`

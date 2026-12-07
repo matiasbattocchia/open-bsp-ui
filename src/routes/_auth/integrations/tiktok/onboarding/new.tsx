@@ -36,7 +36,7 @@ function NewOnboardingToken() {
 
   return (
     <>
-      <SectionHeader title={t("Generar enlace")} />
+      <SectionHeader title={t("Generar enlace")} back="/integrations/tiktok" />
 
       <SectionBody>
         <form

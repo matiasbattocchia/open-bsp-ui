@@ -63,7 +63,10 @@ function WhatsAppWebDetails() {
 
   return (
     <>
-      <SectionHeader title={formatPhoneNumber(integration.address)} />
+      <SectionHeader
+        title={formatPhoneNumber(integration.address)}
+        back="/integrations"
+      />
 
       <SectionBody>
         {/* What WhatsApp did; the footer reconnects */}

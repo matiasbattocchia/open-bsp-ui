@@ -80,7 +80,10 @@ function WhatsAppDetails() {
 
   return (
     <>
-      <SectionHeader title={extra?.verified_name || t("Cuenta de WhatsApp")} />
+      <SectionHeader
+        title={extra?.verified_name || t("Cuenta de WhatsApp")}
+        back="/integrations"
+      />
 
       <SectionBody>
         {/* What Meta did; the footer reconnects, or says where to appeal */}

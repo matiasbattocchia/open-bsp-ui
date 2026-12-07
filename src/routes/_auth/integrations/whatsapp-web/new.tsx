@@ -110,6 +110,11 @@ function WhatsAppWebNew() {
     <>
       <SectionHeader
         title={reconnect ? t("Volver a conectar") : t("Vincular dispositivo")}
+        back={
+          reconnect
+            ? `/integrations/whatsapp-web/${reconnect}`
+            : "/integrations/new"
+        }
       />
 
       <SectionBody>
