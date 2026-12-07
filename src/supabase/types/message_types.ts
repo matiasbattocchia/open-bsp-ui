@@ -274,21 +274,6 @@ type InteractivePart = DataPart<
 
 type ButtonPart = DataPart<"button", ButtonMessage["button"]>;
 
-// Reply buttons, OUTBOUND. `InteractivePart` above is the INBOUND shape (what
-// the user tapped); composing one to send takes the different shape below, so
-// the two cannot share a type.
-export type OutgoingInteractiveData = {
-  type: "button";
-  header?: { type: "text"; text: string };
-  body: { text: string };
-  footer?: { text: string };
-  action: {
-    buttons: { type: "reply"; reply: { id: string; title: string } }[];
-  };
-};
-
-type OutgoingInteractivePart = DataPart<"interactive", OutgoingInteractiveData>;
-
 /**
  * A WhatsApp template. `data` is what Meta receives; the rest is the template
  * as the contact sees it, filled in at insert from the account's copy of its
@@ -617,7 +602,6 @@ export type OutgoingMessage = {
     | CommentPart
     | PostPart
     | CarouselPostPart
-    | OutgoingInteractivePart
   );
 
 /**

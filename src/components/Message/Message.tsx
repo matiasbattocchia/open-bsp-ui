@@ -34,7 +34,7 @@ import { useAgent } from "@/queries/useAgents";
 import useBoundStore from "@/stores/useBoundStore";
 import { useContactAddress } from "@/queries/useContactsAddresses";
 import { formatPhoneNumber } from "@/utils/FormatUtils";
-import { interactiveToMarkdown } from "@/components/Message/interactive";
+import { tapText } from "@/components/Message/interactive";
 import { AVATAR_BG_COLORS, AVATAR_TEXT_COLORS } from "@/utils/colors";
 import type { Json } from "@/supabase/db_types";
 import { useQuotedMessage } from "@/queries/useQuotedMessage";
@@ -1066,14 +1066,13 @@ function MessageContent(
       />
     );
     text = true;
-  } else if (
-    props.message.content.type === "data" &&
-    props.message.content.kind === "interactive"
-  ) {
+  } else if (tapText(props.message.content) !== null) {
+    // A tap on a reply button, a list row or a template's quick reply reads
+    // as what was tapped; an interactive type we don't model keeps the JSON.
     content = (
       <TextMessage
         header={headerText}
-        body={interactiveToMarkdown(props.message.content.data)}
+        body={tapText(props.message.content)!}
         type="markdown"
         direction={direction}
         timestamp={props.message.timestamp}
