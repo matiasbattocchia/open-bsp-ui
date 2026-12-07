@@ -84,6 +84,8 @@ export type UIState = {
   activeConvId: string | null;
   user: User | null;
   filter: keyof typeof filters;
+  // The account the list shows the conversations of (see accountKey), or all.
+  accountFilter: string | null;
   searchPattern: string;
   isLoading: boolean;
   language: Language;
@@ -95,6 +97,7 @@ export type UIActions = {
   setActiveConv: (id: string | null) => void;
   setUser: (user: User | null) => void;
   setFilter: (filter: keyof typeof filters) => void;
+  setAccountFilter: (accountFilter: string | null) => void;
   setSearchPattern: (searchPattern: string) => void;
   setTemplateDraft: (convId: string, draft: TemplateDraft | null) => void;
   setLanguage: (lang: Language) => void;
@@ -118,6 +121,7 @@ export const createUISlice: StateCreator<Partial<AppState>> = (
   activeConvId: null,
   user: null,
   filter: "todas" as keyof typeof filters,
+  accountFilter: null,
   searchPattern: "",
   isLoading: false,
   language: detectDefaultLanguage(),
@@ -154,6 +158,13 @@ export const createUISlice: StateCreator<Partial<AppState>> = (
       ui: {
         ...state.ui,
         filter,
+      },
+    })),
+  setAccountFilter: (accountFilter: string | null) =>
+    set((state) => ({
+      ui: {
+        ...state.ui,
+        accountFilter,
       },
     })),
   setSearchPattern: (searchPattern: string) =>

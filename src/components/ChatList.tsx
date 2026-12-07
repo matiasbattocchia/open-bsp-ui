@@ -1,18 +1,13 @@
 import type { ReactNode } from "react";
 import useBoundStore from "@/stores/useBoundStore";
 import ChatListItem from "./ChatListItem";
-import { type ConversationRow, type MessageRow } from "@/supabase/client";
 import { timestampDescending } from "@/stores/chatSlice";
-import { filters, Filters } from "@/stores/uiSlice";
+import { Filters } from "@/stores/uiSlice";
+import { type ChatRow, useChatRows } from "@/hooks/useChatRows";
 import Fuse from "fuse.js";
-import { isReaction } from "@/utils/ReactionUtils";
 import { useTranslation } from "@/hooks/useTranslation";
 
-export type ConvMetadata = {
-  convId: string;
-  conv: ConversationRow;
-  mostRecentMsg?: MessageRow;
-};
+export type ConvMetadata = ChatRow;
 
 function pinnedAscending(
   aPin: string | null | undefined,
@@ -32,51 +27,17 @@ function pinnedAscending(
 /** `header` heads the list, inside its scroll: cards that scroll with it. */
 const ChatList = ({ header }: { header?: ReactNode }) => {
   const { translate: t } = useTranslation();
-  const activeOrgId = useBoundStore((state) => state.ui.activeOrgId);
-  const conversations = useBoundStore((state) => state.chat.conversations);
-  const messages = useBoundStore((state) => state.chat.messages);
   const membershipExtras = useBoundStore(
     (state) => state.chat.membershipExtras,
   );
-  const ownAgentId = useBoundStore((state) => state.chat.ownAgentId);
   const filterName = useBoundStore((state) => state.ui.filter);
   const setFilterName = useBoundStore((state) => state.ui.setFilter);
+  const setAccountFilter = useBoundStore((state) => state.ui.setAccountFilter);
   const searchPattern = useBoundStore((state) => state.ui.searchPattern);
   const setSearchPattern = useBoundStore((state) => state.ui.setSearchPattern);
 
-  function getMostRecentMsg(convId: string): MessageRow | undefined {
-    return messages.get(convId)?.values().next().value;
-  }
-
-  // The latest message that is no reaction: who spoke last.
-  function getSaid(convId: string): MessageRow | undefined {
-    for (const msg of messages.get(convId)?.values() || []) {
-      if (!isReaction(msg)) return msg;
-    }
-  }
-
-  let items: ConvMetadata[] = [...conversations]
-    /*.filter(
-      ([, conv]) =>
-        role === "admin" || conv.service !== "local",
-    )*/
-    .map(([convId, conv]) => ({
-      convId,
-      conv,
-      mostRecentMsg: getMostRecentMsg(convId),
-    }))
-    .filter(
-      (a) =>
-        a.conv.organization_id === activeOrgId &&
-        filters[filterName](
-          a.conv,
-          a.mostRecentMsg,
-          membershipExtras.get(a.convId),
-          ownAgentId,
-          getSaid(a.convId),
-        ) &&
-        !!a.mostRecentMsg,
-    );
+  const { rows, account, inFilter } = useChatRows();
+  let items: ConvMetadata[] = rows.filter((row) => inFilter(row, filterName));
 
   if (searchPattern) {
     const fuse = new Fuse(items, {
@@ -110,12 +71,13 @@ const ChatList = ({ header }: { header?: ReactNode }) => {
       ) : (
         <div className="grow flex items-center justify-center flex-col text-foreground text-[15px] mt-[-24px]">
           {t("Nada por aquí")}
-          {(searchPattern || filterName !== Filters.ALL) && (
+          {(searchPattern || filterName !== Filters.ALL || account) && (
             <button
               className="text-[13px] text-primary"
               onClick={() => {
                 setSearchPattern("");
                 setFilterName(Filters.ALL);
+                setAccountFilter(null);
               }}
             >
               {t("remover filtros...")}
