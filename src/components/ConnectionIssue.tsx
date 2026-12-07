@@ -49,6 +49,15 @@ export function isWorking(row: OrganizationAddressRow) {
   );
 }
 
+/**
+ * Whether the account takes a place under the plan's connections cap, as
+ * billing counts it: connected with a live token. A dead token gives its
+ * place back until the account is reconnected.
+ */
+export function holdsPlace(row: OrganizationAddressRow) {
+  return row.status === "connected" && row.issue?.reason !== "expired";
+}
+
 /** The account's state in a word: connected, restricted, locked, or not. */
 export function statusLabel(row: OrganizationAddressRow, t: Translate) {
   const reason = row.status === "connected" && activeIssue(row)?.reason;

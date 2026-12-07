@@ -8,7 +8,11 @@ import AccountLimitAlert from "@/components/usage/AccountLimitAlert";
 import { AccountPicture } from "@/components/AccountAvatar";
 import { useTikTokConnect } from "@/hooks/useTikTokConnect";
 import { useCanConnectAccount } from "@/queries/useBilling";
-import { ConnectionIssueCard, isWorking } from "@/components/ConnectionIssue";
+import {
+  ConnectionIssueCard,
+  holdsPlace,
+  isWorking,
+} from "@/components/ConnectionIssue";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useOrganizationAddress } from "@/queries/useOrganizationsAddresses";
 import { useTikTokDisconnect } from "@/queries/useTikTokSignup";
@@ -38,7 +42,6 @@ function TikTokAddressDetail() {
     ["admin", "owner"].includes(agent?.role || "") ||
     (!!integration.agent_id && integration.agent_id === agent?.id);
   const extra = integration.extra as TikTokOrganizationAddressExtra | undefined;
-  const isConnected = integration.status === "connected";
 
   const handleDisconnect = () => {
     disconnect.mutate({ open_id: integration.address });
@@ -62,9 +65,9 @@ function TikTokAddressDetail() {
             <ConnectionIssueCard row={integration} />
           </div>
         )}
-        {/* Connecting again is a new connection: the cap counts only
-            connected accounts. */}
-        {!isConnected && <AccountLimitAlert />}
+        {/* Connecting again takes a place under the cap, which counts
+            connected accounts with a live token. */}
+        {!holdsPlace(integration) && <AccountLimitAlert />}
         <AccountPicture row={integration} />
         <form>
           {extra?.name && (
@@ -140,18 +143,17 @@ function TikTokAddressDetail() {
 
       <SectionFooter className="gap-[12px]">
         {/* Connecting again is TikTok's authorization again, for the same
-            owner: a fresh token for an expired one, still connected, or the
-            account back after a disconnect. Only the latter counts toward the cap.
-            An expired account keeps Disconnect too: its place under the cap
-            is held until someone frees it. */}
+            owner: a fresh token for a dead one, or the account back after a
+            disconnect. Either takes a place under the cap again. A dead token
+            has given its place back already: there is nothing to disconnect. */}
         {!isWorking(integration) && (
           <Button
             type="button"
             className="primary"
             onClick={() => reconnect.connect(integration.agent_id ?? undefined)}
-            disabled={!canManage || (!isConnected && !canConnect)}
+            disabled={!canManage || (!holdsPlace(integration) && !canConnect)}
             disabledReason={
-              !isConnected && !canConnect
+              !holdsPlace(integration) && !canConnect
                 ? t("No se pueden conectar más cuentas.")
                 : t("Requiere permisos de administrador")
             }
@@ -160,7 +162,7 @@ function TikTokAddressDetail() {
             {t("Volver a conectar")}
           </Button>
         )}
-        {isConnected && (
+        {holdsPlace(integration) && (
           <Button
             type="button"
             className="destructive"

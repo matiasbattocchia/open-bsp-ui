@@ -11,6 +11,7 @@ import { useCanConnectAccount } from "@/queries/useBilling";
 import {
   activeIssue,
   ConnectionIssueCard,
+  holdsPlace,
   isWorking,
 } from "@/components/ConnectionIssue";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -44,7 +45,6 @@ function InstagramAddressDetail() {
   const extra = integration.extra as
     | InstagramOrganizationAddressExtra
     | undefined;
-  const isConnected = integration.status === "connected";
 
   const handleDisconnect = () => {
     disconnect.mutate({ ig_user_id: integration.address });
@@ -68,9 +68,9 @@ function InstagramAddressDetail() {
             <ConnectionIssueCard row={integration} />
           </div>
         )}
-        {/* Connecting again is a new connection: the cap counts only
-            connected accounts. */}
-        {!isConnected && <AccountLimitAlert />}
+        {/* Connecting again takes a place under the cap, which counts
+            connected accounts with a live token. */}
+        {!holdsPlace(integration) && <AccountLimitAlert />}
         <AccountPicture row={integration} />
         <form>
           {extra?.name && (
@@ -145,19 +145,18 @@ function InstagramAddressDetail() {
       </SectionBody>
 
       <SectionFooter className="gap-[12px]">
-        {/* Connecting again is Instagram's login again, for the same owner:
-            a fresh token for an expired one, still connected, or the account
-            back after a disconnect. Only the latter counts toward the cap.
-            An expired account keeps Disconnect too: its place under the cap
-            is held until someone frees it. */}
+        {/* Connecting again is Instagram's login again, for the same
+            owner: a fresh token for a dead one, or the account back after a
+            disconnect. Either takes a place under the cap again. A dead token
+            has given its place back already: there is nothing to disconnect. */}
         {!isWorking(integration) && (
           <Button
             type="button"
             className="primary"
             onClick={() => reconnect.connect(integration.agent_id ?? undefined)}
-            disabled={!canManage || (!isConnected && !canConnect)}
+            disabled={!canManage || (!holdsPlace(integration) && !canConnect)}
             disabledReason={
-              !isConnected && !canConnect
+              !holdsPlace(integration) && !canConnect
                 ? t("No se pueden conectar más cuentas.")
                 : t("Requiere permisos de administrador")
             }
@@ -166,7 +165,7 @@ function InstagramAddressDetail() {
             {t("Volver a conectar")}
           </Button>
         )}
-        {isConnected && (
+        {holdsPlace(integration) && (
           <Button
             type="button"
             className="destructive"

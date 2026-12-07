@@ -23,6 +23,7 @@ import { LayoutTemplate } from "lucide-react";
 import {
   activeIssue,
   ConnectionIssueCard,
+  holdsPlace,
   isHeldByMeta,
   MetaReview,
   statusLabel,
@@ -94,12 +95,13 @@ function WhatsAppDetails() {
             <ConnectionIssueCard row={integration} />
           </div>
         )}
-        {/* Connecting again is a new connection: the cap counts only
-            connected accounts. */}
-        {!isConnected && !held && <AccountLimitAlert />}
+        {/* Connecting again takes a place under the cap, which counts
+            connected accounts with a live token. */}
+        {!holdsPlace(integration) && !held && <AccountLimitAlert />}
         <AccountPicture row={integration} />
         {/* Set apart from the form by its field gap. Templates live at Meta,
-            reached with the account's token: none while disconnected. */}
+            reached with the account's token: none while disconnected or
+            while the token is dead. */}
         <div className="mb-[20px]">
           <SectionItem
             className="bg-accent"
@@ -109,7 +111,7 @@ function WhatsAppDetails() {
                 <LayoutTemplate className="w-[24px] h-[24px] text-muted-foreground" />
               </div>
             }
-            disabled={!isConnected}
+            disabled={needsSignup}
             disabledReason={t("La cuenta está desconectada")}
             onClick={() =>
               navigate({
@@ -255,7 +257,9 @@ function WhatsAppDetails() {
         </form>
       </SectionBody>
 
-      {isConnected && (
+      {/* A dead token can't disconnect (Meta refuses it), nor needs to: it
+          has given its place back, and reconnecting is what it asks for. */}
+      {holdsPlace(integration) && (
         <SectionFooter>
           {/* A coexistence account is unlinked from the app, not here: its
               steps take the button's place, like the plans' contact note. */}
