@@ -9,6 +9,7 @@ import AccountAvatar from "@/components/AccountAvatar";
 import ConnectionOwner from "@/components/ConnectionOwner";
 import {
   accountLabel,
+  accountName,
   activeIssue,
   ConnectionStatus,
 } from "@/components/ConnectionIssue";
@@ -109,10 +110,12 @@ function IntegrationsIndex() {
             }
             title={accountLabel(row)}
             description={
-              <>
+              // One run of text: spaces at a flex item's edge are dropped.
+              <span className="truncate">
+                {accountName(row) && `${accountName(row)} · `}
                 <ConnectionStatus row={row} />
                 <ConnectionOwner agentId={row.agent_id} />
-              </>
+              </span>
             }
             onClick={() =>
               navigate({

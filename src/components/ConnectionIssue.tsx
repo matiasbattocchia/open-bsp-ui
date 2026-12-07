@@ -7,6 +7,8 @@ import type {
   OrganizationAddressRow,
   TikTokOrganizationAddressExtra,
   SlackOrganizationAddressExtra,
+  WhatsAppOrganizationAddressExtra,
+  WhatsAppWebProfile,
 } from "@/supabase/client";
 import { formatPhoneNumber } from "@/utils/FormatUtils";
 
@@ -81,6 +83,39 @@ export function accountLabel(row: OrganizationAddressRow) {
   }
   const extra = row.extra as { phone_number?: string } | null;
   return formatPhoneNumber(extra?.phone_number || row.address);
+}
+
+/**
+ * What the account is called on its service, beside what it reads as (see
+ * accountLabel): a WhatsApp number's verified name, an Instagram or TikTok
+ * profile's display name. Undefined while the service names it nothing.
+ */
+export function accountName(row: OrganizationAddressRow): string | undefined {
+  switch (row.service) {
+    case "whatsapp":
+      return (
+        (row.extra as WhatsAppOrganizationAddressExtra | null)?.verified_name ||
+        undefined
+      );
+    case "whatsapp-web":
+      return (
+        (
+          (row.extra as WhatsAppOrganizationAddressExtra | null)?.profile as
+            | WhatsAppWebProfile
+            | undefined
+        )?.verified_name || undefined
+      );
+    case "instagram":
+    case "tiktok":
+      return (
+        (
+          row.extra as
+            | InstagramOrganizationAddressExtra
+            | TikTokOrganizationAddressExtra
+            | null
+        )?.name || undefined
+      );
+  }
 }
 
 /** A list item's status: connected, or not. */
