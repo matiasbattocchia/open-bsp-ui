@@ -38,6 +38,14 @@ import { AVATAR_BG_COLORS, AVATAR_TEXT_COLORS } from "@/utils/colors";
 import type { Json } from "@/supabase/db_types";
 import { useQuotedMessage } from "@/queries/useQuotedMessage";
 import { replyRef } from "@/utils/ReplyUtils";
+import {
+  type Reaction,
+  needsWindow,
+  ownReactor,
+  react as sendReaction,
+  reactRef,
+} from "@/utils/ReactionUtils";
+import { ReactButton, ReactionPill } from "./Reactions";
 import type { MessageRow as PostRow } from "@/supabase/client";
 import {
   POST_KINDS,
@@ -401,28 +409,42 @@ const textMsgMaxWidth = " max-w-[90%] lg:max-w-[65%]";
 
 const msgTailClasses = "w-[8px] h-[13px] absolute top-0";
 
-// Beside the bubble, on the side away from the avatar: shown on hover.
-function ReplyButton({
+// Beside the bubble, on the side away from the avatar: shown on hover. React
+// nearest the bubble, Reply past it.
+function MessageActions({
   onReply,
+  react,
   side,
 }: {
-  onReply: () => void;
+  onReply?: () => void;
+  react?: ReactNode;
   side: "left" | "right";
 }) {
   const { translate: t } = useTranslation();
 
+  if (!onReply && !react) return null;
+
   return (
-    <button
-      type="button"
-      title={t("Responder")}
-      onClick={onReply}
+    <div
       className={
-        "absolute top-1/2 -translate-y-1/2 p-[6px] rounded-full bg-incoming-chat-bubble text-muted-foreground shadow cursor-pointer opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 hover:text-foreground" +
-        (side === "right" ? " left-full ml-[8px]" : " right-full mr-[8px]")
+        "absolute top-1/2 -translate-y-1/2 flex gap-[6px]" +
+        (side === "right"
+          ? " left-full ml-[8px]"
+          : " right-full mr-[8px] flex-row-reverse")
       }
     >
-      <Reply className="w-[16px] h-[16px]" />
-    </button>
+      {react}
+      {onReply && (
+        <button
+          type="button"
+          title={t("Responder")}
+          onClick={onReply}
+          className="p-[6px] rounded-full bg-incoming-chat-bubble text-muted-foreground shadow cursor-pointer opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 hover:text-foreground"
+        >
+          <Reply className="w-[16px] h-[16px]" />
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -464,6 +486,20 @@ function QuoteSlot({ quote, text }: { quote: ReactNode; text?: boolean }) {
   );
 }
 
+// What a bubble carries beside its content: the button to react with, and
+// the reactions it has, on its bottom edge.
+type BubbleExtras = {
+  react?: ReactNode;
+  reactionPill?: ReactNode;
+};
+
+// The space under a bubble: more after the last of a run, and room for its
+// reactions, which hang below it.
+function rowMargin(last: boolean | undefined, reactions: boolean) {
+  if (reactions) return last ? " mb-[28px]" : " mb-[22px]";
+  return last ? " mb-[12px]" : " mb-[2px]";
+}
+
 export function InMessage({
   text,
   first,
@@ -473,15 +509,17 @@ export function InMessage({
   messageId,
   quote,
   onReply,
+  react,
+  reactionPill,
   children,
-}: PropsWithChildren<UIMessage>) {
+}: PropsWithChildren<UIMessage & BubbleExtras>) {
   return (
     <div
       id={messageId && `message-${messageId}`}
       className={
         (avatar ? avatarMsgRowClasses : msgRowClasses) +
         " group justify-start" +
-        (last ? " mb-[12px]" : " mb-[2px]")
+        rowMargin(last, !!reactionPill)
       }
     >
       <div
@@ -513,7 +551,8 @@ export function InMessage({
         )}
         {quote && <QuoteSlot quote={quote} text={text} />}
         {children}
-        {onReply && <ReplyButton onReply={onReply} side="right" />}
+        <MessageActions onReply={onReply} react={react} side="right" />
+        {reactionPill}
       </div>
     </div>
   );
@@ -529,14 +568,16 @@ export function OutMessage({
   messageId,
   quote,
   onReply,
-}: PropsWithChildren<UIMessage>) {
+  react,
+  reactionPill,
+}: PropsWithChildren<UIMessage & BubbleExtras>) {
   return (
     <div
       id={messageId && `message-${messageId}`}
       className={
         (avatar ? avatarMsgRowClasses : msgRowClasses) +
         " group justify-end" +
-        (last ? " mb-[12px]" : " mb-[2px]")
+        rowMargin(last, !!reactionPill)
       }
     >
       <div
@@ -568,7 +609,8 @@ export function OutMessage({
         {!!avatar && first && <Avatar {...avatar} display="name" />}
         {quote && <QuoteSlot quote={quote} text={text} />}
         {children}
-        {onReply && <ReplyButton onReply={onReply} side="left" />}
+        <MessageActions onReply={onReply} react={react} side="left" />
+        {reactionPill}
       </div>
     </div>
   );
@@ -596,7 +638,16 @@ type UIMessage = {
   onReply?: () => void;
 };
 
-export default function Message(props: UIMessage & { message: MessageRow }) {
+// What the chat knows of a message beside the row: its reactions, and
+// whether the conversation can be written to now (see useServiceWindow).
+type ChatContext = {
+  reactions?: Reaction[];
+  windowOpen?: boolean;
+};
+
+export default function Message(
+  props: UIMessage & ChatContext & { message: MessageRow },
+) {
   return (
     <MessageContext.Provider value={props.message}>
       <MessageContent {...props} />
@@ -604,7 +655,9 @@ export default function Message(props: UIMessage & { message: MessageRow }) {
   );
 }
 
-function MessageContent(props: UIMessage & { message: MessageRow }) {
+function MessageContent(
+  props: UIMessage & ChatContext & { message: MessageRow },
+) {
   const { translate: t } = useTranslation();
 
   const ownAgentId = useBoundStore((state) => state.chat.ownAgentId);
@@ -682,6 +735,42 @@ function MessageContent(props: UIMessage & { message: MessageRow }) {
     : undefined;
 
   const reply = { messageId: props.message.id, quote, onReply };
+
+  // Reacting, where the service takes it from us; one of the viewer's own,
+  // chosen again, is taken away.
+  const conversation = useBoundStore((state) =>
+    state.chat.conversations.get(props.message.conversation_id),
+  );
+  const reactTarget = reactRef(props.message, direction);
+  const mine =
+    props.reactions?.filter(
+      (reaction) =>
+        reaction.reactor === ownReactor(props.message.service, ownAgentId),
+    ) ?? [];
+  const react = reactTarget &&
+    conversation &&
+    conversation.type !== "publication" &&
+    (props.windowOpen || !needsWindow(props.message.service)) && (
+      <ReactButton
+        mine={mine}
+        onReact={(emoji) =>
+          void sendReaction(
+            conversation,
+            reactTarget,
+            emoji,
+            mine,
+            ownAgentId || undefined,
+          ).catch(console.error)
+        }
+      />
+    );
+  const reactionPill = !!props.reactions?.length && (
+    <ReactionPill
+      reactions={props.reactions}
+      side={direction === "incoming" ? "left" : "right"}
+    />
+  );
+  const extras = { react, reactionPill };
 
   let content;
   let text = false;
@@ -1037,7 +1126,9 @@ function MessageContent(props: UIMessage & { message: MessageRow }) {
   return (
     <>
       {direction === "incoming" && (
-        <InMessage {...{ ...props, ...reply, text, fixedWidth, senderName }}>
+        <InMessage
+          {...{ ...props, ...reply, ...extras, text, fixedWidth, senderName }}
+        >
           {content}
         </InMessage>
       )}
@@ -1046,6 +1137,7 @@ function MessageContent(props: UIMessage & { message: MessageRow }) {
           {...{
             ...props,
             ...reply,
+            ...extras,
             text,
             internal: direction === "internal",
             fixedWidth,

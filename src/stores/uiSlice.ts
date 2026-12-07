@@ -37,13 +37,16 @@ export const filters: {
     // Pending is "someone else spoke last", and in a peerless conversation
     // "someone else" can only be answered relative to the viewer.
     ownAgentId?: string | null,
+    // The latest message that is no reaction: a reaction says nothing to
+    // answer, nor answers.
+    said?: MessageRow,
   ) => boolean;
 } = {
   todas: (_conv, msg, extra) => !isArchived(extra, msg),
-  pendientes: (conv, msg, extra, ownAgentId) =>
+  pendientes: (conv, msg, extra, ownAgentId, said) =>
     !isArchived(extra, msg) &&
-    !!msg &&
-    isIncoming(msg, ownAgentId, isTeamChat(conv)),
+    !!said &&
+    isIncoming(said, ownAgentId, isTeamChat(conv)),
   "24h": (_conv, msg, extra) =>
     !isArchived(extra, msg) &&
     dayjs(msg?.timestamp || 0).isAfter(dayjs().subtract(1, "day")),

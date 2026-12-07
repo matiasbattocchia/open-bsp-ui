@@ -5,6 +5,7 @@ import { type ConversationRow, type MessageRow } from "@/supabase/client";
 import { timestampDescending } from "@/stores/chatSlice";
 import { filters, Filters } from "@/stores/uiSlice";
 import Fuse from "fuse.js";
+import { isReaction } from "@/utils/ReactionUtils";
 import { useTranslation } from "@/hooks/useTranslation";
 
 export type ConvMetadata = {
@@ -47,6 +48,13 @@ const ChatList = ({ header }: { header?: ReactNode }) => {
     return messages.get(convId)?.values().next().value;
   }
 
+  // The latest message that is no reaction: who spoke last.
+  function getSaid(convId: string): MessageRow | undefined {
+    for (const msg of messages.get(convId)?.values() || []) {
+      if (!isReaction(msg)) return msg;
+    }
+  }
+
   let items: ConvMetadata[] = [...conversations]
     /*.filter(
       ([, conv]) =>
@@ -65,6 +73,7 @@ const ChatList = ({ header }: { header?: ReactNode }) => {
           a.mostRecentMsg,
           membershipExtras.get(a.convId),
           ownAgentId,
+          getSaid(a.convId),
         ) &&
         !!a.mostRecentMsg,
     );

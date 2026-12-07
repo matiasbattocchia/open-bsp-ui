@@ -45,6 +45,7 @@ import { useMediaUrl } from "@/queries/useStoredImage";
 import { useSeen } from "@/hooks/useSeen";
 import { formatPhoneNumber, nameInitials } from "@/utils/FormatUtils";
 import { useNavigate } from "@tanstack/react-router";
+import { isReaction, isRemoval, reactionEmoji } from "@/utils/ReactionUtils";
 
 export function mediaPreview(
   t: (content: string) => ReactNode,
@@ -223,8 +224,11 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
       [],
   );
 
-  // If the role is not admin, then do not show internal messages.
-  const mostRecent = messages?.find((m) => isAdmin || !isInternal(m));
+  // If the role is not admin, then do not show internal messages. A reaction
+  // taken away has nothing to show.
+  const mostRecent = messages?.find(
+    (m) => (isAdmin || !isInternal(m)) && !isRemoval(m),
+  );
 
   // Attribution, by the same rule the chat bubbles use: a preview says who
   // spoke only where more than one party could have. In contact space that is
@@ -284,8 +288,10 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
       return { count, notification };
     }
 
-    // Messages are sorted by most recent first.
+    // Messages are sorted by most recent first. A reaction is no message to
+    // answer, nor an answer.
     for (const msg of messages) {
+      if (isReaction(msg)) continue;
       if (isIncoming(msg, ownAgentId, teamChat) && !countBreak) {
         count += 1;
       } else if (
@@ -355,6 +361,31 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
 
   const { translate: t, currentLanguage } = useTranslation();
 
+  // A reaction reads as what it was put on: its emoji, and a line of the
+  // message, as WhatsApp shows it.
+  const reactionPreview = (() => {
+    if (!preview || !isReaction(preview)) return;
+    const target = messages.find(
+      (m) => m.external_id && m.external_id === preview.content.re_message_id,
+    );
+    const snippet =
+      target &&
+      (("text" in target.content &&
+        typeof target.content.text === "string" &&
+        target.content.text) ||
+        mediaPreview(t, target).mediaPreviewContent);
+    const emoji = reactionEmoji(preview);
+    return snippet ? (
+      <>
+        {emoji} {t("Reacción a")} “{snippet}”
+      </>
+    ) : (
+      <>
+        {emoji} {t("Reacción")}
+      </>
+    );
+  })();
+
   function formatTime(timestamp: string): string {
     const dayjsTs = dayjs(timestamp).locale(currentLanguage);
 
@@ -375,8 +406,9 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
   // `mostRecent` does not distinguish between incoming/outgoing. Nonetheless
   // `severity` is used when `unread` is greater than zero. This only happens
   // when the most recent messages are of the incoming type.
+  // A reaction counts not as unread, nor here.
   const severity = severityClass(
-    tick.diff(mostRecent?.timestamp, "hours", true),
+    tick.diff(messages.find((m) => !isReaction(m))?.timestamp, "hours", true),
   );
 
   return (
@@ -465,7 +497,10 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
                     </div>
                   )}
                 <div className="truncate text-[14px]">
-                  {preview?.content.type === "text" && preview.content.text}
+                  {preview && isReaction(preview) && reactionPreview}
+                  {preview?.content.type === "text" &&
+                    preview.content.kind !== "reaction" &&
+                    preview.content.text}
                   {preview?.content.type === "data" &&
                     preview.content.kind === "poll" &&
                     `📊 ${preview.content.data.question}`}
@@ -495,6 +530,7 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
                     preview.content.kind !== "order" &&
                     preview.content.kind !== "group_invite" &&
                     preview.content.kind !== "unsupported" &&
+                    preview.content.kind !== "reaction" &&
                     (preview.content.text ??
                       (preview.content.kind === "template"
                         ? preview.content.data.name
