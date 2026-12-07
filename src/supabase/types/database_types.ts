@@ -15,6 +15,7 @@ import type {
 import type { IncomingStatus, OutgoingStatus } from "./status_types";
 import type {
   AIAgentExtra,
+  ApiKeyVault,
   ContactAddressExtra,
   ConversationExtra,
   OrganizationAddressExtra,
@@ -86,6 +87,19 @@ export type Database = MergeDeep<
           Row: { extra: OrganizationExtra | null };
           Insert: { extra?: OrganizationExtra | null };
           Update: { extra?: OrganizationExtra | null };
+        };
+        api_keys: {
+          Row: {
+            vault: VaultKeys<ApiKeyVault> | null;
+            // Only when selected: `select("*, decrypted_vault")`.
+            decrypted_vault: ApiKeyVault | null;
+          };
+          // The key is OpenBSP's, made at insert (keep_api_key).
+          Insert: {
+            key?: string;
+            key_hash?: never;
+            vault?: never;
+          };
         };
         webhooks: {
           Row: {

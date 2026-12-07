@@ -26,11 +26,12 @@ function ApiKeyDetail() {
     values: apiKey,
   });
   const [copied, setCopied] = useState(false);
+  const key = apiKey?.decrypted_vault?.key ?? "";
 
   function copyKey() {
-    if (apiKey?.key) {
+    if (key) {
       navigator.clipboard
-        .writeText(apiKey.key)
+        .writeText(key)
         .then(() => {
           setCopied(true);
           setTimeout(() => setCopied(false), 2000);
@@ -99,12 +100,7 @@ function ApiKeyDetail() {
             <label>
               <div className="label">{t("Clave")}</div>
               <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  className="text"
-                  readOnly
-                  {...register("key")}
-                />
+                <input type="text" className="text" readOnly value={key} />
                 <button
                   type="button"
                   className="p-[8px] hover:bg-muted rounded-full shrink-0"

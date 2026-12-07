@@ -34,7 +34,7 @@ import type {
   ToolConfig,
 } from "@/supabase/client";
 import { useCurrentAgent } from "@/queries/useAgents";
-import { useApiKeys, useCreateApiKey } from "@/queries/useApiKeys";
+import { readApiKey, useApiKeys, useCreateApiKey } from "@/queries/useApiKeys";
 import type { OAuthCallbackMessage } from "@/routes/oauth/callback";
 
 /**
@@ -1338,27 +1338,24 @@ function OpenBSPMCPClientEditor({
     if (!isOwner || autoAuthDone || hasToken || !apiKeys) return;
 
     const existing = apiKeys.find((k) => k.name === "OpenBSP MCP");
-    if (existing) {
-      setValue(
-        `extra.tools.${index}.config.headers.authorization`,
-        `Bearer ${existing.key}`,
-        { shouldDirty: true },
-      );
-      setAutoAuthDone(true);
-    } else {
-      void createApiKey({ name: "OpenBSP MCP", role: "member" }).then(
-        (newKey) => {
-          if (newKey) {
-            setValue(
-              `extra.tools.${index}.config.headers.authorization`,
-              `Bearer ${newKey.key}`,
-              { shouldDirty: true },
-            );
-          }
-          setAutoAuthDone(true);
-        },
-      );
-    }
+    void (
+      existing
+        ? readApiKey(existing.id)
+        : createApiKey({ name: "OpenBSP MCP", role: "member" }).then(
+            (newKey) => newKey.decrypted_vault?.key,
+          )
+    )
+      .then((key) => {
+        if (key) {
+          setValue(
+            `extra.tools.${index}.config.headers.authorization`,
+            `Bearer ${key}`,
+            { shouldDirty: true },
+          );
+        }
+      })
+      .catch(console.error)
+      .finally(() => setAutoAuthDone(true));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOwner, apiKeys, autoAuthDone, hasToken]);
 

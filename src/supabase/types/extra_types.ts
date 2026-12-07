@@ -163,6 +163,12 @@ export type WebhookVault = {
   previous_signing_secret?: string;
 };
 
+// api_keys.decrypted_vault: the key, which OpenBSP makes at insert and never
+// changes. Read when selected, by owners.
+export type ApiKeyVault = {
+  key?: string;
+};
+
 // organizations_addresses.decrypted_vault: the account's credentials, kept in
 // Supabase Vault. Read when selected (`select("*, decrypted_vault")`), and
 // only by owners: null for everyone else, and on a member's personal account.
