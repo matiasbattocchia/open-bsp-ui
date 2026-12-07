@@ -98,7 +98,10 @@ export default function Header() {
         />
       </div>
       <div className="info flex flex-col justify-center mr-[12px] truncate">
-        <div className="text-[16px] text-foreground truncate">
+        <div
+          className="text-[16px] text-foreground truncate"
+          title={displayName}
+        >
           {displayName}
         </div>
         <div className="text-[13px] text-muted-foreground truncate">

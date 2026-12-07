@@ -4,8 +4,9 @@ import type { ConversationRow } from "@/supabase/client";
 import { POST_KINDS } from "@/supabase/types/message_types";
 
 /**
- * What a publication is called: its post's caption, cut short, or "Post"
- * when it has none. Undefined for any other conversation.
+ * What a publication is called: its post's caption's first line, or "Post"
+ * when it has none. Undefined for any other conversation. Uncut: where it
+ * shows, the room it has cuts it.
  */
 export function usePublicationName(
   conversation: ConversationRow | undefined,
@@ -27,10 +28,5 @@ export function usePublicationName(
 
   if (caption === undefined) return undefined;
 
-  const line = caption.split("\n")[0].trim();
-  return line
-    ? line.length > 60
-      ? `${line.slice(0, 59)}…`
-      : line
-    : t("Publicación");
+  return caption.split("\n")[0].trim() || t("Publicación");
 }
