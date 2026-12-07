@@ -12,7 +12,12 @@ export const Route = createFileRoute("/onboard/whatsapp/$token")({
 
 type TokenValidation =
   | { status: "loading" }
-  | { status: "valid"; organization_name: string; can_connect: boolean }
+  | {
+      status: "valid";
+      organization_name: string;
+      can_connect: boolean;
+      callback_ready: boolean;
+    }
   | { status: "invalid" }
   | { status: "success" }
   | { status: "error"; message: string };
@@ -24,6 +29,10 @@ type OnboardToken = {
   /** Room under the organization's connections cap; absent before the API
    * answered it, which then has the final word. */
   can_connect?: boolean;
+  /** Whether the link's callback URL answers Meta's check (true for a link
+   * without one); absent before the API answered it, and Meta has the final
+   * word at signup. */
+  callback_ready?: boolean;
 };
 
 async function validateToken(token: string): Promise<TokenValidation> {
@@ -40,6 +49,7 @@ async function validateToken(token: string): Promise<TokenValidation> {
         status: "valid",
         organization_name: data.organization_name ?? "",
         can_connect: data.can_connect ?? true,
+        callback_ready: data.callback_ready ?? true,
       }
     : { status: "invalid" };
 }
@@ -225,6 +235,18 @@ function Onboard() {
 
             <div className="flex flex-col gap-2">
               {!state.can_connect && <OnboardLimitNotice />}
+              {!state.callback_ready && (
+                <div className="flex flex-col gap-2">
+                  <p className="text-destructive font-medium">
+                    {t(
+                      "Este enlace todavía no está listo: el servidor de tu proveedor no responde la verificación de Meta.",
+                    )}
+                  </p>
+                  <p className="text-muted-foreground text-[14px]">
+                    {t("Avisale a tu proveedor y volvé a abrir el enlace.")}
+                  </p>
+                </div>
+              )}
               {sdkFailed && (
                 <p className="text-destructive font-medium">
                   {t(
@@ -233,7 +255,9 @@ function Onboard() {
                 </p>
               )}
               <Button
-                disabled={sdkFailed || !state.can_connect}
+                disabled={
+                  sdkFailed || !state.can_connect || !state.callback_ready
+                }
                 disabledReason={
                   sdkFailed
                     ? t(
@@ -272,6 +296,7 @@ function Onboard() {
                   status: "valid",
                   organization_name: "",
                   can_connect: true,
+                  callback_ready: true,
                 });
                 // Re-validate token
                 validateToken(token)

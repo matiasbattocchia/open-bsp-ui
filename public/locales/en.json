@@ -594,5 +594,7 @@
   "Reintentando": "Trying again",
   "Reprogramado para": "Rescheduled for",
   "Para que un tercero conecte su cuenta": "For someone else to connect their account",
-  "Copiar": "Copy"
+  "Copiar": "Copy",
+  "Este enlace todavía no está listo: el servidor de tu proveedor no responde la verificación de Meta.": "This link isn't ready yet: your provider's server doesn't answer Meta's check.",
+  "Avisale a tu proveedor y volvé a abrir el enlace.": "Let your provider know, then open the link again."
 }
