@@ -99,7 +99,6 @@
   "Cuentas": "Akaunti",
   "Cuerpo": "Mwili",
   "Cuotas": "Mgao",
-  "De la organización": "Ya shirika",
   "Demora de respuesta (segundos)": "Ucheleweshaji wa majibu (sekunde)",
   "Desarchivar chat": "Ondoa gumzo kwenye hifadhi",
   "Descartar plantilla": "Tupa kiolezo",
@@ -596,5 +595,7 @@
   "Para que un tercero conecte su cuenta": "Ili mtu mwingine aunganishe akaunti yake",
   "Copiar": "Nakili",
   "Este enlace todavía no está listo: el servidor de tu proveedor no responde la verificación de Meta.": "Kiungo hiki bado hakiko tayari: seva ya mtoa huduma wako haijibu ukaguzi wa Meta.",
-  "Avisale a tu proveedor y volvé a abrir el enlace.": "Mjulishe mtoa huduma wako, kisha fungua kiungo tena."
+  "Avisale a tu proveedor y volvé a abrir el enlace.": "Mjulishe mtoa huduma wako, kisha fungua kiungo tena.",
+  "Compartido": "Ya pamoja",
+  "Compartida": "Ya pamoja"
 }

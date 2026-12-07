@@ -99,7 +99,6 @@
   "Cuentas": "Comptes",
   "Cuerpo": "Corps",
   "Cuotas": "Quotas",
-  "De la organización": "De l'organisation",
   "Demora de respuesta (segundos)": "Délai de réponse (secondes)",
   "Desarchivar chat": "Désarchiver la discussion",
   "Descartar plantilla": "Abandonner le modèle",
@@ -596,5 +595,7 @@
   "Para que un tercero conecte su cuenta": "Pour qu'un tiers connecte son compte",
   "Copiar": "Copier",
   "Este enlace todavía no está listo: el servidor de tu proveedor no responde la verificación de Meta.": "Ce lien n'est pas encore prêt : le serveur de votre fournisseur ne répond pas à la vérification de Meta.",
-  "Avisale a tu proveedor y volvé a abrir el enlace.": "Prévenez votre fournisseur, puis rouvrez le lien."
+  "Avisale a tu proveedor y volvé a abrir el enlace.": "Prévenez votre fournisseur, puis rouvrez le lien.",
+  "Compartido": "Partagé",
+  "Compartida": "Partagée"
 }

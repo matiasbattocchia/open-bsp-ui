@@ -53,7 +53,12 @@ function TikTokNew() {
 
         <label>
           <div className="label">{t("Cuenta")}</div>
-          <ScopeToggle value={scope} onChange={setScope} isAdmin={isAdmin} />
+          <ScopeToggle
+            value={scope}
+            onChange={setScope}
+            isAdmin={isAdmin}
+            feminine
+          />
         </label>
       </SectionBody>
 
