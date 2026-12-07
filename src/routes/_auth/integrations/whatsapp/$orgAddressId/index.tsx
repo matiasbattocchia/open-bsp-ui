@@ -25,6 +25,7 @@ import {
   ConnectionIssueCard,
   isHeldByMeta,
   MetaReview,
+  statusLabel,
 } from "@/components/ConnectionIssue";
 
 export const Route = createFileRoute(
@@ -199,7 +200,7 @@ function WhatsAppDetails() {
             <input
               type="text"
               className="text capitalize"
-              value={isConnected ? t("Conectado") : t("Desconectado")}
+              value={statusLabel(integration, t)}
               readOnly
             />
           </label>
