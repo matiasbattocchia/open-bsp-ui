@@ -2,7 +2,12 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import SectionHeader from "@/components/SectionHeader";
 import SectionFooter from "@/components/SectionFooter";
 import { useTranslation } from "@/hooks/useTranslation";
-import { useCreateWebhook, type WebhookInsert } from "@/queries/useWebhooks";
+import {
+  useCreateWebhook,
+  WEBHOOK_URL_PATTERN,
+  type WebhookForm,
+  type WebhookInsert,
+} from "@/queries/useWebhooks";
 import { useCurrentAgent } from "@/queries/useAgents";
 import { useForm } from "react-hook-form";
 import SectionBody from "@/components/SectionBody";
@@ -25,10 +30,10 @@ function AddWebhook() {
     handleSubmit,
     control,
     formState: { isValid, isDirty },
-  } = useForm<WebhookInsert>({
+  } = useForm<WebhookForm<WebhookInsert>>({
     defaultValues: {
       operations: ["insert", "update"],
-      table_name: "messages",
+      tables: ["messages"],
     },
   });
 
@@ -39,8 +44,9 @@ function AddWebhook() {
       <SectionBody>
         <form
           id="create-webhook-form"
-          onSubmit={handleSubmit((data) =>
-            createWebhook.mutate(data, {
+          onSubmit={handleSubmit(({ token, ...data }) =>
+            // The token goes to the vault.
+            createWebhook.mutate(token ? { ...data, vault: { token } } : data, {
               onSuccess: (webhook) =>
                 navigate({
                   to: `/settings/webhooks/${webhook!.id}`,
@@ -52,7 +58,7 @@ function AddWebhook() {
           <fieldset disabled={!isOwner} className="contents">
             <p>
               {t(
-                "Los webhooks notifican a tu servidor cuando ocurren eventos. Selecciona la tabla y operaciones que quieres monitorear.",
+                "Los webhooks notifican a tu servidor cuando ocurren eventos. Selecciona las tablas y operaciones que quieres monitorear. Una organización tiene hasta 3 webhooks.",
               )}
             </p>
 
@@ -62,19 +68,22 @@ function AddWebhook() {
                 type="url"
                 className="text"
                 placeholder={t("https://ejemplo.com/webhook")}
-                {...register("url", { required: true })}
+                {...register("url", {
+                  required: true,
+                  pattern: WEBHOOK_URL_PATTERN,
+                })}
               />
             </label>
 
             <SelectField
-              name="table_name"
+              name="tables"
               control={control}
-              label={t("Tabla")}
+              label={t("Tablas")}
+              multiple
               options={[
                 { value: "messages", label: t("Mensajes") },
                 { value: "conversations", label: t("Conversaciones") },
                 { value: "organizations_addresses", label: t("Cuentas") },
-                { value: "contacts", label: t("Contactos") },
                 {
                   value: "contacts_addresses",
                   label: t("Direcciones de contacto"),

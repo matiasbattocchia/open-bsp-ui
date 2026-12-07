@@ -36,6 +36,8 @@ export type TemplateData = {
     | ButtonsComponent
   )[];
   sub_category: "CUSTOM";
+  // Named variables ({{first_name}}) or numbered ({{1}}), set at creation.
+  parameter_format?: "NAMED" | "POSITIONAL";
 };
 
 type HeaderComponent = {
@@ -43,15 +45,22 @@ type HeaderComponent = {
   text: string;
   format: "TEXT"; // TODO: other formats such as image - cabra 2024/09/12
   example?: {
-    header_text: [string];
+    header_text?: [string]; // numbered variables ({{1}})
+    header_text_named_params?: NamedExample[]; // named ones ({{first_name}})
   };
+};
+
+type NamedExample = {
+  param_name: string;
+  example: string;
 };
 
 type BodyComponent = {
   type: "BODY";
   text: string;
   example?: {
-    body_text: [string[]];
+    body_text?: [string[]]; // numbered variables ({{1}})
+    body_text_named_params?: NamedExample[]; // named ones ({{first_name}})
   };
 };
 
@@ -92,6 +101,7 @@ type DateTimeParameter = {
 type TextParameter = {
   type: "text";
   text: string;
+  parameter_name?: string; // a named variable's, {{first_name}}
 };
 
 type TemplateParameter =

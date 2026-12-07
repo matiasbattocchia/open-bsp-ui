@@ -8,6 +8,7 @@ import {
   useUpdateCurrentOrganization,
 } from "@/queries/useOrganizations";
 import { useCurrentAgent } from "@/queries/useAgents";
+import { useCreditModels } from "@/queries/useBilling";
 import Button from "@/components/Button";
 import SelectField from "@/components/SelectField";
 import TextAreaField from "@/components/TextAreaField";
@@ -27,6 +28,8 @@ function MediaPreprocessingSettings() {
   const { data: org } = useCurrentOrganization();
   const { data: agent } = useCurrentAgent();
   const updateOrg = useUpdateCurrentOrganization();
+  const { data: creditModels } = useCreditModels();
+  const googleModels = creditModels?.google;
 
   const isAdmin = ["admin", "owner"].includes(agent?.role || "");
 
@@ -38,12 +41,21 @@ function MediaPreprocessingSettings() {
         ...org.extra,
         media_preprocessing: {
           mode: "inactive" as "active" | "inactive",
-          model: "gemini-2.5-flash" as "gemini-2.5-pro" | "gemini-2.5-flash",
+          // Google's cheapest model on credits, until one is picked.
+          model: googleModels?.[0],
           ...org.extra?.media_preprocessing,
         },
       },
     };
-  }, [org]);
+  }, [org, googleModels]);
+
+  // The org's own model stays listed even when it isn't offered on credits
+  // (one picked for its own API key).
+  const current = org?.extra?.media_preprocessing?.model;
+  const modelOptions = [
+    ...(current && !googleModels?.includes(current) ? [current] : []),
+    ...(googleModels ?? []),
+  ].map((m) => ({ value: m, label: m }));
 
   const {
     register,
@@ -85,10 +97,7 @@ function MediaPreprocessingSettings() {
             control={control}
             name="extra.media_preprocessing.model"
             label={t("Modelo")}
-            options={[
-              { value: "gemini-2.5-flash", label: "Gemini 2.5 Flash" },
-              { value: "gemini-2.5-pro", label: "Gemini 2.5 Pro" },
-            ]}
+            options={modelOptions}
             disabled={!isAdmin}
           />
 
@@ -97,7 +106,7 @@ function MediaPreprocessingSettings() {
             <input
               type="password"
               className="text"
-              placeholder="sk-..."
+              placeholder="AIza..."
               disabled={!isAdmin}
               {...register("extra.media_preprocessing.api_key")}
             />

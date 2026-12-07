@@ -15,9 +15,14 @@ import type {
 import type { IncomingStatus, OutgoingStatus } from "./status_types";
 import type {
   AIAgentExtra,
+  ApiKeyVault,
   ContactAddressExtra,
   ConversationExtra,
   OrganizationAddressExtra,
+  OrganizationAddressVault,
+  VaultKeys,
+  WebhookVault,
+  OrganizationAddressIssue,
   OrganizationExtra,
 } from "./extra_types";
 import type { ConversationAgentExtra } from "./ui_types";
@@ -83,10 +88,49 @@ export type Database = MergeDeep<
           Insert: { extra?: OrganizationExtra | null };
           Update: { extra?: OrganizationExtra | null };
         };
+        api_keys: {
+          Row: {
+            vault: VaultKeys<ApiKeyVault> | null;
+            // Only when selected: `select("*, decrypted_vault")`.
+            decrypted_vault: ApiKeyVault | null;
+          };
+          // The key is OpenBSP's, made at insert (keep_api_key).
+          Insert: {
+            key?: string;
+            key_hash?: never;
+            vault?: never;
+          };
+        };
+        webhooks: {
+          Row: {
+            vault: VaultKeys<WebhookVault> | null;
+            // Only when selected: `select("*, decrypted_vault")`.
+            decrypted_vault: WebhookVault | null;
+          };
+          // Clients write the token; the signing secrets are OpenBSP's.
+          Insert: {
+            vault?: { token?: string | null } | null;
+          };
+          Update: {
+            vault?: { token?: string | null } | null;
+          };
+        };
         organizations_addresses: {
-          Row: { extra: OrganizationAddressExtra | null };
-          Insert: { extra?: OrganizationAddressExtra | null };
-          Update: { extra?: OrganizationAddressExtra | null };
+          Row: {
+            extra: OrganizationAddressExtra | null;
+            issue: OrganizationAddressIssue | null;
+            vault: VaultKeys<OrganizationAddressVault> | null;
+            // Only when selected: `select("*, decrypted_vault")`.
+            decrypted_vault: OrganizationAddressVault | null;
+          };
+          Insert: {
+            extra?: OrganizationAddressExtra | null;
+            issue?: OrganizationAddressIssue | null;
+          };
+          Update: {
+            extra?: OrganizationAddressExtra | null;
+            issue?: OrganizationAddressIssue | null;
+          };
         };
         conversations: {
           Row: { extra: ConversationExtra | null };

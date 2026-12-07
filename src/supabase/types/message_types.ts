@@ -137,8 +137,39 @@ export const MediaTypes = [
   "story",
   "ig_story",
   "story_mention",
-  "story_reply", // synthetic: the story a user replied to (reply_to.story)
+  "story_reply", // the story a user replied to, on rows filed before story replies named the story's row
+  // One of the account's posts (PostFilePart): an image or a video, as each of
+  // the kinds above, published as a feed post, a reel or a story (`story`).
+  "post",
+  "reel",
 ] as const;
+
+/**
+ * The media type of a file, by its kind, for what reads it as one (the media
+ * preprocessor's prompts): a sticker is an image, and the kinds that are an
+ * image or a video — the account's posts, Instagram's stories — are what
+ * their mime type says.
+ */
+export function mediaTypeOf(file: {
+  kind: string;
+  file: { mime_type: string };
+}): string {
+  if (file.kind === "sticker") return "image";
+  if (
+    [
+      "post",
+      "reel",
+      "story",
+      "ig_story",
+      "story_mention",
+      "story_reply",
+    ].includes(file.kind)
+  ) {
+    const mime = file.file.mime_type;
+    return mime.startsWith("video/") ? "video" : "image";
+  }
+  return file.kind;
+}
 
 /**
  * Represents a file, such as an image, video, or document.
@@ -160,6 +191,8 @@ export type FilePart = {
     size?: number; // unknown for external URLs
   };
   text?: string; // caption
+  /** Its configuration: a post's (see POST_KINDS, PostData). */
+  data?: PostData;
   artifacts?: Part[];
 };
 
@@ -177,7 +210,62 @@ type ContactsPart = DataPart<"contacts", Contact[]>;
 
 type LocationPart = DataPart<"location", Location>;
 
-type OrderPart = DataPart<"order", Order>;
+/**
+ * A poll as its author wrote it (whatsapp-web; the Cloud API has no polls).
+ * `selectable_count` is how many options one voter may pick, 0 meaning any
+ * number of them.
+ */
+type PollPart = DataPart<
+  "poll",
+  {
+    question: string;
+    options: string[];
+    selectable_count: number;
+  }
+>;
+
+/**
+ * One voter's choice on a poll, `re_message_id` the poll. It replaces that
+ * voter's earlier vote; `selected` empty is the vote withdrawn. `question`
+ * rides along so the row reads on its own, and `results` is the poll as it
+ * stands with this vote counted: per option, in the poll's order, who picks it
+ * now (addresses, as `sender_address`). Only votes the bridge saw are counted.
+ */
+type PollVotePart = DataPart<
+  "poll_vote",
+  {
+    question: string;
+    selected: string[];
+    results?: { option: string; votes: number; voters: string[] }[];
+  }
+>;
+
+/**
+ * An order: the Cloud API's, and whatsapp-web's in the same shape, its items
+ * fetched by the bridge. An item's `name` is whatsapp-web's; the Cloud API
+ * leaves it to a catalog lookup.
+ */
+type OrderPart = DataPart<
+  "order",
+  Omit<Order, "product_items"> & {
+    product_items: (Order["product_items"][number] & { name?: string })[];
+  }
+>;
+
+/**
+ * An invitation to join a group (whatsapp-web), sent in a chat by one of its
+ * admins: `group` the group's address, `code` what accepting it takes,
+ * `expires` when it stops working. Its caption is the part's text.
+ */
+type GroupInvitePart = DataPart<
+  "group_invite",
+  {
+    group: string;
+    name?: string;
+    code: string;
+    expires?: string;
+  }
+>;
 
 type InteractivePart = DataPart<
   "interactive",
@@ -201,16 +289,41 @@ export type OutgoingInteractiveData = {
 
 type OutgoingInteractivePart = DataPart<"interactive", OutgoingInteractiveData>;
 
-type TemplatePart = DataPart<"template", Template>;
+/**
+ * A WhatsApp template. `data` is what Meta receives; the rest is the template
+ * as the contact sees it, filled in at insert from the account's copy of its
+ * templates (public.whatsapp_templates): the body in `text`, beside the
+ * header (a text, or the kind of media), footer and buttons.
+ */
+type TemplatePart = DataPart<"template", Template> & {
+  header?: string | { type: "image" | "video" | "document" | "location" };
+  footer?: string;
+  buttons?: { type: string; title: string }[]; // quick_reply, url, phone_number...
+};
 
 type MediaPlaceholderPart = DataPart<
   "media_placeholder",
   Record<PropertyKey, never>
 >;
 
+/**
+ * A message whose content can't be shown. `type` is the service's own word
+ * for what arrived, open-ended: the Cloud API's (`edit`, `poll`, `button`);
+ * `region`, TikTok holding back messages from the EEA, Switzerland and the
+ * UK; `other`, a message type we don't read; and on whatsapp-web the kind the
+ * bridge could not read (`placeholder`, `undecryptable`, `pollUpdate`, …).
+ * An unread change to an earlier message names it in `re_message_id`. The row
+ * says one arrived, and its `text` says why there is nothing to show.
+ */
 type UnsupportedPart = DataPart<
   "unsupported",
-  UnsupportedMessage["unsupported"]
+  {
+    type:
+      | UnsupportedMessage["unsupported"]["type"]
+      | "region"
+      | "other"
+      | (string & Record<never, never>);
+  }
 >;
 
 // Synthetic content for messaging_referral events (no message attached).
@@ -237,26 +350,189 @@ export type ReactionPart = DataPart<
   }
 >;
 
-// Shared Instagram post/reel (attachment types ig_post, ig_reel, reel). Unlike
-// real media, the attachment `payload.url` is a public instagram.com permalink
-// (an HTML page, not a downloadable CDN file), so these are modeled as data — a
-// link card — and skipped by media download. `data.type` keeps the original
-// attachment type so consumers can label it (post vs reel); `url` is the
-// permalink and `title` the shared item's caption when provided.
+// Shared Instagram post/reel (attachment types ig_post, ig_reel, reel) or
+// TikTok post. Unlike real media, the url is a public permalink (an HTML page,
+// not a downloadable CDN file), so these are modeled as data — a link card —
+// and skipped by media download. `data.type` keeps the original attachment
+// type so consumers can label it (post vs reel); `url` is the permalink and
+// `title` the shared item's caption when provided. A TikTok post carries its
+// `item_id`, which is what sending one takes — and TikTok only sends the
+// account's own posts.
 export type SharePart = DataPart<
   "share",
   {
-    type: "ig_post" | "ig_reel" | "reel";
+    type: "ig_post" | "ig_reel" | "reel" | "tiktok_post";
     url: string;
     title?: string;
+    item_id?: string;
   }
 >;
 
+/**
+ * A comment on one of the account's posts, filed in the post's publication
+ * (the conversation of type `publication` whose post it is on). `external_id`
+ * is the service's comment id, and a reply in the comment's thread names its
+ * parent in `re_message_id`, as any reply does. A contact's chat shows their
+ * comments and the account's answers under them (_shared/chat.ts).
+ *
+ * Outgoing, it is the account speaking in public: under the comment its
+ * `re_message_id` names (TikTok, up to 1,200 characters), or on the post
+ * itself without one. On Instagram a comment also opens a window for one DM to
+ * its author, within 7 days of it: a plain text in their direct conversation,
+ * which the dispatcher addresses to their latest comment when their window is
+ * closed.
+ * TikTok has no such window, and refuses a text naming a comment.
+ */
+export type CommentPart = DataPart<"comment", Record<string, never>> & {
+  text: string;
+};
+
+/**
+ * The account's posts: the first row of a publication (a conversation of type
+ * `publication`), its medium and its one caption, in `text`; `data` is its
+ * configuration, not its content (PostData).
+ *
+ * One medium is a file part whose kind is what it is published as: a feed
+ * post (`post`: on Instagram a JPEG image or a video, which Instagram makes a
+ * reel; on TikTok a video or a photo), a `reel` (Instagram, a video) or a
+ * `story` (Instagram, either; it shows no caption). Several media are a
+ * CarouselPostPart. Scheduling is the row's `timestamp`, as for any message.
+ *
+ * A post the account made elsewhere (the Instagram or TikTok app) gets its row
+ * when something first names it — a comment, a story reply, a share — with its
+ * cover as the file (`data.cover`: a frame of a video's, not the medium), or
+ * as a PostPart when there is no cover.
+ *
+ * The platform's id for the post is the row's `external_id`, and its
+ * publication's: a story reply or a shared post names it in `re_message_id`.
+ * `data.url` is the post's permalink.
+ *
+ * `story` also names Instagram's story attachments: a contact's, in a DM. The
+ * account's own row of that kind is its story post.
+ */
+export const POST_KINDS = ["post", "reel", "story"] as const;
+export type PostKind = (typeof POST_KINDS)[number];
+
+/**
+ * A post of several media, published from here: an Instagram carousel (images
+ * and videos, each image's own `text` its alt text) or a TikTok photo post
+ * (images only), its one caption in `text`. A bundle, so its files are
+ * stored, found (is_media_visible) and described as a bundle's are.
+ */
+export type CarouselPostPart = {
+  type: "parts";
+  kind: "post";
+  data?: PostData;
+  parts: FilePart[];
+  text?: string;
+  artifacts?: Part[];
+};
+
+/**
+ * A post known by nothing but its id (and maybe its caption and link): one
+ * made elsewhere, whose cover the service didn't give.
+ */
+export type PostPart = DataPart<"post", PostData> & { text?: string };
+
+/** A post's configuration: its link once published, how it publishes. */
+export type PostData = {
+  url?: string;
+  /** The file is the post's cover, not its medium. */
+  cover?: boolean;
+  options?: PostOptions;
+};
+
+/**
+ * How the service publishes a post, in its API's own words: OpenBSP offers
+ * what the API takes, nothing more (editing the medium — a frame, a trim, the
+ * sound — is the client's). The publication's service decides which apply; one
+ * it doesn't take is refused (POST_OPTIONS). Values go out as given, and the
+ * service judges them.
+ *
+ * Instagram (POST /{ig-user-id}/media): `collaborators` (up to 3 usernames; not
+ * on stories), `user_tags` (usernames, at x/y on an image), `alt_text`
+ * (images), `share_to_feed` (reels), `is_ai_generated`, a reel's cover —
+ * `thumb_offset` (a frame, in ms) or `cover_url` (an image) — and
+ * `comment_enabled: false`, set right after publishing.
+ *
+ * TikTok (/business/video/publish/, /business/photo/publish/):
+ * `disable_comment`, `disable_duet`, `disable_stitch` (within what the account
+ * allows), `is_brand_organic` ("Promotional content"), `is_branded_content`
+ * ("Paid partnership"), `is_ai_generated`, the cover — `thumbnail_offset` (ms)
+ * or `custom_thumbnail_url` — and a photo post's `title` and
+ * `photo_cover_index` (which of its images is the cover).
+ */
+export type PostOptions = {
+  collaborators?: string[];
+  user_tags?: { username: string; x?: number; y?: number }[];
+  alt_text?: string;
+  share_to_feed?: boolean;
+  is_ai_generated?: boolean;
+  thumb_offset?: number;
+  cover_url?: string;
+  comment_enabled?: boolean;
+  disable_comment?: boolean;
+  disable_duet?: boolean;
+  disable_stitch?: boolean;
+  is_brand_organic?: boolean;
+  is_branded_content?: boolean;
+  thumbnail_offset?: number;
+  custom_thumbnail_url?: string;
+  title?: string;
+  photo_cover_index?: number;
+};
+
+/** The publish options each service's API takes (see PostOptions). */
+export const POST_OPTIONS: Record<string, readonly (keyof PostOptions)[]> = {
+  instagram: [
+    "collaborators",
+    "user_tags",
+    "alt_text",
+    "share_to_feed",
+    "is_ai_generated",
+    "thumb_offset",
+    "cover_url",
+    "comment_enabled",
+  ],
+  tiktok: [
+    "disable_comment",
+    "disable_duet",
+    "disable_stitch",
+    "is_brand_organic",
+    "is_branded_content",
+    "is_ai_generated",
+    "thumbnail_offset",
+    "custom_thumbnail_url",
+    "title",
+    "photo_cover_index",
+  ],
+};
+
+/** The options a service's API doesn't take, of those given. */
+export function foreignPostOptions(
+  service: string,
+  options: object | undefined,
+): string[] {
+  const taken: readonly string[] = POST_OPTIONS[service] ?? [];
+  return Object.keys(options ?? {}).filter((key) => !taken.includes(key));
+}
+
 // Multi-part messages
 
-export type Part = TextPart | DataPart | FilePart | SharePart;
+export type Part =
+  | TextPart
+  | DataPart
+  | FilePart
+  | SharePart
+  | CommentPart
+  | PostPart;
 
-// Parts type is not used yet. It is a proof of concept.
+/**
+ * Several parts in one message, as the service delivered them: Instagram's
+ * attachments sent together, with their text as a TextPart at the head. Each
+ * file part is stored on its own and carries its own artifacts (a
+ * description, a transcription).
+ */
 export type Parts = {
   type: "parts";
   kind: "parts";
@@ -291,7 +567,10 @@ export type IncomingMessage = {
     | FilePart
     | ContactsPart
     | LocationPart
+    | PollPart
+    | PollVotePart
     | OrderPart
+    | GroupInvitePart
     | InteractivePart
     | ButtonPart
     | MediaPlaceholderPart
@@ -299,6 +578,7 @@ export type IncomingMessage = {
     | ReferralPart
     | ReactionPart
     | SharePart
+    | CommentPart
     | Parts
   );
 
@@ -333,6 +613,10 @@ export type OutgoingMessage = {
     | LocationPart
     | TemplatePart
     | ReactionPart
+    | SharePart
+    | CommentPart
+    | PostPart
+    | CarouselPostPart
     | OutgoingInteractivePart
   );
 

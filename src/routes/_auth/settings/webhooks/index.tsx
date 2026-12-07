@@ -43,7 +43,16 @@ function ListWebhooks() {
           <SectionItem
             key={webhook.id}
             title={webhook.url}
-            description={`${webhook.table_name} ${webhook.operations.map((operation) => operation.toUpperCase()).join(", ")}`}
+            description={[
+              webhook.paused_at
+                ? t("Pausado")
+                : webhook.failing_since
+                  ? t("Fallando")
+                  : null,
+              `${webhook.tables.join(", ")} ${webhook.operations.map((operation) => operation.toUpperCase()).join(", ")}`,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
             aside={
               <div className="p-[8px]">
                 <Webhook className="w-[24px] h-[24px] text-muted-foreground" />

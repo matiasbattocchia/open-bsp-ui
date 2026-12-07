@@ -17,6 +17,8 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { useCurrentOrganization } from "@/queries/useOrganizations";
 import { useCurrentAgent } from "@/queries/useAgents";
 import { AVATAR_COLORS } from "@/utils/colors";
+import { foldReactions, isReaction } from "@/utils/ReactionUtils";
+import { useServiceWindow } from "@/hooks/useServiceWindow";
 
 type EnvelopeType = { message: MessageRow; first: boolean; last: boolean };
 type SeparatorType = { text: string; first: true; last: true };
@@ -70,6 +72,8 @@ export default function Chat() {
   const isAdmin = ["admin", "owner"].includes(agent?.role || "");
 
   const scroller = useRef<HTMLDivElement>(null);
+  // What moves the scroll: a message, not a reaction to one.
+  const said = messages.filter((m) => !isReaction(m)).length;
 
   const { translate: t, currentLanguage } = useTranslation();
 
@@ -234,7 +238,7 @@ export default function Chat() {
     if (!scrollerRef || !scroller.current) {
       return;
     }
-  }, [messages.length, activeConvId]);
+  }, [said, activeConvId]);
 
   useEffect(() => {
     scrollToBottom(false);
@@ -248,7 +252,7 @@ export default function Chat() {
       return;
     }
     scrollToBottom();
-  }, [messages.length]);
+  }, [said]);
 
   // Adjust scroll when visual viewport resizes (e.g. mobile keyboard opens)
   useEffect(() => {
@@ -267,10 +271,17 @@ export default function Chat() {
     };
   }, []);
 
+  // Reactions are no bubbles of their own: each shows on the message it
+  // names, and one whose message isn't here shows nowhere.
+  const reactions = foldReactions(messages, activeAgentId, teamChat);
+  const { open: windowOpen } = useServiceWindow(activeConvId);
+
   // If the role is not admin, then do not show internal messages (tool calls, etc).
   const envelopesAndSeparators = insertDateSeparators(
     messages
       .filter((m) => {
+        if (isReaction(m)) return false;
+
         if (isAdmin) return true;
 
         // Hide internal messages for non-admin users
@@ -309,6 +320,12 @@ export default function Chat() {
                 convName={convName}
                 multiParty={multiParty}
                 avatar={getAgentAvatar(envOrSep.message)}
+                reactions={
+                  envOrSep.message.external_id
+                    ? reactions.get(envOrSep.message.external_id)
+                    : undefined
+                }
+                windowOpen={windowOpen}
               />
             ) : (
               <Separator key={index} text={envOrSep.text} />

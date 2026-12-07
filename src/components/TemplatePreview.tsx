@@ -1,24 +1,16 @@
 import { type FormEventHandler, useEffect, useMemo, useState } from "react";
-import useBoundStore from "@/stores/useBoundStore";
-import { type TemplateData, type TemplateMessage } from "@/supabase/client";
+import { type TemplateData } from "@/supabase/client";
 import { InMessage, OutMessage, TextMessage } from "./Message/Message";
+import { templateExamples, templateVariables } from "@/utils/TemplateVariables";
 
 export default function TemplatePreview({
-  template: { name, language, components },
-  sendTemplateMessage,
+  template: { components },
   editMode = false,
 }: {
   template: TemplateData;
-  sendTemplateMessage?: (
-    template: TemplateMessage["template"],
-    body: string,
-    header?: string,
-    footer?: string,
-  ) => void;
   editMode?: boolean;
 }) {
   "use no memo";
-  const toggle = useBoundStore((store) => store.ui.toggle);
 
   const headMemo = useMemo(
     () => components.find((c) => c.type === "HEADER"),
@@ -52,13 +44,16 @@ export default function TemplatePreview({
   let headPlaceholders = head?.text;
   let bodyPlaceholders = body.text;
 
-  const headExamples = head?.example?.header_text || [];
+  // Numbered ({{1}}) or named ({{first_name}}): an example per variable.
+  const headVars = templateVariables(head?.text);
+  const bodyVars = templateVariables(body.text);
+  const headExamples = templateExamples(head, headVars);
   const bodyExamplesMemo = useMemo(
-    () => body.example?.body_text[0] || [],
-    [body.example?.body_text],
+    () => templateExamples(body, templateVariables(body.text)),
+    [body],
   );
   const bodyExamples = editMode
-    ? body.example?.body_text[0] || []
+    ? templateExamples(body, bodyVars)
     : bodyExamplesMemo;
 
   const buttons = butt?.buttons;
@@ -74,26 +69,22 @@ export default function TemplatePreview({
   const effectiveHeadValues = editMode ? headExamples : headValues;
   const effectiveBodyValues = editMode ? bodyExamples : bodyValues;
 
-  let idx = 1;
-  for (const value of effectiveHeadValues) {
+  for (const [i, value] of effectiveHeadValues.entries()) {
     headPlaceholders = headPlaceholders?.replaceAll(
-      `{{${idx}}}`,
+      `{{${headVars.names[i]}}}`,
       editMode
         ? value
-        : `<span id="${idx}" class="templateField templateHeader" contentEditable>${value}</span>`,
+        : `<span id="${i + 1}" class="templateField templateHeader" contentEditable>${value}</span>`,
     );
-    idx++;
   }
 
-  idx = 1;
-  for (const value of effectiveBodyValues) {
+  for (const [i, value] of effectiveBodyValues.entries()) {
     bodyPlaceholders = bodyPlaceholders.replaceAll(
-      `{{${idx}}}`,
+      `{{${bodyVars.names[i]}}}`,
       editMode
         ? value
-        : `<span id="${idx}" class="templateField templateBody" contentEditable>${value}</span>`,
+        : `<span id="${i + 1}" class="templateField templateBody" contentEditable>${value}</span>`,
     );
-    idx++;
   }
 
   const onInputHandler: FormEventHandler<HTMLDivElement> = (event) => {
@@ -112,76 +103,6 @@ export default function TemplatePreview({
     }
   };
 
-  const sendHandler = () => {
-    if (!sendTemplateMessage) {
-      return;
-    }
-
-    let headContent = head?.text;
-    let bodyContent = body.text;
-    const components = [];
-
-    if (headValues.length) {
-      let idx = 1;
-      for (const value of headValues) {
-        headContent = headContent?.replaceAll(`{{${idx}}}`, value);
-        idx++;
-      }
-
-      components.push({
-        type: "header",
-        parameters: headValues.map((text) => ({ type: "text", text })),
-      });
-    }
-
-    if (bodyValues.length) {
-      idx = 1;
-      for (const value of bodyValues) {
-        bodyContent = bodyContent.replaceAll(`{{${idx}}}`, value);
-        idx++;
-      }
-
-      components.push({
-        type: "body",
-        parameters: bodyValues.map((text) => ({ type: "text", text })),
-      });
-    }
-
-    if (buttons) {
-      idx = 0;
-      for (const button of buttons) {
-        components.push({
-          type: "button",
-          sub_type: "quick_reply",
-          index: idx.toString(),
-          parameters: [
-            {
-              type: "payload",
-              payload: button.text.toLowerCase().replaceAll(" ", "_"),
-            },
-          ],
-        });
-        idx++;
-      }
-    }
-
-    const template = {
-      name,
-      language: {
-        code: language,
-        policy: "deterministic" as const,
-      },
-    };
-
-    if (components.length) {
-      // @ts-expect-error assigning components onto a partial template object
-      template["components"] = components;
-    }
-
-    sendTemplateMessage(template, bodyContent, headContent, foot?.text);
-    toggle("templatePicker");
-  };
-
   const Message = editMode ? InMessage : OutMessage;
 
   return (
@@ -196,16 +117,6 @@ export default function TemplatePreview({
           onInput={onInputHandler}
         />
       </Message>
-      {sendTemplateMessage && (
-        <button
-          className="p-[8px] absolute right-[16px] top-0"
-          onClick={sendHandler}
-        >
-          <svg className="w-[24px] h-[24px] text-gray-icon">
-            <use href="/icons.svg#send" />
-          </svg>
-        </button>
-      )}
     </div>
   );
 }

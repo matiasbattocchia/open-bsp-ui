@@ -1,7 +1,19 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import SectionHeader from "@/components/SectionHeader";
+import CopyButton from "@/components/CopyButton";
 import SectionBody from "@/components/SectionBody";
 import Button from "@/components/Button";
+import SectionFooter from "@/components/SectionFooter";
+import AccountLimitAlert from "@/components/usage/AccountLimitAlert";
+import { AccountPicture } from "@/components/AccountAvatar";
+import { useInstagramConnect } from "@/hooks/useInstagramConnect";
+import { useCanConnectAccount } from "@/queries/useBilling";
+import {
+  activeIssue,
+  ConnectionIssueCard,
+  holdsPlace,
+  isWorking,
+} from "@/components/ConnectionIssue";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useOrganizationAddress } from "@/queries/useOrganizationsAddresses";
 import { useInstagramDisconnect } from "@/queries/useInstagramSignup";
@@ -16,11 +28,12 @@ export const Route = createFileRoute(
 
 function InstagramAddressDetail() {
   const { translate: t } = useTranslation();
-  const navigate = useNavigate();
   const { orgAddressId } = Route.useParams();
   const { data: integration } = useOrganizationAddress(orgAddressId);
   const disconnect = useInstagramDisconnect();
   const { data: agent } = useCurrentAgent();
+  const reconnect = useInstagramConnect();
+  const canConnect = useCanConnectAccount();
 
   if (!integration) return;
 
@@ -34,17 +47,13 @@ function InstagramAddressDetail() {
     | undefined;
 
   const handleDisconnect = () => {
-    disconnect.mutate(
-      { ig_user_id: integration.address },
-      {
-        onSuccess: () => navigate({ to: "/integrations/instagram" }),
-      },
-    );
+    disconnect.mutate({ ig_user_id: integration.address });
   };
 
   return (
     <>
       <SectionHeader
+        back="/integrations"
         title={
           extra?.username
             ? `@${extra.username}`
@@ -52,7 +61,17 @@ function InstagramAddressDetail() {
         }
       />
 
-      <SectionBody className="pb-[40px]">
+      <SectionBody>
+        {/* What Instagram did; the footer reconnects */}
+        {activeIssue(integration) && (
+          <div className="mb-[12px]">
+            <ConnectionIssueCard row={integration} />
+          </div>
+        )}
+        {/* Connecting again takes a place under the cap, which counts
+            connected accounts with a live token. */}
+        {!holdsPlace(integration) && <AccountLimitAlert />}
+        <AccountPicture row={integration} />
         <form>
           {extra?.name && (
             <label>
@@ -71,14 +90,24 @@ function InstagramAddressDetail() {
             />
           </label>
 
+          {extra?.biography && (
+            <label>
+              <div className="label">{t("Biografía")}</div>
+              <textarea className="text" value={extra?.biography} readOnly />
+            </label>
+          )}
+
           <label>
             <div className="label">{t("ID de cuenta")}</div>
-            <input
-              type="text"
-              className="text"
-              value={integration.address}
-              readOnly
-            />
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                className="text"
+                value={integration.address}
+                readOnly
+              />
+              <CopyButton value={integration.address} />
+            </div>
           </label>
 
           {extra?.token_expires_at && (
@@ -99,38 +128,57 @@ function InstagramAddressDetail() {
               type="text"
               className="text capitalize"
               value={
-                integration.status === "connected"
-                  ? t("Conectado")
-                  : t("Desconectado")
+                isWorking(integration) ? t("Conectado") : t("Desconectado")
               }
               readOnly
             />
           </label>
 
-          {extra?.needs_reauth && (
+          {reconnect.error && (
             <div className="instructions">
-              <p className="text-destructive">
-                {t(
-                  "La conexión expiró o fue revocada. Volvé a conectar la cuenta.",
-                )}
+              <p className="text-destructive font-medium">
+                {t("No se pudo conectar la cuenta de Instagram.")}
               </p>
             </div>
           )}
-
-          {integration.status === "connected" && (
-            <Button
-              type="button"
-              className="primary bg-destructive text-primary-foreground hover:bg-destructive/80 px-4 py-2 rounded-full font-medium transition-colors w-fit text-[14px]"
-              onClick={handleDisconnect}
-              disabled={!canManage}
-              disabledReason={t("Requiere permisos de administrador")}
-              loading={disconnect.isPending}
-            >
-              {t("Desconectar")}
-            </Button>
-          )}
         </form>
       </SectionBody>
+
+      <SectionFooter className="gap-[12px]">
+        {/* Connecting again is Instagram's login again, for the same
+            owner: a fresh token for a dead one, or the account back after a
+            disconnect. Either takes a place under the cap again. A dead token
+            has given its place back already: there is nothing to disconnect. */}
+        {!isWorking(integration) && (
+          <Button
+            type="button"
+            className="primary"
+            onClick={() => reconnect.connect(integration.agent_id ?? undefined)}
+            disabled={!canManage || (!holdsPlace(integration) && !canConnect)}
+            disabledReason={
+              !holdsPlace(integration) && !canConnect
+                ? t("No se pueden conectar más cuentas.")
+                : t("Requiere permisos de administrador")
+            }
+            loading={reconnect.loading}
+          >
+            {t("Volver a conectar")}
+          </Button>
+        )}
+        {holdsPlace(integration) && (
+          <Button
+            type="button"
+            className="destructive"
+            onClick={handleDisconnect}
+            confirm={t("¿Desconectar?")}
+            disabled={!canManage}
+            disabledReason={t("Requiere permisos de administrador")}
+            loading={disconnect.isPending}
+          >
+            {t("Desconectar")}
+          </Button>
+        )}
+      </SectionFooter>
     </>
   );
 }

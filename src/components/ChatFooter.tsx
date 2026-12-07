@@ -1,4 +1,5 @@
 import { useContext, useEffect, useRef, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { Plus, X } from "lucide-react";
 import {
   newMessage,
@@ -8,22 +9,30 @@ import {
 import useBoundStore from "@/stores/useBoundStore";
 import { pushConversationToDb, saveDraft } from "@/utils/ConversationUtils";
 import { type FileDraft } from "@/stores/chatSlice";
-import {
-  type Draft,
-  type MessageRow,
-  type TemplateMessage,
-  isIncoming,
-  isTeamChat,
-} from "@/supabase/client";
+import { type Draft, type TemplateMessage } from "@/supabase/client";
 import { TickContext } from "@/contexts/useTick";
-import dayjs from "dayjs";
 import "dayjs/locale/es";
 import "dayjs/locale/pt";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useCurrentAgent } from "@/queries/useAgents";
+import {
+  isQuotaError,
+  useQuotaReached,
+  useRefreshUsage,
+} from "@/queries/useBilling";
+import { useTextLength } from "@/queries/useTextLimit";
 import { moveCursorToEnd } from "@/utils/UtilityFunctions";
 import { htmlToMarkdown } from "@/utils/htmlToMarkdown";
+import { replyRef } from "@/utils/ReplyUtils";
+import { useReplyTo } from "@/hooks/useReplyTo";
+import { useServiceWindow } from "@/hooks/useServiceWindow";
 import TemplatePicker from "./TemplatePicker";
+import {
+  templateExamples,
+  templateSegments,
+  templateVariables,
+} from "@/utils/TemplateVariables";
+import Quote from "./Message/Quote";
 
 function TemplateVarInput({
   placeholder,
@@ -80,6 +89,7 @@ export default function ChatFooter() {
   const conv = useBoundStore((store) =>
     store.chat.conversations.get(store.ui.activeConvId || ""),
   );
+  const conversations = useBoundStore((store) => store.chat.conversations);
   const draft: Draft | null | undefined = useBoundStore((store) =>
     store.chat.membershipExtras.get(store.ui.activeConvId || ""),
   )?.draft;
@@ -119,38 +129,66 @@ export default function ChatFooter() {
 
   const tick = useContext(TickContext); // one-minute ticks
 
-  const mostRecentIncoming: MessageRow | undefined = useBoundStore((store) => {
-    const msgs = store.chat.messages.get(store.ui.activeConvId || "")?.values();
+  const serviceWindow = useServiceWindow(activeConvId);
 
-    if (!msgs) {
-      return;
+  const {
+    replyTo,
+    clear: clearReply,
+    close: closeReply,
+  } = useReplyTo(activeConvId);
+  // A comment is answered in public, under it, whatever the window. In a
+  // publication, anything written is a comment: on the post, or under one.
+  const comment =
+    replyTo?.message.content.type === "data" &&
+    replyTo.message.content.kind === "comment"
+      ? { ...replyTo.message, content: replyTo.message.content }
+      : undefined;
+  const inPublication = conv?.type === "publication";
+  // Anything else, with the window closed, is the one DM an Instagram comment
+  // opens it for.
+  const privately = comment ? undefined : serviceWindow.privately;
+
+  const inCSWindow = !!comment || serviceWindow.open || !!privately;
+
+  // Templates count too: at the messages cap nothing more goes out, whatever
+  // the window.
+  const quotaReached = useQuotaReached("messages");
+  const canSend = inCSWindow && !quotaReached;
+  const refreshUsage = useRefreshUsage();
+  // Past the service's limit the database refuses the message: it has to go
+  // out as several.
+  const text = useTextLength(
+    conv?.service,
+    comment || inPublication ? "comment" : "text",
+    message,
+  );
+  const navigate = useNavigate();
+
+  // A send the database refused for the cap: the usage catches up, and the
+  // footer locks.
+  const onSendError = (error: unknown) => {
+    console.error(error);
+    if (isQuotaError(error)) void refreshUsage();
+  };
+
+  // A locked input leads to what unlocks it: the messages usage at the cap,
+  // a template once WhatsApp's window closed.
+  const onLockedClick = () => {
+    if (quotaReached) {
+      void navigate({
+        to: "/usage/$productId",
+        params: { productId: "messages" },
+        hash: (prevHash) => prevHash!,
+      });
+    } else if (!inCSWindow && conv?.service === "whatsapp") {
+      toggle("templatePicker");
     }
+  };
 
-    for (const msg of msgs) {
-      if (
-        isIncoming(
-          msg,
-          store.chat.ownAgentId,
-          isTeamChat(store.chat.conversations.get(msg.conversation_id)),
-        )
-      ) {
-        return msg;
-      }
-    }
-  });
-
-  // Wether or not the user is allowed to send messages to the client.
-  // WhatsApp (Cloud API) and Instagram both enforce a 24h customer-service
-  // window since the contact's last message; `local` (internal testing) and
-  // `whatsapp-web` (unofficial bridge) have no window.
-  const inCSWindow =
-    (conv?.service !== "whatsapp" && conv?.service !== "instagram") ||
-    tick.isBefore(dayjs(mostRecentIncoming?.timestamp || 0).add(1, "day"));
-
-  // WhatsApp customer service window lasts 24 hours since the last contact's message
+  // What's left of the customer service window, or of the comment's.
   const remaining = tick
     .locale(currentLanguage)
-    .to(dayjs(mostRecentIncoming?.timestamp || 0).add(1, "day"), true);
+    .to(privately?.end ?? serviceWindow.end, true);
 
   // Template mode: derive from per-conv store
   const templateDraft = templateDraftEntry?.template;
@@ -168,17 +206,23 @@ export default function ChatFooter() {
     (c) => c.type === "BUTTONS",
   );
 
-  const bodyExamples = templateBody?.example?.body_text[0] || [];
-  const headExamples = templateHead?.example?.header_text || [];
+  // Numbered ({{1}}) or named ({{first_name}}): a value per variable, in
+  // the order of `names`.
+  const bodyVars = templateVariables(templateBody?.text);
+  const headVars = templateVariables(templateHead?.text);
+  const bodyExamples = templateExamples(templateBody, bodyVars);
+  const headExamples = templateExamples(templateHead, headVars);
+  const bodyVarCount = bodyVars.names.length;
+  const headVarCount = headVars.names.length;
 
-  // Count how many variables are in the template body/header
-  const bodyVarCount = (templateBody?.text.match(/\{\{\d+\}\}/g) || []).length;
-  const headVarCount = (templateHead?.text?.match(/\{\{\d+\}\}/g) || []).length;
-
+  const filled = (values: string[], count: number) =>
+    Array.from({ length: count }, (_, i) => values[i] ?? "").every(
+      (v) => v.trim() !== "",
+    );
   const allVarsFilled =
     templateDraft &&
-    bodyVarValues.slice(0, bodyVarCount).every((v) => v.trim() !== "") &&
-    headVarValues.slice(0, headVarCount).every((v) => v.trim() !== "");
+    filled(bodyVarValues, bodyVarCount) &&
+    filled(headVarValues, headVarCount);
 
   function updateVarValues(bodyVars: string[], headVars: string[]) {
     if (!activeConvId || !templateDraftEntry) return;
@@ -194,7 +238,7 @@ export default function ChatFooter() {
       return;
     }
 
-    if (!inCSWindow) {
+    if (!canSend) {
       editableDiv.current.textContent = "";
       return;
     }
@@ -210,7 +254,7 @@ export default function ChatFooter() {
     }
 
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeConvId, fileDrafts]);
+  }, [activeConvId, fileDrafts, canSend]);
 
   // Load the stored draft
   useEffect(() => {
@@ -219,7 +263,7 @@ export default function ChatFooter() {
     }
 
     // Note: draft is the DB stored draft; message (textDraft) is just an UI buffer
-    const shouldLoadDraft = inCSWindow && draft?.text && !message; // do not overwrite a current message
+    const shouldLoadDraft = canSend && draft?.text && !message; // do not overwrite a current message
 
     if (shouldLoadDraft) {
       clearTimeout(timer);
@@ -237,8 +281,22 @@ export default function ChatFooter() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeConvId, draft]);
 
+  // Choosing what to answer is starting to write.
+  useEffect(() => {
+    if (
+      replyTo &&
+      canSend &&
+      editableDiv.current &&
+      window.matchMedia("(min-width: 768px)").matches
+    ) {
+      editableDiv.current.focus();
+      moveCursorToEnd(editableDiv.current);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [replyTo?.message.id]);
+
   const sendTextMessage = async () => {
-    if (!activeConvId || !conv || !message) {
+    if (!activeConvId || !conv || !message || text.over) {
       return;
     }
 
@@ -247,20 +305,38 @@ export default function ChatFooter() {
     // If the conv has the `updated_at` unset, it means it has not been pushed to the DB yet.
     !conv.updated_at && (await pushConversationToDb(conv));
 
+    const re_message_id = replyTo && replyRef(replyTo.message);
+
+    // A comment is answered with a comment under it, filed with it in its
+    // post's publication; in a publication, the rest is a comment on the post.
+    // Anything else is a text naming what it answers.
+    const filedIn =
+      (comment && conversations.get(comment.conversation_id)) || conv;
     const record = newMessage(
-      conv,
-      {
-        version: "1",
-        type: "text",
-        kind: "text",
-        text: message,
-      },
+      filedIn,
+      comment || inPublication
+        ? {
+            version: "1",
+            type: "data",
+            kind: "comment",
+            data: {},
+            text: message,
+            ...(re_message_id && { re_message_id }),
+          }
+        : {
+            version: "1",
+            type: "text",
+            kind: "text",
+            text: message,
+            ...(re_message_id && { re_message_id }),
+          },
       agentId,
     );
 
-    pushMessageToStore({ ...record, conversation_id: conv.id });
+    pushMessageToStore({ ...record, conversation_id: filedIn.id });
     await pushMessageToDb(record);
 
+    clearReply();
     setMessage("");
     // TODO: optimization: combine with the updateConvExtra call - cabra 2025-01-16
     draft && saveDraft(conv, "").catch(console.error);
@@ -278,38 +354,29 @@ export default function ChatFooter() {
     // If the conv has the `updated_at` unset, it means it has not been pushed to the DB yet.
     !conv.updated_at && (await pushConversationToDb(conv));
 
-    // Build rendered text
-    let bodyContent = templateBody.text;
-    let headContent = templateHead?.text;
+    // What Meta needs: the values. The database fills in the template as the
+    // contact sees it.
     const components: TemplateMessage["template"]["components"] = [];
 
-    if (headVarValues.length && headVarCount > 0) {
-      let idx = 1;
-      for (const value of headVarValues.slice(0, headVarCount)) {
-        headContent = headContent?.replaceAll(`{{${idx}}}`, value);
-        idx++;
-      }
+    // A named variable's value carries its name.
+    const parameters = (values: string[], { names, named }: typeof bodyVars) =>
+      names.map((name, i) => ({
+        type: "text" as const,
+        text: values[i] ?? "",
+        ...(named && { parameter_name: name }),
+      }));
+
+    if (headVarCount > 0) {
       components.push({
         type: "header",
-        parameters: headVarValues.slice(0, headVarCount).map((text) => ({
-          type: "text" as const,
-          text,
-        })),
+        parameters: parameters(headVarValues, headVars),
       });
     }
 
-    if (bodyVarValues.length && bodyVarCount > 0) {
-      let idx = 1;
-      for (const value of bodyVarValues.slice(0, bodyVarCount)) {
-        bodyContent = bodyContent.replaceAll(`{{${idx}}}`, value);
-        idx++;
-      }
+    if (bodyVarCount > 0) {
       components.push({
         type: "body",
-        parameters: bodyVarValues.slice(0, bodyVarCount).map((text) => ({
-          type: "text" as const,
-          text,
-        })),
+        parameters: parameters(bodyVarValues, bodyVars),
       });
     }
 
@@ -343,13 +410,6 @@ export default function ChatFooter() {
       template.components = components;
     }
 
-    // Build rendered text for display
-    const renderedParts: string[] = [];
-    if (headContent) renderedParts.push(`*${headContent}*`);
-    renderedParts.push(bodyContent);
-    if (templateFoot?.text) renderedParts.push(`_${templateFoot.text}_`);
-    const renderedBody = renderedParts.join("\n\n");
-
     const record = newMessage(
       conv,
       {
@@ -357,7 +417,6 @@ export default function ChatFooter() {
         type: "data",
         kind: "template",
         data: template,
-        text: renderedBody,
       },
       agentId,
     );
@@ -379,35 +438,20 @@ export default function ChatFooter() {
 
     const parts: (string | { varIndex: number; isHeader: boolean })[] = [];
 
-    // Render header if present
-    if (templateHead?.text && headVarCount > 0) {
-      const headerSegments = templateHead.text.split(/(\{\{\d+\}\})/);
-      let headerIdx = 0;
-      for (const seg of headerSegments) {
-        const match = seg.match(/^\{\{(\d+)\}\}$/);
-        if (match) {
-          parts.push({ varIndex: headerIdx, isHeader: true });
-          headerIdx++;
-        } else if (seg) {
-          parts.push(seg);
-        }
+    // A variable that appears twice is one value, in two inputs.
+    if (templateHead?.text) {
+      for (const seg of templateSegments(templateHead.text, headVars.names)) {
+        parts.push(
+          typeof seg === "number" ? { varIndex: seg, isHeader: true } : seg,
+        );
       }
       parts.push("\n");
-    } else if (templateHead?.text) {
-      parts.push(templateHead.text + "\n");
     }
 
-    // Render body
-    const segments = templateBody.text.split(/(\{\{\d+\}\})/);
-    let bodyIdx = 0;
-    for (const seg of segments) {
-      const match = seg.match(/^\{\{(\d+)\}\}$/);
-      if (match) {
-        parts.push({ varIndex: bodyIdx, isHeader: false });
-        bodyIdx++;
-      } else if (seg) {
-        parts.push(seg);
-      }
+    for (const seg of templateSegments(templateBody.text, bodyVars.names)) {
+      parts.push(
+        typeof seg === "number" ? { varIndex: seg, isHeader: false } : seg,
+      );
     }
 
     // Render footer if present
@@ -425,8 +469,10 @@ export default function ChatFooter() {
               key={i}
               placeholder={
                 part.isHeader
-                  ? headExamples[part.varIndex] || `{{${part.varIndex + 1}}}`
-                  : bodyExamples[part.varIndex] || `{{${part.varIndex + 1}}}`
+                  ? headExamples[part.varIndex] ||
+                    `{{${headVars.names[part.varIndex]}}}`
+                  : bodyExamples[part.varIndex] ||
+                    `{{${bodyVars.names[part.varIndex]}}}`
               }
               value={
                 part.isHeader
@@ -449,7 +495,7 @@ export default function ChatFooter() {
                   allVarsFilled &&
                   window.matchMedia("(min-width: 768px)").matches
                 ) {
-                  sendTemplateMessage().catch(console.error);
+                  sendTemplateMessage().catch(onSendError);
                 }
               }}
               autoFocus={i === parts.findIndex((p) => typeof p !== "string")}
@@ -467,191 +513,265 @@ export default function ChatFooter() {
         {templatePicker && <TemplatePicker />}
         <div
           className={
-            "flex items-end text-foreground p-[5px] rounded-[24px] shadow-[0_0_4px_0px_rgba(0,0,0,0.1)]" +
+            "text-foreground p-[5px] shadow-[0_0_4px_0px_rgba(0,0,0,0.1)]" +
+            // Replying, the top corners are a bubble's: they wrap the quote.
+            (replyTo && !templateDraft
+              ? " rounded-t-lg rounded-b-[24px]"
+              : " rounded-[24px]") +
             (templateDraft
               ? " bg-incoming-chat-bubble"
-              : !inCSWindow
+              : !canSend
                 ? " bg-background"
                 : " bg-incoming-chat-bubble")
           }
         >
-          <div className="shrink-0">
-            {templateDraft ? (
-              <button
-                className="p-[8px] rounded-full cursor-pointer hover:bg-accent"
-                onClick={() => setTemplateDraft(activeConvId, null)}
-                title={t("Descartar plantilla")}
-              >
-                <X className="w-[24px] h-[24px]" />
-              </button>
-            ) : (
-              <button
-                disabled={!inCSWindow}
-                className={
-                  "p-[8px] rounded-full" +
-                  (!inCSWindow ? "" : " cursor-pointer hover:bg-accent")
-                }
-                onClick={() => fileInput.current?.click()}
-                title={t("Adjuntar")}
-              >
-                <Plus className="w-[24px] h-[24px]" />
-              </button>
-            )}
-          </div>
+          {replyTo && !templateDraft && (
+            <div className="mb-[4px]">
+              <Quote message={replyTo.message} onClose={closeReply} />
+            </div>
+          )}
+          <div className="flex items-end">
+            <div className="shrink-0">
+              {templateDraft ? (
+                <button
+                  className="p-[8px] rounded-full cursor-pointer hover:bg-accent"
+                  onClick={() => setTemplateDraft(activeConvId, null)}
+                  title={t("Descartar plantilla")}
+                >
+                  <X className="w-[24px] h-[24px]" />
+                </button>
+              ) : (
+                <button
+                  // A comment is answered with text only, and the DM a comment
+                  // opens the window for is one.
+                  disabled={!canSend || !!comment || !!privately}
+                  className={
+                    "p-[8px] rounded-full" +
+                    (comment || privately
+                      ? " opacity-50"
+                      : !canSend
+                        ? ""
+                        : " cursor-pointer hover:bg-accent")
+                  }
+                  onClick={() => fileInput.current?.click()}
+                  title={t("Adjuntar")}
+                >
+                  <Plus className="w-[24px] h-[24px]" />
+                </button>
+              )}
+            </div>
 
-          <input
-            disabled={!inCSWindow}
-            ref={fileInput}
-            type="file"
-            multiple={true}
-            className="hidden"
-            accept="*/*"
-            onChange={(event) => {
-              if (!event.target.files?.length) {
-                return;
+            <input
+              disabled={!canSend}
+              ref={fileInput}
+              type="file"
+              multiple={true}
+              className="hidden"
+              // TikTok sends JPG and PNG images, nothing else.
+              accept={
+                conv?.service === "tiktok" ? "image/jpeg,image/png" : "*/*"
               }
+              onChange={(event) => {
+                if (!event.target.files?.length) {
+                  return;
+                }
 
-              const drafts = Array.from(event.target.files).map<FileDraft>(
-                (file) => ({
-                  file,
-                }),
-              );
+                const drafts = Array.from(event.target.files).map<FileDraft>(
+                  (file) => ({
+                    file,
+                  }),
+                );
 
-              drafts[0].caption = message;
+                drafts[0].caption = message;
 
-              setFileDrafts(drafts);
-            }}
-          />
+                setFileDrafts(drafts);
+              }}
+            />
 
-          {/* Text input or template mode */}
-          <div className="relative grow">
-            {templateDraft ? (
-              renderTemplateBody()
-            ) : (
-              <>
-                <div
-                  ref={editableDiv}
-                  contentEditable={inCSWindow}
-                  className={`${
-                    !inCSWindow ? "cursor-pointer" : ""
-                  } outline-none mx-[5px] py-[10px] min-h-[40px] max-h-40 overflow-y-auto text-[15px] leading-[20px] break-words`}
-                  onInput={(event) => {
-                    if (!(event.target instanceof Element)) {
-                      return;
-                    }
-
-                    // Use secure utility to sanitize and convert HTML to Markdown
-                    const message = htmlToMarkdown(
-                      event.currentTarget.innerHTML,
-                    );
-
-                    setMessage(message);
-
-                    if (conv.created_at !== conv.updated_at) {
-                      // no drafts for new convs, sorry!
-                      debounce(() => saveDraft(conv, message), 3000); // milliseconds
-                    }
-                  }}
-                  onKeyDown={(event) => {
-                    if (
-                      event.key === "Enter" &&
-                      !event.shiftKey &&
-                      window.matchMedia("(min-width: 768px)").matches
-                    ) {
-                      event.preventDefault();
-                      sendTextMessage().catch(console.error);
-                    }
-                  }}
-                  onClick={() =>
-                    !inCSWindow &&
-                    conv.service === "whatsapp" &&
-                    toggle("templatePicker")
-                  }
-                  title={
-                    inCSWindow
-                      ? undefined
-                      : conv.service === "whatsapp"
-                        ? t(
-                            "WhatsApp cierra la conversación a las 24 horas del último mensaje recibido. Para abrir la conversación debes utilizar una plantilla.",
-                          )
-                        : t(
-                            "La conversación se cerró 24 horas después del último mensaje del contacto. Esperá a que te escriba de nuevo para responder.",
-                          )
-                  }
-                />
-                {!message && (
+            {/* Text input or template mode */}
+            <div className="relative grow">
+              {templateDraft ? (
+                renderTemplateBody()
+              ) : (
+                <>
                   <div
-                    className={
-                      "absolute bottom-[1px] py-[10px] mx-[5px] max-h-[40px] text-[15px] text-muted-foreground" +
-                      (inCSWindow ? "" : " cursor-pointer")
+                    ref={editableDiv}
+                    contentEditable={canSend}
+                    className={`${
+                      !canSend ? "cursor-pointer" : ""
+                    } outline-none mx-[5px] py-[10px] min-h-[40px] max-h-40 overflow-y-auto text-[15px] leading-[20px] break-words`}
+                    onInput={(event) => {
+                      if (!(event.target instanceof Element)) {
+                        return;
+                      }
+
+                      // Use secure utility to sanitize and convert HTML to Markdown
+                      const message = htmlToMarkdown(
+                        event.currentTarget.innerHTML,
+                      );
+
+                      setMessage(message);
+
+                      if (conv.created_at !== conv.updated_at) {
+                        // no drafts for new convs, sorry!
+                        debounce(() => saveDraft(conv, message), 3000); // milliseconds
+                      }
+                    }}
+                    onKeyDown={(event) => {
+                      if (
+                        event.key === "Enter" &&
+                        !event.shiftKey &&
+                        window.matchMedia("(min-width: 768px)").matches
+                      ) {
+                        event.preventDefault();
+                        sendTextMessage().catch(onSendError);
+                      }
+                    }}
+                    onClick={onLockedClick}
+                    title={
+                      quotaReached
+                        ? t(
+                            "No se envían más mensajes; los recibidos siguen llegando.",
+                          )
+                        : privately
+                          ? t(
+                              "Instagram permite un mensaje privado por comentario, dentro de los 7 días. Para responder en público, responde al comentario.",
+                            )
+                          : inCSWindow
+                            ? undefined
+                            : conv.service === "whatsapp"
+                              ? t(
+                                  "WhatsApp cierra la conversación a las 24 horas del último mensaje recibido. Para abrir la conversación debes utilizar una plantilla.",
+                                )
+                              : conv.service === "tiktok"
+                                ? t(
+                                    "La conversación se cerró 48 horas después del último mensaje del contacto. Esperá a que te escriba de nuevo para responder.",
+                                  )
+                                : t(
+                                    "La conversación se cerró 24 horas después del último mensaje del contacto. Esperá a que te escriba de nuevo para responder.",
+                                  )
                     }
-                    onClick={() =>
-                      inCSWindow
-                        ? editableDiv.current?.focus()
-                        : conv.service === "whatsapp"
-                          ? toggle("templatePicker")
-                          : undefined
-                    }
-                  >
-                    {!inCSWindow ? (
-                      conv.service === "whatsapp" ? (
+                  />
+                  {(!message || !canSend) && (
+                    <div
+                      className={
+                        "absolute bottom-[1px] py-[10px] mx-[5px] max-h-[40px] text-[15px] text-muted-foreground" +
+                        (canSend ? "" : " cursor-pointer")
+                      }
+                      onClick={() =>
+                        canSend ? editableDiv.current?.focus() : onLockedClick()
+                      }
+                    >
+                      {quotaReached ? (
                         <>
                           <span className="lg:hidden">
-                            {t("Conversación cerrada")}
+                            {t("Límite de mensajes alcanzado")}
                           </span>
                           <span className="hidden lg:inline">
                             {t(
-                              "Conversación cerrada, abre la conversación con una plantilla",
+                              "Límite de mensajes alcanzado, mejora el plan para seguir enviando",
                             )}
                           </span>
                         </>
+                      ) : !inCSWindow ? (
+                        conv.service === "whatsapp" ? (
+                          <>
+                            <span className="lg:hidden">
+                              {t("Conversación cerrada")}
+                            </span>
+                            <span className="hidden lg:inline">
+                              {t(
+                                "Conversación cerrada, abre la conversación con una plantilla",
+                              )}
+                            </span>
+                          </>
+                        ) : (
+                          <span>{t("Conversación cerrada")}</span>
+                        )
+                      ) : comment ? (
+                        <span>{t("Responder en público al comentario")}</span>
+                      ) : privately ? (
+                        <>
+                          <span className="lg:hidden">
+                            {t("Mensaje privado, cerrará en")}
+                          </span>
+                          <span className="hidden lg:inline">
+                            {t(
+                              "Un mensaje privado a quien comentó, cerrará en",
+                            )}
+                          </span>{" "}
+                          <span>{remaining}</span>
+                        </>
+                      ) : serviceWindow.hours !== undefined ? (
+                        <>
+                          <span className="lg:hidden">{t("Cerrará en")}</span>
+                          <span className="hidden lg:inline">
+                            {t("La conversación cerrará en")}
+                          </span>{" "}
+                          <span>{remaining}</span>
+                        </>
                       ) : (
-                        <span>{t("Conversación cerrada")}</span>
-                      )
-                    ) : conv.service === "whatsapp" ||
-                      conv.service === "instagram" ? (
-                      <>
-                        <span className="lg:hidden">{t("Cerrará en")}</span>
-                        <span className="hidden lg:inline">
-                          {t("La conversación cerrará en")}
-                        </span>{" "}
-                        <span>{remaining}</span>
-                      </>
-                    ) : (
-                      <span>{t("Escribe un mensaje")}</span>
-                    )}
-                  </div>
-                )}
-              </>
-            )}
-          </div>
+                        <span>{t("Escribe un mensaje")}</span>
+                      )}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
 
-          {/* Send button */}
-          <button
-            disabled={templateDraft ? !allVarsFilled : !inCSWindow}
-            className={
-              "p-[8px] rounded-full bg-primary disabled:opacity-50" +
-              (templateDraft
-                ? allVarsFilled
-                  ? " cursor-pointer"
-                  : ""
-                : !inCSWindow
-                  ? ""
-                  : " cursor-pointer")
-            }
-            onClick={() => {
-              if (templateDraft) {
-                allVarsFilled && sendTemplateMessage().catch(console.error);
-              } else if (message) {
-                sendTextMessage().catch(console.error);
+            {!templateDraft && canSend && text.near && (
+              <span
+                className={
+                  "shrink-0 self-end mx-[6px] py-[12px] text-[12px] leading-[16px] tabular-nums" +
+                  (text.over ? " text-destructive" : " text-muted-foreground")
+                }
+              >
+                {text.length}/{text.limit}
+              </span>
+            )}
+
+            {/* Send button */}
+            <button
+              disabled={
+                quotaReached ||
+                (templateDraft ? !allVarsFilled : !inCSWindow || text.over)
               }
-            }}
-            title={templateDraft ? t("Enviar plantilla") : t("Enviar mensaje")}
-          >
-            <svg className="w-[24px] h-[24px] transition text-primary-foreground">
-              <use href="/icons.svg#send" />
-            </svg>
-          </button>
+              className={
+                "p-[8px] rounded-full bg-primary disabled:opacity-50" +
+                (quotaReached
+                  ? ""
+                  : templateDraft
+                    ? allVarsFilled
+                      ? " cursor-pointer"
+                      : ""
+                    : !inCSWindow || text.over
+                      ? ""
+                      : " cursor-pointer")
+              }
+              onClick={() => {
+                if (quotaReached) {
+                  return;
+                } else if (templateDraft) {
+                  allVarsFilled && sendTemplateMessage().catch(onSendError);
+                } else if (message) {
+                  sendTextMessage().catch(onSendError);
+                }
+              }}
+              title={
+                templateDraft
+                  ? t("Enviar plantilla")
+                  : text.over
+                    ? comment
+                      ? t("Demasiado largo para un comentario")
+                      : t("Demasiado largo: divídelo en varios mensajes")
+                    : t("Enviar mensaje")
+              }
+            >
+              <svg className="w-[24px] h-[24px] transition text-primary-foreground">
+                <use href="/icons.svg#send" />
+              </svg>
+            </button>
+          </div>
         </div>
       </div>
     )

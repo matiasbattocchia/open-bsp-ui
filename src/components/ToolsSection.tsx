@@ -34,7 +34,7 @@ import type {
   ToolConfig,
 } from "@/supabase/client";
 import { useCurrentAgent } from "@/queries/useAgents";
-import { useApiKeys, useCreateApiKey } from "@/queries/useApiKeys";
+import { readApiKey, useApiKeys, useCreateApiKey } from "@/queries/useApiKeys";
 import type { OAuthCallbackMessage } from "@/routes/oauth/callback";
 
 /**
@@ -1250,7 +1250,7 @@ function GoogleMCPClientEditor({
 
         <button
           type="button"
-          className="bg-secondary text-secondary-foreground hover:bg-secondary/80 px-4 py-2 rounded-full font-medium transition-colors w-fit text-[14px] flex items-center gap-2"
+          className="secondary w-fit flex items-center gap-2"
           onClick={handleGetToken}
         >
           {token && <Check className="w-4 h-4" />}
@@ -1338,27 +1338,24 @@ function OpenBSPMCPClientEditor({
     if (!isOwner || autoAuthDone || hasToken || !apiKeys) return;
 
     const existing = apiKeys.find((k) => k.name === "OpenBSP MCP");
-    if (existing) {
-      setValue(
-        `extra.tools.${index}.config.headers.authorization`,
-        `Bearer ${existing.key}`,
-        { shouldDirty: true },
-      );
-      setAutoAuthDone(true);
-    } else {
-      void createApiKey({ name: "OpenBSP MCP", role: "member" }).then(
-        (newKey) => {
-          if (newKey) {
-            setValue(
-              `extra.tools.${index}.config.headers.authorization`,
-              `Bearer ${newKey.key}`,
-              { shouldDirty: true },
-            );
-          }
-          setAutoAuthDone(true);
-        },
-      );
-    }
+    void (
+      existing
+        ? readApiKey(existing.id)
+        : createApiKey({ name: "OpenBSP MCP", role: "member" }).then(
+            (newKey) => newKey.decrypted_vault?.key,
+          )
+    )
+      .then((key) => {
+        if (key) {
+          setValue(
+            `extra.tools.${index}.config.headers.authorization`,
+            `Bearer ${key}`,
+            { shouldDirty: true },
+          );
+        }
+      })
+      .catch(console.error)
+      .finally(() => setAutoAuthDone(true));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOwner, apiKeys, autoAuthDone, hasToken]);
 
@@ -1382,6 +1379,14 @@ function OpenBSPMCPClientEditor({
     { value: "send_message", label: t("Enviar mensaje") },
     { value: "list_templates", label: t("Listar plantillas") },
     { value: "fetch_template", label: t("Obtener plantilla") },
+    // Every service, not only WhatsApp: conversations by their id.
+    { value: "status", label: t("Estado") },
+    { value: "inbox", label: t("Bandeja de entrada") },
+    { value: "reply", label: t("Responder") },
+    { value: "connect", label: t("Conectar una cuenta") },
+    { value: "query", label: t("Consultar la API") },
+    { value: "change", label: t("Cambiar a través de la API") },
+    { value: "api_reference", label: t("Referencia de la API") },
   ];
 
   return (

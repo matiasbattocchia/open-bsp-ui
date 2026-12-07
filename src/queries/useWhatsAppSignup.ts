@@ -29,6 +29,32 @@ export function useWhatsAppSignup() {
         queryKeys.organizations.addressDetail(organization_id, data.address),
         (old) => (old ? { ...old, data } : { data, error: null }),
       );
+      // The signup answers without credentials: read again for an owner's.
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.organizations.addressDetail(
+          organization_id,
+          data.address,
+        ),
+      });
+    },
+  });
+}
+
+/** Records how the signup popup ended when no finish follows. */
+export function useWhatsAppSignupEvent() {
+  const organization_id = useBoundStore((state) => state.ui.activeOrgId);
+
+  return useMutation({
+    mutationFn: async (payload: { event: string; data: unknown }) => {
+      if (!organization_id) throw new Error("No active organization");
+
+      await invokeFunction("whatsapp-management/signup/events", {
+        method: "POST",
+        body: { organization_id, ...payload },
+      });
+    },
+    onError: (error) => {
+      console.error("Could not record signup event:", error);
     },
   });
 }

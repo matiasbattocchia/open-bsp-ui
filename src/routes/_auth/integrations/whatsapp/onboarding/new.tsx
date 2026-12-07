@@ -40,7 +40,10 @@ function NewOnboardingToken() {
 
   return (
     <>
-      <SectionHeader title={t("Generar enlace")} />
+      <SectionHeader
+        title={t("Generar enlace")}
+        back="/integrations/whatsapp"
+      />
 
       <SectionBody>
         <form
@@ -114,7 +117,7 @@ function NewOnboardingToken() {
               <input
                 type="text"
                 className="text"
-                placeholder={t("Secreto para validar el webhook")}
+                placeholder={t("Token de verificación")}
                 {...register("verify_token")}
               />
             </label>

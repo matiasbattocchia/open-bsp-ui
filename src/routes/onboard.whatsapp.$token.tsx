@@ -2,6 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState, useEffect, useCallback } from "react";
 import { useTranslation } from "@/hooks/useTranslation";
 import Button from "@/components/Button";
+import OnboardLimitNotice from "@/components/OnboardLimitNotice";
+import OnboardLayout from "@/components/OnboardLayout";
 import type { SignupPayload } from "@/contexts/WhatsAppIntegrationContext";
 
 export const Route = createFileRoute("/onboard/whatsapp/$token")({
@@ -10,13 +12,28 @@ export const Route = createFileRoute("/onboard/whatsapp/$token")({
 
 type TokenValidation =
   | { status: "loading" }
-  | { status: "valid"; organization_name: string }
+  | {
+      status: "valid";
+      organization_name: string;
+      can_connect: boolean;
+      callback_ready: boolean;
+    }
   | { status: "invalid" }
   | { status: "success" }
   | { status: "error"; message: string };
 
 /** What GET /whatsapp-management/onboard answers. */
-type OnboardToken = { valid: boolean; organization_name?: string };
+type OnboardToken = {
+  valid: boolean;
+  organization_name?: string;
+  /** Room under the organization's connections cap; absent before the API
+   * answered it, which then has the final word. */
+  can_connect?: boolean;
+  /** Whether the link's callback URL answers Meta's check (true for a link
+   * without one); absent before the API answered it, and Meta has the final
+   * word at signup. */
+  callback_ready?: boolean;
+};
 
 async function validateToken(token: string): Promise<TokenValidation> {
   const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/whatsapp-management/onboard?token=${token}`;
@@ -28,7 +45,12 @@ async function validateToken(token: string): Promise<TokenValidation> {
   const data = (await res.json()) as OnboardToken;
 
   return data.valid
-    ? { status: "valid", organization_name: data.organization_name ?? "" }
+    ? {
+        status: "valid",
+        organization_name: data.organization_name ?? "",
+        can_connect: data.can_connect ?? true,
+        callback_ready: data.callback_ready ?? true,
+      }
     : { status: "invalid" };
 }
 
@@ -36,6 +58,8 @@ function Onboard() {
   const { token } = Route.useParams();
   const { translate: t } = useTranslation();
   const [state, setState] = useState<TokenValidation>({ status: "loading" });
+  // Heads the page through success and errors too, which forget the token's.
+  const [organizationName, setOrganizationName] = useState<string>();
   const [loading, setLoading] = useState(false);
   // The Facebook SDK loads asynchronously from connect.facebook.net, which is
   // commonly blocked by tracking protection / ad blockers. If it fails to load,
@@ -50,7 +74,12 @@ function Onboard() {
 
   useEffect(() => {
     validateToken(token)
-      .then(setState)
+      .then((validation) => {
+        setState(validation);
+        if (validation.status === "valid" && validation.organization_name) {
+          setOrganizationName(validation.organization_name);
+        }
+      })
       .catch(() => setState({ status: "invalid" }));
   }, [token]);
 
@@ -68,6 +97,22 @@ function Onboard() {
       });
       return;
     }
+
+    window.__waSignupReport = (event, data) => {
+      fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/whatsapp-management/onboard/events`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ token, event, data }),
+        },
+      ).catch((error: unknown) => {
+        console.error("Could not record signup event:", error);
+      });
+    };
 
     FB.login(
       function (response: FBLoginResponse) {
@@ -102,10 +147,15 @@ function Onboard() {
             body: JSON.stringify({ token, ...payload }),
           })
             .then((res) => {
+              // The cap filled up since the page loaded: lock it as if it had
+              // been full then.
+              if (res.status === 402) {
+                setState((s) =>
+                  s.status === "valid" ? { ...s, can_connect: false } : s,
+                );
+                return;
+              }
               if (!res.ok) throw new Error("Signup failed");
-              return res.json();
-            })
-            .then(() => {
               setState({ status: "success" });
             })
             .catch((error: Error) => {
@@ -136,12 +186,8 @@ function Onboard() {
   }, [token, t]);
 
   return (
-    <div className="flex flex-col gap-9 justify-center items-center bg-background text-foreground h-dvh w-screen">
-      <div className="text-primary tracking-tighter font-bold text-[36px]">
-        OpenBSP
-      </div>
-
-      <div className="flex flex-col gap-4 w-[320px] text-center">
+    <OnboardLayout service="whatsapp" organizationName={organizationName}>
+      <div className="flex flex-col gap-4 w-full">
         {state.status === "loading" && (
           <p className="text-muted-foreground">{t("Validando enlace...")}</p>
         )}
@@ -188,6 +234,19 @@ function Onboard() {
             </div>
 
             <div className="flex flex-col gap-2">
+              {!state.can_connect && <OnboardLimitNotice />}
+              {!state.callback_ready && (
+                <div className="flex flex-col gap-2">
+                  <p className="text-destructive font-medium">
+                    {t(
+                      "Este enlace todavía no está listo: el servidor de tu proveedor no responde la verificación de Meta.",
+                    )}
+                  </p>
+                  <p className="text-muted-foreground text-[14px]">
+                    {t("Avisale a tu proveedor y volvé a abrir el enlace.")}
+                  </p>
+                </div>
+              )}
               {sdkFailed && (
                 <p className="text-destructive font-medium">
                   {t(
@@ -196,7 +255,9 @@ function Onboard() {
                 </p>
               )}
               <Button
-                disabled={sdkFailed}
+                disabled={
+                  sdkFailed || !state.can_connect || !state.callback_ready
+                }
                 disabledReason={
                   sdkFailed
                     ? t(
@@ -216,7 +277,7 @@ function Onboard() {
 
         {state.status === "success" && (
           <div className="flex flex-col gap-2">
-            <p className="text-primary font-medium text-[18px]">
+            <p className="text-foreground font-medium text-[18px]">
               {t("Tu número de WhatsApp fue conectado exitosamente.")}
             </p>
             <p className="text-muted-foreground text-[14px]">
@@ -234,6 +295,8 @@ function Onboard() {
                 setState({
                   status: "valid",
                   organization_name: "",
+                  can_connect: true,
+                  callback_ready: true,
                 });
                 // Re-validate token
                 validateToken(token)
@@ -246,6 +309,6 @@ function Onboard() {
           </div>
         )}
       </div>
-    </div>
+    </OnboardLayout>
   );
 }

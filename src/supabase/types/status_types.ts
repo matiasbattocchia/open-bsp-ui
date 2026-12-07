@@ -22,6 +22,7 @@ export type Receipt = string | Record<string, string>;
 export type IncomingStatus = {
   pending?: string; // new Date().toISOString()
   read?: Receipt; // per-member map in team chat; scalar elsewhere
+  played?: Receipt; // a voice note heard, a view-once medium opened (whatsapp-web)
   typing?: string;
   edited?: string; // sender edited the message (Instagram, WhatsApp coexistence)
   deleted?: string; // sender deleted/revoked the message (Instagram, WhatsApp coexistence)
@@ -36,10 +37,19 @@ export type OutgoingStatus = {
   sent?: string;
   delivered?: Receipt; // per-participant map on external group messages
   read?: Receipt; // per-participant map on external group messages
+  played?: Receipt; // past read: a voice note heard, a view-once medium opened (whatsapp-web)
   edited?: string; // sender edited the message (Instagram, WhatsApp coexistence)
   deleted?: string; // sender deleted/revoked the message (Instagram, WhatsApp coexistence)
   failed?: string;
+  // When a message the service held back goes again (WhatsApp's 131049); the
+  // dispatch queue waits for it.
+  rescheduled?: string;
   preprocessing?: string;
   preprocessed?: string;
+  // A post being published (_shared/publish.ts): when the run publishing it
+  // took it, and the platform's id for its upload (an Instagram media
+  // container), kept so a run that dies is resumed rather than repeated.
+  publishing?: string | null;
+  container?: string;
   errors?: WebhookError[];
 };

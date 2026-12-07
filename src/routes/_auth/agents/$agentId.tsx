@@ -15,18 +15,14 @@ import { type AIAgentRow, type AIAgentUpdate } from "@/supabase/client";
 import { openLocalDirect } from "@/utils/ConversationUtils";
 import { useOrganizationsAddresses } from "@/queries/useOrganizationsAddresses";
 import SectionFooter from "@/components/SectionFooter";
-import {
-  protocols,
-  protocolLabels,
-  defaultModels,
-  creditModels,
-  apiKeyInstructions,
-} from "./new";
+import { protocols, protocolLabels, apiKeyInstructions } from "./new";
+import { useCreditModels } from "@/queries/useBilling";
 import Button from "@/components/Button";
 import SelectField from "@/components/SelectField";
 import TextAreaField from "@/components/TextAreaField";
 import SectionField from "@/components/SectionField";
 import ToolsSection from "@/components/ToolsSection";
+import ApiKeyWarning from "@/components/ApiKeyWarning";
 
 export const Route = createFileRoute("/_auth/agents/$agentId")({
   component: AgentDetail,
@@ -43,6 +39,7 @@ function AgentDetail() {
   const updateAgent = useUpdateAgent();
   const activeOrgId = useBoundStore((state) => state.ui.activeOrgId);
   const [provider, setProvider] = useState<keyof typeof protocols>("openai");
+  const { data: creditModels } = useCreditModels();
 
   const localAddress = useOrganizationsAddresses().data?.find(
     (address) => address.service === "local",
@@ -76,6 +73,7 @@ function AgentDetail() {
   } = useForm<AIAgentUpdate>({ values: normalizedAgent });
 
   const model = useWatch({ control, name: "extra.model" });
+  const apiKey = useWatch({ control, name: "extra.api_key" });
 
   const handleChat = async () => {
     if (!activeOrgId || !localAddress || !currentAgent) return;
@@ -162,7 +160,7 @@ function AgentDetail() {
                 modalClassName="bottom-0"
                 onChange={(val) => {
                   setProvider(val);
-                  setValue("extra.model", defaultModels[val] || "");
+                  setValue("extra.model", creditModels?.[val]?.[0] || "");
 
                   const availableProtocols =
                     protocols[val as keyof typeof protocols];
@@ -219,6 +217,8 @@ function AgentDetail() {
                 />
               </label>
 
+              <ApiKeyWarning provider={provider} apiKey={apiKey} />
+
               {provider !== "custom" && apiKeyInstructions[provider] && (
                 <div className="instructions">
                   <p>
@@ -256,7 +256,7 @@ function AgentDetail() {
                 />
               </label>
 
-              {provider !== "custom" && creditModels[provider] && (
+              {provider !== "custom" && !!creditModels?.[provider]?.length && (
                 <div className="instructions">
                   <p>
                     {t("Los siguientes modelos funcionan con créditos de IA:")}

@@ -1,13 +1,19 @@
+import { usePublicationName } from "@/hooks/usePublicationName";
 import { formatPhoneNumber, nameInitials } from "@/utils/FormatUtils";
 import Avatar from "./Avatar";
 import useBoundStore from "@/stores/useBoundStore";
 import { useTranslation } from "@/hooks/useTranslation";
 import { ArrowLeft } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
-import { useContactAddress } from "@/queries/useContactsAddresses";
+import {
+  contactPicture,
+  useContactAddress,
+} from "@/queries/useContactsAddresses";
+import { useMediaUrl } from "@/queries/useStoredImage";
 import {
   contactName,
   type InstagramContactAddressExtra,
+  type TikTokContactAddressExtra,
   peerAddress,
 } from "@/supabase/client";
 
@@ -32,15 +38,22 @@ export default function Header() {
     peer,
   );
 
+  // Instagram and TikTok contacts both read as @username.
+  const publicationName = usePublicationName(conversation);
   const igExtra =
-    service === "instagram"
-      ? (contactAddress?.extra as InstagramContactAddressExtra | null)
+    service === "instagram" || service === "tiktok"
+      ? (contactAddress?.extra as
+          | InstagramContactAddressExtra
+          | TikTokContactAddressExtra
+          | null)
       : null;
+  const picture = useMediaUrl(contactPicture(contactAddress), true);
 
   // Nearest name first: the address-book entry (saved name over push name,
   // see contactName), then the conversation. A group or channel finds no
   // entry, so its subject wins by falling through.
   const convName =
+    publicationName ||
     contactName(contactAddress?.extra) ||
     (igExtra?.username ? `@${igExtra.username}` : undefined) ||
     conversation?.name;
@@ -78,14 +91,17 @@ export default function Header() {
       {/* Contact info */}
       <div className="profile-picture pr-[15px]">
         <Avatar
-          src={igExtra?.profile_picture_url}
+          src={picture}
           fallback={convInitials}
           size={40}
           className="bg-accent text-accent-foreground border border-border text-[16px]"
         />
       </div>
       <div className="info flex flex-col justify-center mr-[12px] truncate">
-        <div className="text-[16px] text-foreground truncate">
+        <div
+          className="text-[16px] text-foreground truncate"
+          title={displayName}
+        >
           {displayName}
         </div>
         <div className="text-[13px] text-muted-foreground truncate">
@@ -93,7 +109,7 @@ export default function Header() {
           {(service === "whatsapp" || service === "whatsapp-web") &&
             peer &&
             formatPhoneNumber(peer)}
-          {service === "instagram" &&
+          {(service === "instagram" || service === "tiktok") &&
             igExtra?.username &&
             `@${igExtra.username}`}
         </div>

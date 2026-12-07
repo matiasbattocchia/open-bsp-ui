@@ -11,11 +11,22 @@ import AudioMessage from "./AudioMessage";
 import DocumentMessage from "./DocumentMessage";
 import ImageMessage from "./ImageMessage";
 import VideoMessage from "./VideoMessage";
-import { mediaCategory } from "./media";
+import PartsMessage from "./PartsMessage";
+import { mediaCategory, unsupportedLabel } from "./media";
 import StatusIcon from "./StatusIcon";
+import { MessageContext } from "./MessageContext";
+import Quote, { PostQuote, type PostQuoteData } from "./Quote";
 import dayjs from "dayjs";
 import { Remarkable } from "remarkable";
-import { type FormEventHandler, type PropsWithChildren, useState } from "react";
+import {
+  type FormEventHandler,
+  type PropsWithChildren,
+  type ReactNode,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { ExternalLink, Reply } from "lucide-react";
 import { prettyPrintJson } from "pretty-print-json";
 import { useTranslation } from "@/hooks/useTranslation";
 import AvatarComponent from "@/components/Avatar";
@@ -26,6 +37,61 @@ import { formatPhoneNumber } from "@/utils/FormatUtils";
 import { interactiveToMarkdown } from "@/components/Message/interactive";
 import { AVATAR_BG_COLORS, AVATAR_TEXT_COLORS } from "@/utils/colors";
 import type { Json } from "@/supabase/db_types";
+import { useQuotedMessage } from "@/queries/useQuotedMessage";
+import { replyRef } from "@/utils/ReplyUtils";
+import {
+  type Reaction,
+  needsWindow,
+  ownReactor,
+  react as sendReaction,
+  reactRef,
+} from "@/utils/ReactionUtils";
+import { ReactButton, ReactionPill } from "./Reactions";
+import type { MessageRow as PostRow } from "@/supabase/client";
+import {
+  POST_KINDS,
+  type PostKind,
+  type SharePart,
+} from "@/supabase/types/message_types";
+
+/**
+ * A publication's post as a comment quotes it: its link, caption and cover
+ * (the stored one, or its image when published from here).
+ */
+export function postQuoteOf(row: PostRow): PostQuoteData {
+  const content = row.content as {
+    kind?: string;
+    data?: { url?: string; options?: { photo_cover_index?: number } };
+    file?: { mime_type?: string; uri?: string };
+    parts?: { file?: { mime_type?: string; uri?: string } }[];
+    text?: string;
+  };
+  // A carousel's cover is its first image; a TikTok photo post's, the photo
+  // it was published with as its cover.
+  const coverIndex =
+    row.service === "tiktok"
+      ? content.data?.options?.photo_cover_index
+      : undefined;
+  const file =
+    content.file ??
+    (coverIndex !== undefined
+      ? content.parts?.[coverIndex]?.file
+      : undefined) ??
+    content.parts?.find((p) => p.file?.mime_type?.startsWith("image/"))?.file ??
+    content.parts?.[0]?.file;
+  const video =
+    content.kind === "reel" || file?.mime_type?.startsWith("video/");
+  return {
+    type:
+      row.service === "tiktok" ? "tiktok_post" : video ? "ig_reel" : "ig_post",
+    item_id: row.external_id ?? row.id,
+    ...(content.data?.url && { url: content.data.url }),
+    ...(content.text && { title: content.text }),
+    // The file's image: the post's, or its cover.
+    ...(file?.uri &&
+      file.mime_type?.startsWith("image/") && { thumbnail: file.uri }),
+  };
+}
 
 const md = new Remarkable({
   breaks: true,
@@ -102,6 +168,44 @@ export function Markdown({
   );
 }
 
+// TextMessage puts its header in as HTML: the template picker edits the
+// values inside it. A stored header is text, values included.
+function escapeHtml(text: string) {
+  return text.replace(
+    /[&<>"']/g,
+    (char) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        char
+      ]!,
+  );
+}
+
+const TEMPLATE_MEDIA = {
+  image: ["📷", "Foto"],
+  video: ["🎥", "Video"],
+  document: ["📄", "Documento"],
+  location: ["📍", "Ubicación"],
+} as const;
+
+/** A template's header as HTML: its text, or the kind of media it carries. */
+function templateHeader(
+  header: string | { type: keyof typeof TEMPLATE_MEDIA } | undefined,
+  t: (key: string) => string,
+) {
+  if (!header) return undefined;
+  if (typeof header === "string") return escapeHtml(header);
+  const [icon, label] = TEMPLATE_MEDIA[header.type] ?? ["📎", header.type];
+  return `${icon} ${escapeHtml(t(label))}`;
+}
+
+// A message taller than this (twelve lines) shows its first eight, the last
+// fading out: a cut through a line reads as a broken message.
+const COLLAPSE_ABOVE = 12 * 19;
+const COLLAPSED_STYLE = {
+  maxHeight: 8 * 19,
+  maskImage: "linear-gradient(to bottom, black calc(100% - 38px), transparent)",
+};
+
 export function TextMessage({
   header,
   body,
@@ -127,13 +231,21 @@ export function TextMessage({
 }) {
   const [expanded, setExpanded] = useState(false);
   const { translate: t } = useTranslation();
-  const MAX_LENGTH = 500;
 
-  // Calculate if content is "too long"
-  const isTooLong =
-    type === "json"
-      ? JSON.stringify(body).length > MAX_LENGTH
-      : (body as string).length > MAX_LENGTH;
+  // Long is how tall it shows, not how many characters it holds: a link's
+  // address is written but not shown, and a wide bubble fits more per line.
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const [long, setLong] = useState(false);
+  useLayoutEffect(() => {
+    const body = bodyRef.current;
+    if (!body) return;
+    const measure = () => setLong(body.offsetHeight > COLLAPSE_ABOVE);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(body);
+    return () => observer.disconnect();
+  }, []);
+  const collapsed = long && !expanded;
 
   return (
     <>
@@ -159,19 +271,20 @@ export function TextMessage({
             <>
               <div
                 className={
-                  "scrollbar-hide overflow-x-auto " +
-                  (isTooLong && !expanded
-                    ? "max-h-[150px] overflow-y-hidden"
-                    : "")
+                  "scrollbar-hide overflow-x-auto" +
+                  (collapsed ? " overflow-y-hidden" : "")
                 }
+                style={collapsed ? COLLAPSED_STYLE : undefined}
               >
-                <pre
-                  dangerouslySetInnerHTML={{
-                    __html: prettyPrintJson.toHtml(body as Json, {
-                      indent: 2,
-                    }),
-                  }}
-                />
+                <div ref={bodyRef}>
+                  <pre
+                    dangerouslySetInnerHTML={{
+                      __html: prettyPrintJson.toHtml(body as Json, {
+                        indent: 2,
+                      }),
+                    }}
+                  />
+                </div>
               </div>
 
               {/* This invisible inline element does not play well with Markdown block elements. */}
@@ -187,22 +300,23 @@ export function TextMessage({
           ) : (
             <div
               className={
-                "scrollbar-hide overflow-x-auto " +
-                (isTooLong && !expanded
-                  ? "max-h-[150px] overflow-y-hidden"
-                  : "")
+                "scrollbar-hide overflow-x-auto" +
+                (collapsed ? " overflow-y-hidden" : "")
               }
+              style={collapsed ? COLLAPSED_STYLE : undefined}
             >
-              <Markdown
-                content={body as string}
-                direction={direction}
-                onInput={onInput}
-                withoutEndingSpace={!!footer}
-              />
+              <div ref={bodyRef}>
+                <Markdown
+                  content={body as string}
+                  direction={direction}
+                  onInput={onInput}
+                  withoutEndingSpace={!!footer}
+                />
+              </div>
             </div>
           )}
 
-          {isTooLong && (
+          {long && (
             <div
               className="text-primary cursor-pointer mt-1"
               onClick={() => setExpanded(!expanded)}
@@ -296,20 +410,117 @@ const textMsgMaxWidth = " max-w-[90%] lg:max-w-[65%]";
 
 const msgTailClasses = "w-[8px] h-[13px] absolute top-0";
 
+// Beside the bubble, on the side away from the avatar: shown on hover. React
+// nearest the bubble, Reply past it.
+function MessageActions({
+  onReply,
+  react,
+  side,
+}: {
+  onReply?: () => void;
+  react?: ReactNode;
+  side: "left" | "right";
+}) {
+  const { translate: t } = useTranslation();
+
+  if (!onReply && !react) return null;
+
+  return (
+    <div
+      className={
+        "absolute top-1/2 -translate-y-1/2 flex gap-[6px]" +
+        (side === "right"
+          ? " left-full ml-[8px]"
+          : " right-full mr-[8px] flex-row-reverse")
+      }
+    >
+      {react}
+      {onReply && (
+        <button
+          type="button"
+          title={t("Responder")}
+          onClick={onReply}
+          className="p-[6px] rounded-full bg-incoming-chat-bubble text-muted-foreground shadow cursor-pointer opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 hover:text-foreground"
+        >
+          <Reply className="w-[16px] h-[16px]" />
+        </button>
+      )}
+    </div>
+  );
+}
+
+// Where a post is on the service, named by what it was published as: one of
+// the account's shown as its media, or one a contact shared.
+function PostLink({
+  url,
+  kind,
+}: {
+  url: string;
+  kind: PostKind | SharePart["data"]["type"];
+}) {
+  const { translate: t } = useTranslation();
+  const label =
+    kind === "reel" || kind === "ig_reel"
+      ? t("Ver reel")
+      : kind === "story"
+        ? t("Ver historia")
+        : t("Ver publicación");
+
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="flex items-center gap-1 px-[6px] pt-[3px] pb-[5px] text-[13px] text-primary hover:underline w-fit"
+    >
+      <ExternalLink className="w-[14px] h-[14px]" />
+      {label}
+    </a>
+  );
+}
+
+// The message answered, atop the answer. A media bubble keeps its own width:
+// the quote fits in it.
+function QuoteSlot({ quote, text }: { quote: ReactNode; text?: boolean }) {
+  return (
+    <div className={"mb-[2px]" + (text ? "" : " w-0 min-w-full")}>{quote}</div>
+  );
+}
+
+// What a bubble carries beside its content: the button to react with, and
+// the reactions it has, on its bottom edge.
+type BubbleExtras = {
+  react?: ReactNode;
+  reactionPill?: ReactNode;
+};
+
+// The space under a bubble: more after the last of a run, and room for its
+// reactions, which hang below it.
+function rowMargin(last: boolean | undefined, reactions: boolean) {
+  if (reactions) return last ? " mb-[28px]" : " mb-[22px]";
+  return last ? " mb-[12px]" : " mb-[2px]";
+}
+
 export function InMessage({
   text,
   first,
   last,
   avatar,
   senderName,
+  messageId,
+  quote,
+  onReply,
+  react,
+  reactionPill,
   children,
-}: PropsWithChildren<UIMessage>) {
+}: PropsWithChildren<UIMessage & BubbleExtras>) {
   return (
     <div
+      id={messageId && `message-${messageId}`}
       className={
         (avatar ? avatarMsgRowClasses : msgRowClasses) +
-        " justify-start" +
-        (last ? " mb-[12px]" : " mb-[2px]")
+        " group justify-start" +
+        rowMargin(last, !!reactionPill)
       }
     >
       <div
@@ -339,7 +550,10 @@ export function InMessage({
             {senderName}
           </div>
         )}
+        {quote && <QuoteSlot quote={quote} text={text} />}
         {children}
+        <MessageActions onReply={onReply} react={react} side="right" />
+        {reactionPill}
       </div>
     </div>
   );
@@ -352,13 +566,19 @@ export function OutMessage({
   children,
   avatar,
   internal,
-}: PropsWithChildren<UIMessage>) {
+  messageId,
+  quote,
+  onReply,
+  react,
+  reactionPill,
+}: PropsWithChildren<UIMessage & BubbleExtras>) {
   return (
     <div
+      id={messageId && `message-${messageId}`}
       className={
         (avatar ? avatarMsgRowClasses : msgRowClasses) +
-        " justify-end" +
-        (last ? " mb-[12px]" : " mb-[2px]")
+        " group justify-end" +
+        rowMargin(last, !!reactionPill)
       }
     >
       <div
@@ -388,7 +608,10 @@ export function OutMessage({
           </>
         )}
         {!!avatar && first && <Avatar {...avatar} display="name" />}
+        {quote && <QuoteSlot quote={quote} text={text} />}
         {children}
+        <MessageActions onReply={onReply} react={react} side="left" />
+        {reactionPill}
       </div>
     </div>
   );
@@ -408,9 +631,34 @@ type UIMessage = {
   // Sender label for incoming messages from a contact, when there is more than
   // one contact it could be.
   senderName?: string;
+  // What the row is found by, to go to it from a quote.
+  messageId?: string;
+  // The message this one answers.
+  quote?: ReactNode;
+  // Makes the next message answer this one, where the service can.
+  onReply?: () => void;
 };
 
-export default function Message(props: UIMessage & { message: MessageRow }) {
+// What the chat knows of a message beside the row: its reactions, and
+// whether the conversation can be written to now (see useServiceWindow).
+type ChatContext = {
+  reactions?: Reaction[];
+  windowOpen?: boolean;
+};
+
+export default function Message(
+  props: UIMessage & ChatContext & { message: MessageRow },
+) {
+  return (
+    <MessageContext.Provider value={props.message}>
+      <MessageContent {...props} />
+    </MessageContext.Provider>
+  );
+}
+
+function MessageContent(
+  props: UIMessage & ChatContext & { message: MessageRow },
+) {
   const { translate: t } = useTranslation();
 
   const ownAgentId = useBoundStore((state) => state.chat.ownAgentId);
@@ -437,6 +685,93 @@ export default function Message(props: UIMessage & { message: MessageRow }) {
     ? contactName(senderContact?.extra) ||
       formatPhoneNumber(props.message.sender_address!)
     : undefined;
+
+  const quoted = useQuotedMessage(props.message);
+
+  // A comment shows the post it is on, unless it answers one that shows it:
+  // the one it carries (filed before publications), or read in a chat, its
+  // publication's. In the publication the post heads it, and is not repeated.
+  const publicationPost = useBoundStore((state) => {
+    if (
+      props.message.content.kind !== "comment" ||
+      props.message.conversation_id === state.ui.activeConvId
+    ) {
+      return undefined;
+    }
+    for (const m of state.chat.messages
+      .get(props.message.conversation_id)
+      ?.values() || []) {
+      if (
+        m.sender_address === null &&
+        (POST_KINDS as readonly string[]).includes(m.content.kind)
+      ) {
+        return m;
+      }
+    }
+  });
+  const post =
+    props.message.content.type === "data" &&
+    props.message.content.kind === "comment"
+      ? publicationPost && postQuoteOf(publicationPost)
+      : props.message.content.kind === "post" &&
+          props.message.content.type === "data"
+        ? postQuoteOf(props.message)
+        : undefined;
+  const quote = quoted ? (
+    <Quote message={quoted} />
+  ) : (
+    post && <PostQuote post={post} />
+  );
+
+  const setReplyDraft = useBoundStore(
+    (state) => state.chat.setConversationReplyDraft,
+  );
+  // The chat it is read in, which a comment from a publication is not filed in.
+  const activeConvId = useBoundStore((state) => state.ui.activeConvId);
+  const onReply = replyRef(props.message)
+    ? () =>
+        setReplyDraft(activeConvId || props.message.conversation_id, {
+          message: props.message,
+        })
+    : undefined;
+
+  const reply = { messageId: props.message.id, quote, onReply };
+
+  // Reacting, where the service takes it from us; one of the viewer's own,
+  // chosen again, is taken away.
+  const conversation = useBoundStore((state) =>
+    state.chat.conversations.get(props.message.conversation_id),
+  );
+  const reactTarget = reactRef(props.message, direction);
+  const mine =
+    props.reactions?.filter(
+      (reaction) =>
+        reaction.reactor === ownReactor(props.message.service, ownAgentId),
+    ) ?? [];
+  const react = reactTarget &&
+    conversation &&
+    conversation.type !== "publication" &&
+    (props.windowOpen || !needsWindow(props.message.service)) && (
+      <ReactButton
+        mine={mine}
+        onReact={(emoji) =>
+          void sendReaction(
+            conversation,
+            reactTarget,
+            emoji,
+            mine,
+            ownAgentId || undefined,
+          ).catch(console.error)
+        }
+      />
+    );
+  const reactionPill = !!props.reactions?.length && (
+    <ReactionPill
+      reactions={props.reactions}
+      side={direction === "incoming" ? "left" : "right"}
+    />
+  );
+  const extras = { react, reactionPill };
 
   let content;
   let text = false;
@@ -478,6 +813,144 @@ export default function Message(props: UIMessage & { message: MessageRow }) {
     text = true;
   } else if (
     props.message.content.type === "data" &&
+    props.message.content.kind === "media_placeholder"
+  ) {
+    // A medium whose bytes were never stored, on any service. Ahead of the
+    // captioned-data branch below, which would show the caption alone.
+    content = (
+      <TextMessage
+        header={headerText}
+        body={
+          `_${t("Contenido multimedia no disponible")}_` +
+          (props.message.content.text
+            ? `\n\n${props.message.content.text}`
+            : "")
+        }
+        type="markdown"
+        direction={direction}
+        timestamp={props.message.timestamp}
+        status={direction === "outgoing" ? props.message.status : undefined}
+        fixedWidth={fixedWidth}
+      />
+    );
+    text = true;
+  } else if (
+    props.message.content.type === "data" &&
+    props.message.content.kind === "unsupported"
+  ) {
+    // A message the service delivered without its content, or of a type we
+    // don't read: say so, in the reader's language.
+    content = (
+      <TextMessage
+        header={headerText}
+        body={`_${unsupportedLabel(props.message.content, t)}_`}
+        type="markdown"
+        direction={direction}
+        timestamp={props.message.timestamp}
+        status={direction === "outgoing" ? props.message.status : undefined}
+        fixedWidth={fixedWidth}
+      />
+    );
+    text = true;
+  } else if (
+    props.message.content.type === "data" &&
+    props.message.content.kind === "share"
+  ) {
+    // A shared post is a link, not media: its url is a web page. Linked as
+    // the account's own posts are, its caption below.
+    const share = props.message.content.data;
+    content = (
+      <>
+        <PostLink url={share.url} kind={share.type} />
+        <TextMessage
+          header={headerText}
+          body={share.title ?? ""}
+          type="markdown"
+          direction={direction}
+          timestamp={props.message.timestamp}
+          status={direction === "outgoing" ? props.message.status : undefined}
+          fixedWidth={fixedWidth}
+        />
+      </>
+    );
+    text = true;
+  } else if (props.message.content.type === "parts") {
+    // Several media in one message: a contact's attachments, or a carousel
+    // the account posted. Downloaded at once while recent, as a photo is, and
+    // a post always: it heads its publication.
+    content = (
+      <PartsMessage
+        content={props.message.content}
+        timestamp={props.message.timestamp}
+        status={direction === "outgoing" ? props.message.status : undefined}
+        direction={direction}
+        load={
+          props.message.content.kind === "post" ||
+          dayjs(props.message.timestamp).isAfter(dayjs().subtract(1, "day"))
+        }
+      />
+    );
+  } else if (
+    props.message.content.kind === "post" &&
+    props.message.content.type === "data"
+  ) {
+    // A post known only by its id: its caption, its cover quoted atop. A post
+    // with its media is a file or a bundle, shown as one.
+    content = (
+      <TextMessage
+        header={headerText}
+        body={props.message.content.text ?? ""}
+        type="markdown"
+        direction={direction}
+        timestamp={props.message.timestamp}
+        status={direction === "outgoing" ? props.message.status : undefined}
+        fixedWidth={fixedWidth}
+      />
+    );
+    text = true;
+  } else if (
+    props.message.content.type === "data" &&
+    props.message.content.kind === "comment"
+  ) {
+    // What was said; the post it is on is quoted atop it.
+    content = (
+      <TextMessage
+        header={headerText}
+        body={props.message.content.text ?? ""}
+        type="markdown"
+        direction={direction}
+        timestamp={props.message.timestamp}
+        status={direction === "outgoing" ? props.message.status : undefined}
+        fixedWidth={fixedWidth}
+      />
+    );
+    text = true;
+  } else if (
+    props.message.content.type === "data" &&
+    props.message.content.kind === "template"
+  ) {
+    // A template as the contact saw it, filled in by the database at insert:
+    // the body in text, beside its header, footer and buttons. One stored
+    // without them (sent before, or from an account whose templates were
+    // never read) shows its name, as code: names are snake_case, and
+    // underscores would read as italics.
+    const template = props.message.content;
+    content = (
+      <TextMessage
+        header={templateHeader(template.header, t)}
+        body={template.text ?? `\`${template.data.name}\``}
+        footer={template.footer}
+        buttons={template.buttons?.map((button) => button.title)}
+        type="markdown"
+        direction={direction}
+        timestamp={props.message.timestamp}
+        status={direction === "outgoing" ? props.message.status : undefined}
+        fixedWidth={fixedWidth}
+      />
+    );
+    text = true;
+  } else if (
+    props.message.content.type === "data" &&
     props.message.content.text
   ) {
     content = (
@@ -493,19 +966,94 @@ export default function Message(props: UIMessage & { message: MessageRow }) {
     );
     text = true;
   } else if (
-    (props.message.content.type === "data" &&
-      props.message.content.kind === "media_placeholder") ||
-    (props.message.content.type === "file" && !props.message.content.file?.uri)
+    props.message.content.type === "data" &&
+    props.message.content.kind === "poll"
   ) {
-    // media_placeholder data parts, and history-imported media (whatsapp-web)
-    // that arrived without a stored file — missing file.uri is the signal, as
-    // history media carries no status.errors unlike live failures. Render as
-    // unavailable media, keeping any caption.
+    const poll = props.message.content.data;
     content = (
       <TextMessage
         header={headerText}
         body={
-          `_${t("Contenido multimedia no disponible")}_` +
+          `📊 *${poll.question}*\n\n` +
+          poll.options.map((option) => `- ${option}`).join("\n") +
+          `\n\n_${
+            poll.selectable_count === 1
+              ? t("Selecciona una opción")
+              : t("Selecciona una o más opciones")
+          }_`
+        }
+        type="markdown"
+        direction={direction}
+        timestamp={props.message.timestamp}
+        status={direction === "outgoing" ? props.message.status : undefined}
+        fixedWidth={fixedWidth}
+      />
+    );
+    text = true;
+  } else if (
+    props.message.content.type === "data" &&
+    props.message.content.kind === "poll_vote"
+  ) {
+    const vote = props.message.content.data;
+    content = (
+      <TextMessage
+        header={headerText}
+        body={
+          `🗳️ ${vote.question}\n\n` +
+          (vote.selected.length
+            ? vote.selected.map((option) => `✓ *${option}*`).join("\n")
+            : `_${t("Voto retirado")}_`) +
+          (vote.results?.length
+            ? "\n\n" +
+              vote.results
+                .map((result) => `${result.option} · ${result.votes}`)
+                .join("\n")
+            : "")
+        }
+        type="markdown"
+        direction={direction}
+        timestamp={props.message.timestamp}
+        status={direction === "outgoing" ? props.message.status : undefined}
+        fixedWidth={fixedWidth}
+      />
+    );
+    text = true;
+  } else if (
+    props.message.content.type === "data" &&
+    props.message.content.kind === "order"
+  ) {
+    const order = props.message.content.data;
+    content = (
+      <TextMessage
+        header={headerText}
+        body={
+          `🛒 *${t("Pedido")}*\n\n` +
+          order.product_items
+            .map(
+              (item) =>
+                `- ${item.quantity} × ${item.name ?? item.product_retailer_id} · ${item.item_price} ${item.currency}`,
+            )
+            .join("\n") +
+          (order.text ? `\n\n_${order.text}_` : "")
+        }
+        type="markdown"
+        direction={direction}
+        timestamp={props.message.timestamp}
+        status={direction === "outgoing" ? props.message.status : undefined}
+        fixedWidth={fixedWidth}
+      />
+    );
+    text = true;
+  } else if (
+    props.message.content.type === "data" &&
+    props.message.content.kind === "group_invite"
+  ) {
+    const invite = props.message.content.data;
+    content = (
+      <TextMessage
+        header={headerText}
+        body={
+          `👥 ${t("Invitación al grupo")} *${invite.name ?? invite.group}*` +
           (props.message.content.text
             ? `\n\n${props.message.content.text}`
             : "")
@@ -576,10 +1124,28 @@ export default function Message(props: UIMessage & { message: MessageRow }) {
     }
   }
 
+  // A post shown as its media links to itself atop them, as one known only by
+  // its id does through its quote.
+  const postUrl =
+    props.message.sender_address === null &&
+    (POST_KINDS as readonly string[]).includes(props.message.content.kind) &&
+    props.message.content.type !== "data" &&
+    (props.message.content as { data?: { url?: string } }).data?.url;
+  if (postUrl) {
+    content = (
+      <>
+        <PostLink url={postUrl} kind={props.message.content.kind as PostKind} />
+        {content}
+      </>
+    );
+  }
+
   return (
     <>
       {direction === "incoming" && (
-        <InMessage {...{ ...props, text, fixedWidth, senderName }}>
+        <InMessage
+          {...{ ...props, ...reply, ...extras, text, fixedWidth, senderName }}
+        >
           {content}
         </InMessage>
       )}
@@ -587,6 +1153,8 @@ export default function Message(props: UIMessage & { message: MessageRow }) {
         <OutMessage
           {...{
             ...props,
+            ...reply,
+            ...extras,
             text,
             internal: direction === "internal",
             fixedWidth,

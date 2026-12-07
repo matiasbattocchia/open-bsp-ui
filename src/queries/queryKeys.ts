@@ -58,15 +58,38 @@ export const queryKeys = {
     health: (orgId: NullableId, address: NullableId) =>
       [orgId, "whatsapp_web", "health", address] as const,
   },
+  textLimit: (service: NullableId, type: string) =>
+    ["text_limit", service, type] as const,
   billing: {
     products: () => ["billing", "products"] as const,
-    usage: (orgId: NullableId, interval: string) =>
-      [orgId, "billing", "usage", interval] as const,
+    plans: () => ["billing", "plans"] as const,
+    tiers: () => ["billing", "tiers"] as const,
+    models: () => ["billing", "models"] as const,
+    allUsage: (orgId: NullableId) => [orgId, "billing", "usage"] as const,
+    usage: (orgId: NullableId, interval: string, since?: string) =>
+      [orgId, "billing", "usage", interval, since] as const,
     subscription: (orgId: NullableId) =>
       [orgId, "billing", "subscription"] as const,
     tierLimits: (orgId: NullableId) =>
       [orgId, "billing", "tier_limits"] as const,
     planProducts: (orgId: NullableId) =>
       [orgId, "billing", "plan_products"] as const,
+    scheduledChange: (orgId: NullableId) =>
+      [orgId, "billing", "scheduled_change"] as const,
+  },
+  media: {
+    // A stored file by its internal uri, which names its organization.
+    file: (uri: NullableId) => ["media", uri] as const,
+  },
+  messages: {
+    // A message a reply quotes, by its re_message_id, when the chat has not
+    // loaded it.
+    quoted: (
+      orgId: NullableId,
+      organizationAddress: string,
+      service: string,
+      ref: NullableId,
+    ) =>
+      [orgId, "messages", "quoted", organizationAddress, service, ref] as const,
   },
 };

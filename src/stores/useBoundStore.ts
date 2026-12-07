@@ -55,6 +55,7 @@ const useBoundStore = create<AppState>()(
         ui: {
           searchPattern: state.ui.searchPattern,
           filter: state.ui.filter,
+          accountFilter: state.ui.accountFilter,
           activeOrgId: state.ui.activeOrgId,
           language: state.ui.language,
         },
