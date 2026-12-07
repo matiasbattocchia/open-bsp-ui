@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import SectionHeader from "@/components/SectionHeader";
+import CopyButton from "@/components/CopyButton";
 import SectionBody from "@/components/SectionBody";
 import Button from "@/components/Button";
 import SectionFooter from "@/components/SectionFooter";
@@ -98,12 +99,15 @@ function InstagramAddressDetail() {
 
           <label>
             <div className="label">{t("ID de cuenta")}</div>
-            <input
-              type="text"
-              className="text"
-              value={integration.address}
-              readOnly
-            />
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                className="text"
+                value={integration.address}
+                readOnly
+              />
+              <CopyButton value={integration.address} />
+            </div>
           </label>
 
           {extra?.token_expires_at && (

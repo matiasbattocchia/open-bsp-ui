@@ -18,8 +18,7 @@ import { useCurrentAgent } from "@/queries/useAgents";
 import Button from "@/components/Button";
 import SelectField from "@/components/SelectField";
 import Switch from "@/components/Switch";
-import { useState } from "react";
-import { Copy, Check } from "lucide-react";
+import CopyButton from "@/components/CopyButton";
 
 export const Route = createFileRoute("/_auth/settings/webhooks/$webhookId")({
   component: EditWebhook,
@@ -235,36 +234,14 @@ function SigningSecret({
 }) {
   const { translate: t } = useTranslation();
   const rotate = useRotateWebhookSecret();
-  const [copied, setCopied] = useState(false);
   const secret = webhook.decrypted_vault?.signing_secret ?? "";
-
-  function copySecret() {
-    navigator.clipboard
-      .writeText(secret)
-      .then(() => {
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
-      })
-      .catch(console.error);
-  }
 
   return (
     <label>
       <div className="label">{t("Secreto de firma")}</div>
       <div className="flex items-center gap-2">
-        <input type="text" className="text font-mono" readOnly value={secret} />
-        <button
-          type="button"
-          className="p-[8px] hover:bg-muted rounded-full shrink-0"
-          title={t("Copiar secreto")}
-          onClick={copySecret}
-        >
-          {copied ? (
-            <Check className="w-[20px] h-[20px] text-primary" />
-          ) : (
-            <Copy className="w-[20px] h-[20px] text-muted-foreground" />
-          )}
-        </button>
+        <input type="text" className="text" readOnly value={secret} />
+        <CopyButton value={secret} title={t("Copiar secreto")} />
         <Button
           type="button"
           className="shrink-0"

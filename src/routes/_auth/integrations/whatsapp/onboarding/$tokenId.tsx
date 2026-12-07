@@ -7,8 +7,7 @@ import {
   useDeleteOnboardingToken,
 } from "@/queries/useOnboardingTokens";
 import { useCurrentAgent } from "@/queries/useAgents";
-import { useState } from "react";
-import { Copy, Check } from "lucide-react";
+import CopyButton from "@/components/CopyButton";
 
 export const Route = createFileRoute(
   "/_auth/integrations/whatsapp/onboarding/$tokenId",
@@ -24,7 +23,6 @@ function OnboardingTokenDetail() {
   const { data: currentAgent } = useCurrentAgent();
   const deleteToken = useDeleteOnboardingToken("whatsapp");
   const isAdmin = ["admin", "owner"].includes(currentAgent?.role || "");
-  const [copied, setCopied] = useState(false);
 
   const token = tokens?.find((t) => t.id === tokenId);
   const isActive =
@@ -39,16 +37,6 @@ function OnboardingTokenDetail() {
     if (token.status === "expired" || new Date(token.expires_at) < new Date())
       return t("Expirado");
     return t("Activo");
-  }
-
-  function copyLink() {
-    navigator.clipboard
-      .writeText(onboardUrl)
-      .then(() => {
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
-      })
-      .catch(console.error);
   }
 
   return (
@@ -106,18 +94,7 @@ function OnboardingTokenDetail() {
                   value={onboardUrl}
                 />
                 {isActive && (
-                  <button
-                    type="button"
-                    className="p-[8px] hover:bg-muted rounded-full shrink-0"
-                    title={t("Copiar enlace")}
-                    onClick={copyLink}
-                  >
-                    {copied ? (
-                      <Check className="w-[20px] h-[20px] text-primary" />
-                    ) : (
-                      <Copy className="w-[20px] h-[20px] text-muted-foreground" />
-                    )}
-                  </button>
+                  <CopyButton value={onboardUrl} title={t("Copiar enlace")} />
                 )}
               </div>
             </label>

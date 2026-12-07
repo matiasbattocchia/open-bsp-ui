@@ -15,6 +15,7 @@ import Button from "@/components/Button";
 import SectionFooter from "@/components/SectionFooter";
 import SectionItem from "@/components/SectionItem";
 import WhatsAppIntegration from "@/components/WhatsAppIntegration";
+import CopyButton from "@/components/CopyButton";
 import AccountLimitAlert from "@/components/usage/AccountLimitAlert";
 import { AccountPicture } from "@/components/AccountAvatar";
 import { useCanConnectAccount } from "@/queries/useBilling";
@@ -169,22 +170,28 @@ function WhatsAppDetails() {
 
           <label>
             <div className="label">{t("ID de número")}</div>
-            <input
-              type="text"
-              className="text"
-              value={integration.address}
-              readOnly
-            />
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                className="text"
+                value={integration.address}
+                readOnly
+              />
+              <CopyButton value={integration.address} />
+            </div>
           </label>
 
           <label>
             <div className="label">{t("ID de WABA")}</div>
-            <input
-              type="text"
-              className="text"
-              value={extra?.waba_id}
-              readOnly
-            />
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                className="text"
+                value={extra?.waba_id ?? ""}
+                readOnly
+              />
+              {extra?.waba_id && <CopyButton value={extra.waba_id} />}
+            </div>
           </label>
 
           <label>
@@ -200,12 +207,15 @@ function WhatsAppDetails() {
           {integration.decrypted_vault?.access_token && (
             <label>
               <div className="label">{t("Token de acceso de WABA")}</div>
-              <input
-                type="text"
-                className="text font-mono text-xs"
-                value={integration.decrypted_vault.access_token}
-                readOnly
-              />
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  className="text"
+                  value={integration.decrypted_vault.access_token}
+                  readOnly
+                />
+                <CopyButton value={integration.decrypted_vault.access_token} />
+              </div>
             </label>
           )}
 
@@ -230,13 +240,16 @@ function WhatsAppDetails() {
 
           <label>
             <div className="label">{t("Token de verificación")}</div>
-            <input
-              type="text"
-              className="text"
-              value={extra?.verify_token || ""}
-              placeholder={t("Sin sobrescribir")}
-              readOnly
-            />
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                className="text"
+                value={extra?.verify_token || ""}
+                placeholder={t("Sin sobrescribir")}
+                readOnly
+              />
+              {extra?.verify_token && <CopyButton value={extra.verify_token} />}
+            </div>
           </label>
         </form>
       </SectionBody>
