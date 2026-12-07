@@ -1,5 +1,5 @@
 import { type ReactNode } from "react";
-import { X } from "lucide-react";
+import { ExternalLink, X } from "lucide-react";
 import {
   type MessageRow,
   contactName,
@@ -51,7 +51,12 @@ function summary(
     return { text: `${t("Comentario")}: ${content.text ?? ""}` };
   }
   if (content.kind === "share") {
-    return { text: `🔗 ${shareLabel(content.data.type, t)}` };
+    return {
+      icon: (
+        <ExternalLink className="w-[14px] h-[14px] mt-[2px] mr-[3px] shrink-0" />
+      ),
+      text: shareLabel(content.data.type, t),
+    };
   }
   if (content.kind === "poll") return { text: `📊 ${content.data.question}` };
   if (content.kind === "unsupported") {

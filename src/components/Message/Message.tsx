@@ -12,7 +12,7 @@ import DocumentMessage from "./DocumentMessage";
 import ImageMessage from "./ImageMessage";
 import VideoMessage from "./VideoMessage";
 import PartsMessage from "./PartsMessage";
-import { mediaCategory, shareLabel, unsupportedLabel } from "./media";
+import { mediaCategory, unsupportedLabel } from "./media";
 import StatusIcon from "./StatusIcon";
 import { MessageContext } from "./MessageContext";
 import Quote, { PostQuote, type PostQuoteData } from "./Quote";
@@ -39,7 +39,11 @@ import type { Json } from "@/supabase/db_types";
 import { useQuotedMessage } from "@/queries/useQuotedMessage";
 import { replyRef } from "@/utils/ReplyUtils";
 import type { MessageRow as PostRow } from "@/supabase/client";
-import { POST_KINDS, type PostKind } from "@/supabase/types/message_types";
+import {
+  POST_KINDS,
+  type PostKind,
+  type SharePart,
+} from "@/supabase/types/message_types";
 
 /**
  * A publication's post as a comment quotes it: its link, caption and cover
@@ -422,12 +426,18 @@ function ReplyButton({
   );
 }
 
-// Where a post shown as its media is on the service, named by what it was
-// published as.
-function PostLink({ url, kind }: { url: string; kind: PostKind }) {
+// Where a post is on the service, named by what it was published as: one of
+// the account's shown as its media, or one a contact shared.
+function PostLink({
+  url,
+  kind,
+}: {
+  url: string;
+  kind: PostKind | SharePart["data"]["type"];
+}) {
   const { translate: t } = useTranslation();
   const label =
-    kind === "reel"
+    kind === "reel" || kind === "ig_reel"
       ? t("Ver reel")
       : kind === "story"
         ? t("Ver historia")
@@ -756,21 +766,22 @@ function MessageContent(props: UIMessage & { message: MessageRow }) {
     props.message.content.type === "data" &&
     props.message.content.kind === "share"
   ) {
-    // A shared post is a link, not media: its url is a web page.
+    // A shared post is a link, not media: its url is a web page. Linked as
+    // the account's own posts are, its caption below.
     const share = props.message.content.data;
     content = (
-      <TextMessage
-        header={headerText}
-        body={
-          `🔗 [${shareLabel(share.type, t)}](${share.url})` +
-          (share.title ? `\n\n${share.title}` : "")
-        }
-        type="markdown"
-        direction={direction}
-        timestamp={props.message.timestamp}
-        status={direction === "outgoing" ? props.message.status : undefined}
-        fixedWidth={fixedWidth}
-      />
+      <>
+        <PostLink url={share.url} kind={share.type} />
+        <TextMessage
+          header={headerText}
+          body={share.title ?? ""}
+          type="markdown"
+          direction={direction}
+          timestamp={props.message.timestamp}
+          status={direction === "outgoing" ? props.message.status : undefined}
+          fixedWidth={fixedWidth}
+        />
+      </>
     );
     text = true;
   } else if (props.message.content.type === "parts") {

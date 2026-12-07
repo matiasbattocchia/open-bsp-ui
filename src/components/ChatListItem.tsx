@@ -26,7 +26,7 @@ import localizedFormat from "dayjs/plugin/localizedFormat";
 dayjs.extend(localizedFormat);
 import { TickContext } from "@/contexts/useTick";
 import { useTranslation } from "@/hooks/useTranslation";
-import { AtSign } from "lucide-react";
+import { AtSign, ExternalLink } from "lucide-react";
 import {
   bundleLabel,
   bundleMedia,
@@ -449,6 +449,10 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
                   </div>
                 )}
                 {mediaIcon}
+                {preview?.content.type === "data" &&
+                  preview.content.kind === "share" && (
+                    <ExternalLink className="h-[14px] w-[14px] mt-[3px] mr-[3px] shrink-0" />
+                  )}
                 {draft && (
                   <div className="text-[14px] text-primary mr-1">
                     {t("Borrador:")}
