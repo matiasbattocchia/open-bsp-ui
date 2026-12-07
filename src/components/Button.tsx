@@ -12,6 +12,9 @@ type ButtonProps = DetailedHTMLProps<
   // A destructive button's safety catch: the first click shows this text,
   // the second carries the click out.
   confirm?: string;
+  // Fits its label, like a chip: no room kept for the spinner, which shows
+  // before the label while loading.
+  compact?: boolean;
 };
 
 export default function Button({
@@ -23,6 +26,7 @@ export default function Button({
   className,
   title,
   confirm,
+  compact,
   onClick,
   onBlur,
   ...props
@@ -64,10 +68,12 @@ export default function Button({
       }
     >
       {/* Spinner on left - invisible when not loading, visible placeholder on right for balance */}
-      <Spinner className={loading ? "" : "invisible"} />
+      {(!compact || loading) && (
+        <Spinner className={loading ? "" : "invisible"} />
+      )}
       {armed ? confirm : children}
       {/* Invisible placeholder to keep text centered */}
-      <Spinner className="invisible" />
+      {!compact && <Spinner className="invisible" />}
     </button>
   );
 }

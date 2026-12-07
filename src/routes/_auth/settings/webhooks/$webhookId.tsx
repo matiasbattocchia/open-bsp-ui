@@ -244,7 +244,8 @@ function SigningSecret({
         <CopyButton value={secret} title={t("Copiar secreto")} />
         <Button
           type="button"
-          className="shrink-0"
+          className="secondary shrink-0"
+          compact
           disabled={!isOwner}
           disabledReason={t("Requiere permisos de propietario")}
           loading={rotate.isPending}

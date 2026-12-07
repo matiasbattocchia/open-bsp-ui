@@ -1250,7 +1250,7 @@ function GoogleMCPClientEditor({
 
         <button
           type="button"
-          className="bg-secondary text-secondary-foreground hover:bg-secondary/80 px-4 py-2 rounded-full font-medium transition-colors w-fit text-[14px] flex items-center gap-2"
+          className="secondary w-fit flex items-center gap-2"
           onClick={handleGetToken}
         >
           {token && <Check className="w-4 h-4" />}
