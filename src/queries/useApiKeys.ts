@@ -65,7 +65,7 @@ export function useCreateApiKey() {
   const orgId = useBoundStore((state) => state.ui.activeOrgId);
 
   return useMutation({
-    mutationFn: async (data: Omit<ApiKeyInsert, "key" | "organization_id">) => {
+    mutationFn: async (data: Omit<ApiKeyInsert, "organization_id">) => {
       if (!orgId) throw new Error("No active organization");
 
       // The key is OpenBSP's, made at insert.
