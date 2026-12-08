@@ -1,5 +1,6 @@
 import {
   InstagramOutlined,
+  SlackOutlined,
   TikTokOutlined,
   WhatsAppOutlined,
 } from "@ant-design/icons";
@@ -33,6 +34,12 @@ export default function ServiceIcon({
   // dark mode.
   if (service === "tiktok") {
     return <TikTokOutlined className="text-foreground" style={{ fontSize }} />;
+  }
+
+  // Slack's mark is four colors: one, the foreground, keeps it visible in
+  // either mode.
+  if (service === "slack") {
+    return <SlackOutlined className="text-foreground" style={{ fontSize }} />;
   }
 
   if (service === "whatsapp-web") {

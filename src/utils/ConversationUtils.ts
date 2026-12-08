@@ -36,38 +36,30 @@ export function startConversation(conv: ConversationInsert): string {
 }
 
 /**
- * Opens the `local` direct between these people, creating it only if there is
- * not one already. Returns the conversation id to navigate to.
+ * Opens the conversation with an address on an account, starting one only if
+ * there is none. Returns the conversation id to navigate to.
  *
- * A local direct is identified by its ROSTER, not by the id we mint:
- * before_insert_on_conversations canonicalises the address to the sorted agent
- * ids and conversations_identity_idx is unique on (organization_id,
- * organization_address, service, address). So minting an id every time asks
- * for a SECOND conversation between the same two people, and the index refuses
- * it — which is what "duplicate key value violates conversations_identity_idx"
- * was: the button worked exactly once per agent.
- *
- * Sorting here agrees with the trigger's `order by a.id`: agent ids render as
- * lowercase hex, where lexicographic order is byte order.
+ * A conversation is identified by (organization, account, service, address):
+ * conversations_identity_idx is unique on it. So minting an id every time asks
+ * for a second conversation with the same peer, which the index refuses.
  *
  * The store answers first, the DB second. Both are needed — the initial fetch
- * is windowed (init_data, by recency), so a room nobody has written in lately
- * is perfectly visible and simply not loaded.
+ * is windowed (init_data, by recency), so a conversation nobody has written in
+ * lately is perfectly visible and simply not loaded.
  */
-export async function openLocalDirect(conv: {
+export async function openConversation(conv: {
   organization_id: string;
   organization_address: string;
-  roster: string[];
+  service: ConversationRow["service"];
+  address: string;
   name?: string | null;
 }): Promise<string> {
-  const address = [...conv.roster].sort().join(":");
-
   for (const loaded of useBoundStore.getState().chat.conversations.values()) {
     if (
-      loaded.service === "local" &&
+      loaded.service === conv.service &&
       loaded.organization_id === conv.organization_id &&
       loaded.organization_address === conv.organization_address &&
-      loaded.address === address
+      loaded.address === conv.address
     ) {
       return loaded.id;
     }
@@ -78,8 +70,8 @@ export async function openLocalDirect(conv: {
     .select()
     .eq("organization_id", conv.organization_id)
     .eq("organization_address", conv.organization_address)
-    .eq("service", "local")
-    .eq("address", address)
+    .eq("service", conv.service)
+    .eq("address", conv.address)
     .maybeSingle();
 
   if (error) throw error;
@@ -87,15 +79,31 @@ export async function openLocalDirect(conv: {
   if (existing) {
     // Outside the window, so the store has never seen it.
     pushConversationToStore(existing);
-
     return existing.id;
   }
 
-  return startConversation({
+  return startConversation(conv);
+}
+
+/**
+ * Opens the `local` direct between these people (see openConversation).
+ *
+ * A local direct is identified by its ROSTER, not by the id we mint:
+ * before_insert_on_conversations canonicalises the address to the sorted agent
+ * ids. Sorting here agrees with the trigger's `order by a.id`: agent ids
+ * render as lowercase hex, where lexicographic order is byte order.
+ */
+export function openLocalDirect(conv: {
+  organization_id: string;
+  organization_address: string;
+  roster: string[];
+  name?: string | null;
+}): Promise<string> {
+  return openConversation({
     organization_id: conv.organization_id,
     organization_address: conv.organization_address,
     service: "local",
-    address,
+    address: [...conv.roster].sort().join(":"),
     name: conv.name,
   });
 }

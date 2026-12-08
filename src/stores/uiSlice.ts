@@ -86,6 +86,9 @@ export type UIState = {
   filter: keyof typeof filters;
   // The account the list shows the conversations of (see accountKey), or all.
   accountFilter: string | null;
+  // The account the contacts list shows the contacts of, or all: its own,
+  // apart from the conversations'.
+  contactsAccountFilter: string | null;
   searchPattern: string;
   isLoading: boolean;
   language: Language;
@@ -98,6 +101,7 @@ export type UIActions = {
   setUser: (user: User | null) => void;
   setFilter: (filter: keyof typeof filters) => void;
   setAccountFilter: (accountFilter: string | null) => void;
+  setContactsAccountFilter: (contactsAccountFilter: string | null) => void;
   setSearchPattern: (searchPattern: string) => void;
   setTemplateDraft: (convId: string, draft: TemplateDraft | null) => void;
   setLanguage: (lang: Language) => void;
@@ -122,6 +126,7 @@ export const createUISlice: StateCreator<Partial<AppState>> = (
   user: null,
   filter: "todas" as keyof typeof filters,
   accountFilter: null,
+  contactsAccountFilter: null,
   searchPattern: "",
   isLoading: false,
   language: detectDefaultLanguage(),
@@ -165,6 +170,13 @@ export const createUISlice: StateCreator<Partial<AppState>> = (
       ui: {
         ...state.ui,
         accountFilter,
+      },
+    })),
+  setContactsAccountFilter: (contactsAccountFilter: string | null) =>
+    set((state) => ({
+      ui: {
+        ...state.ui,
+        contactsAccountFilter,
       },
     })),
   setSearchPattern: (searchPattern: string) =>

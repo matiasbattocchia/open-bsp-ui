@@ -1,11 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  type ContactAddressInsert,
-  type ContactAddressRow,
-  supabase,
-} from "@/supabase/client";
+import { useQuery } from "@tanstack/react-query";
+import { type ContactAddressRow, supabase } from "@/supabase/client";
 import useBoundStore from "@/stores/useBoundStore";
 import { queryKeys } from "./queryKeys";
+import { formatPhoneNumber } from "@/utils/FormatUtils";
 import type { Database } from "@/supabase/db_types";
 import type {
   InstagramContactAddressExtra,
@@ -79,6 +76,62 @@ export function contactPicture(
   }
 }
 
+/** A contact's username on its service, as "@name"; undefined without one. */
+export function contactUsername(
+  row: ContactAddressRow | null | undefined,
+): string | undefined {
+  const username = (row?.extra as { username?: string } | null)?.username;
+  return username ? `@${username}` : undefined;
+}
+
+/**
+ * A WhatsApp contact's number, its digits: the address they are filed under,
+ * unless that is their BSUID (a user with a username whose number WhatsApp
+ * hides), then the number WhatsApp sent beside it, if any.
+ */
+export function contactPhone(
+  row: ContactAddressRow | null | undefined,
+): string | undefined {
+  if (row?.service !== "whatsapp" && row?.service !== "whatsapp-web") return;
+  const extra = row.extra as WhatsAppContactAddressExtra | null;
+  return extra?.address_type === "bsuid"
+    ? extra.phone_number || undefined
+    : row.address;
+}
+
+/**
+ * What a contact says of themself: WhatsApp's about, as the WhatsApp Web
+ * bridge reads it, or an Instagram biography. Undefined when the service
+ * gives none (the Cloud API, TikTok and Slack never do).
+ */
+export function contactBio(
+  row: ContactAddressRow | null | undefined,
+): string | undefined {
+  switch (row?.service) {
+    case "whatsapp-web":
+      return (
+        (row.extra as WhatsAppContactAddressExtra | null)?.profile?.about ||
+        undefined
+      );
+    case "instagram":
+      return (
+        (row.extra as InstagramContactAddressExtra | null)?.biography ||
+        undefined
+      );
+  }
+}
+
+/**
+ * A contact as a list reads them, after their name: their number on WhatsApp,
+ * else their username, else their address.
+ */
+export function contactHandle(row: ContactAddressRow): string {
+  const phone = contactPhone(row);
+  return (
+    (phone && formatPhoneNumber(phone)) || contactUsername(row) || row.address
+  );
+}
+
 export function useContactsAddresses() {
   const userId = useBoundStore((state) => state.ui.user?.id);
   const orgId = useBoundStore((state) => state.ui.activeOrgId);
@@ -111,6 +164,10 @@ export function useContactsAddresses() {
   });
 }
 
+// Members only read contacts: the services file them (contacts_addresses is
+// read only). The writes below wait for the contacts table; they import
+// useMutation, useQueryClient and ContactAddressInsert.
+/*
 export function useCreateContactAddress() {
   const queryClient = useQueryClient();
   const orgId = useBoundStore((state) => state.ui.activeOrgId);
@@ -213,3 +270,4 @@ export function useDeleteContactAddress() {
     },
   });
 }
+*/

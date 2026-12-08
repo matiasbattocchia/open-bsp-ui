@@ -118,6 +118,14 @@ export function accountName(row: OrganizationAddressRow): string | undefined {
   }
 }
 
+/**
+ * An account as one line names it: what the service calls it (accountName),
+ * else what it reads as (accountLabel).
+ */
+export function accountTitle(row: OrganizationAddressRow): string {
+  return accountName(row) || accountLabel(row);
+}
+
 /** A list item's status: connected, or not. */
 export function ConnectionStatus({ row }: { row: OrganizationAddressRow }) {
   const { translate: t } = useTranslation();

@@ -1,3 +1,15 @@
+import { createFileRoute, redirect } from "@tanstack/react-router";
+
+// Members only read contacts: the services file them (contacts_addresses is
+// read only), so this page sends to the list. Adding one waits for the
+// contacts table, with the form below.
+export const Route = createFileRoute("/_auth/contacts/new")({
+  beforeLoad: () => {
+    throw redirect({ to: "/contacts", hash: (prevHash) => prevHash! });
+  },
+});
+
+/*
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import SectionHeader from "@/components/SectionHeader";
@@ -19,10 +31,6 @@ import type {
   WhatsAppOrganizationAddressExtra,
 } from "@/supabase/client";
 import { addressId } from "./$addressId";
-
-export const Route = createFileRoute("/_auth/contacts/new")({
-  component: ContactNew,
-});
 
 function ContactNew() {
   const { translate: t } = useTranslation();
@@ -140,3 +148,4 @@ function ContactNew() {
     </>
   );
 }
+*/

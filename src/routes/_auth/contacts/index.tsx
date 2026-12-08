@@ -2,15 +2,23 @@ import { useState } from "react";
 import SectionBody from "@/components/SectionBody";
 import SectionHeader from "@/components/SectionHeader";
 import { useTranslation } from "@/hooks/useTranslation";
-import { useContactsAddresses } from "@/queries/useContactsAddresses";
+import {
+  contactHandle,
+  useContactsAddresses,
+} from "@/queries/useContactsAddresses";
 import SectionItem from "@/components/SectionItem";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Plus } from "lucide-react";
-import Avatar from "@/components/Avatar";
-import { formatPhoneNumber } from "@/utils/FormatUtils";
+// import { Plus } from "lucide-react";
+import ContactAvatar from "@/components/ContactAvatar";
+import AccountFilter, {
+  keyTitle,
+  useAccountsByKey,
+} from "@/components/AccountFilter";
 import SearchBar from "@/components/SearchBar";
 import Fuse from "fuse.js";
 import { contactName } from "@/supabase/client";
+import { accountKey } from "@/hooks/useChatRows";
+import useBoundStore from "@/stores/useBoundStore";
 import { addressId } from "./$addressId";
 
 export const Route = createFileRoute("/_auth/contacts/")({
@@ -22,20 +30,42 @@ function ListContacts() {
   const navigate = useNavigate();
   const { data: rows } = useContactsAddresses();
   const [search, setSearch] = useState("");
+  const chosen = useBoundStore((state) => state.ui.contactsAccountFilter);
+  const setChosen = useBoundStore((state) => state.ui.setContactsAccountFilter);
+  const byKey = useAccountsByKey();
 
-  // An entry is one connection's address-book row; its name lives in extra
-  // (saved name over push name, see contactName).
+  // An entry is one account's address-book row; its name lives in extra
+  // (saved name over push name, see contactName). Test chats' contacts are on
+  // no service: the list leaves them out.
   const contacts = (rows ?? [])
-    .map((row) => ({ row, name: contactName(row.extra) }))
-    .sort((a, b) =>
-      (a.name || a.row.address).localeCompare(b.name || b.row.address),
-    );
+    .filter((row) => row.service !== "local")
+    .map((row) => ({
+      row,
+      name: contactName(row.extra),
+      handle: contactHandle(row),
+      account: accountKey(row),
+    }))
+    .sort((a, b) => (a.name || a.handle).localeCompare(b.name || b.handle));
 
-  let filtered = contacts;
+  // The accounts the contacts are on, by name, to choose from.
+  const titleOf = (key: string) => keyTitle(key, byKey.get(key));
+  const accounts = [...new Set(contacts.map((contact) => contact.account))]
+    .map((key) => ({ key, title: titleOf(key) }))
+    .sort((a, b) => a.title.localeCompare(b.title))
+    .map(({ key }) => key);
+  const account = chosen && accounts.includes(chosen) ? chosen : null;
+
+  // With more than one account, an entry says which it is on, unless the
+  // filter already does.
+  const sayAccount = accounts.length > 1 && !account;
+
+  let filtered = account
+    ? contacts.filter((contact) => contact.account === account)
+    : contacts;
   if (search) {
-    const fuse = new Fuse(contacts, {
+    const fuse = new Fuse(filtered, {
       threshold: 0.4,
-      keys: ["name", "row.address"],
+      keys: ["name", "handle", "row.address"],
     });
     filtered = fuse.search(search).map((r) => r.item);
   }
@@ -50,7 +80,20 @@ function ListContacts() {
         placeholder={t("Buscar contactos")}
       />
 
+      {accounts.length > 1 && (
+        <div className="px-[20px] pb-[5px] flex shrink-0">
+          <AccountFilter
+            accounts={accounts}
+            account={account}
+            onChange={setChosen}
+          />
+        </div>
+      )}
+
       <SectionBody>
+        {/* Members only read contacts: the services file them
+            (contacts_addresses is read only). Adding one waits for the
+            contacts table.
         <SectionItem
           title={t("Agregar contacto")}
           aside={
@@ -64,28 +107,20 @@ function ListContacts() {
               hash: (prevHash) => prevHash!,
             })
           }
-        />
+        /> */}
         {search && filtered.length === 0 && (
           <div className="py-[32px] text-center text-muted-foreground text-[14px]">
             {t("Sin resultados para")} "{search}"
           </div>
         )}
-        {filtered.map(({ row, name }) => (
+        {filtered.map(({ row, name, handle, account }) => (
           <SectionItem
             key={addressId(row)}
             title={name || t("Sin nombre")}
             description={
-              row.service === "whatsapp" || row.service === "whatsapp-web"
-                ? formatPhoneNumber(row.address)
-                : row.address
+              sayAccount ? `${handle} · ${titleOf(account)}` : handle
             }
-            aside={
-              <Avatar
-                fallback={name?.substring(0, 2).toUpperCase() || "?"}
-                size={40}
-                className="bg-muted text-muted-foreground"
-              />
-            }
+            aside={<ContactAvatar row={row} />}
             onClick={() =>
               navigate({
                 to: "/contacts/$addressId",
