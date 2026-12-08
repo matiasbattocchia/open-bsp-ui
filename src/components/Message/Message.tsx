@@ -34,6 +34,8 @@ import { useAgent } from "@/queries/useAgents";
 import useBoundStore from "@/stores/useBoundStore";
 import { useContactAddress } from "@/queries/useContactsAddresses";
 import { formatPhoneNumber } from "@/utils/FormatUtils";
+import { sentInteractive, tapText } from "@/components/Message/interactive";
+import { sentInteractiveButtons } from "./SentInteractive";
 import { AVATAR_BG_COLORS, AVATAR_TEXT_COLORS } from "@/utils/colors";
 import type { Json } from "@/supabase/db_types";
 import { useQuotedMessage } from "@/queries/useQuotedMessage";
@@ -220,7 +222,7 @@ export function TextMessage({
   header?: string;
   body: string | Json;
   footer?: string;
-  buttons?: string[];
+  buttons?: ReactNode[];
   timestamp?: string;
   status?: OutgoingStatus;
   onInput?: FormEventHandler<HTMLDivElement>;
@@ -1057,6 +1059,44 @@ function MessageContent(
             ? `\n\n${props.message.content.text}`
             : "")
         }
+        type="markdown"
+        direction={direction}
+        timestamp={props.message.timestamp}
+        status={direction === "outgoing" ? props.message.status : undefined}
+        fixedWidth={fixedWidth}
+      />
+    );
+    text = true;
+  } else if (tapText(props.message.content) !== null) {
+    // A tap on a reply button, a list row or a template's quick reply reads
+    // as what was tapped; an interactive type we don't model keeps the JSON.
+    content = (
+      <TextMessage
+        header={headerText}
+        body={tapText(props.message.content)!}
+        type="markdown"
+        direction={direction}
+        timestamp={props.message.timestamp}
+        status={direction === "outgoing" ? props.message.status : undefined}
+        fixedWidth={fixedWidth}
+      />
+    );
+    text = true;
+  } else if (sentInteractive(props.message.content)) {
+    // An interactive message we sent, as the contact saw it: header, body and
+    // footer, its buttons below, as a template's are. A media header names
+    // its kind, as a template's does.
+    const sent = sentInteractive(props.message.content)!;
+    const header = "header" in sent ? sent.header : undefined;
+    content = (
+      <TextMessage
+        header={templateHeader(
+          header?.type === "text" ? header.text : header,
+          t,
+        )}
+        body={sent.body?.text ?? ""}
+        footer={"footer" in sent ? sent.footer?.text : undefined}
+        buttons={sentInteractiveButtons(sent, t)}
         type="markdown"
         direction={direction}
         timestamp={props.message.timestamp}
