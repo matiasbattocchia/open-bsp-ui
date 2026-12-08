@@ -34,6 +34,7 @@ import { useAgent } from "@/queries/useAgents";
 import useBoundStore from "@/stores/useBoundStore";
 import { useContactAddress } from "@/queries/useContactsAddresses";
 import { formatPhoneNumber } from "@/utils/FormatUtils";
+import { whatsappToMarkdown } from "@/utils/whatsappToMarkdown";
 import { AVATAR_BG_COLORS, AVATAR_TEXT_COLORS } from "@/utils/colors";
 import type { Json } from "@/supabase/db_types";
 import { useQuotedMessage } from "@/queries/useQuotedMessage";
@@ -106,36 +107,12 @@ md.renderer.rules.link_open = function (tokens, idx) {
   }"${title} target="_blank" rel="noopener noreferrer">`;
 };
 
-// Convert WhatsApp formatting to standard markdown for Remarkable rendering
-// Mirrors whatsappToMarkdown from open-bsp-api/_shared/markdown.ts
-function whatsappToMarkdown(text: string): string {
-  const parts = text.split(/(`{3}[\s\S]*?`{3})/);
-
-  return parts
-    .map((part) => {
-      if (part.startsWith("```")) return part;
-
-      const subParts = part.split(/(`[^`]+`)/);
-
-      return subParts
-        .map((subPart) => {
-          if (subPart.startsWith("`")) return subPart;
-
-          let processed = subPart;
-          // Bold: *text* -> **text**
-          processed = processed.replace(/\*([^*]+?)\*/g, "**$1**");
-          // Italic: _text_ -> *text*
-          processed = processed.replace(/_([^_]+?)_/g, "*$1*");
-          // Strikethrough: ~text~ -> ~~text~~
-          processed = processed.replace(/~([^~]+?)~/g, "~~$1~~");
-
-          return processed;
-        })
-        .join("");
-    })
-    .join("");
-}
-
+/**
+ * Text as stored, in standard markdown: every service's webhook converts its
+ * own formatting on the way in (WhatsApp's `*bold*`, Slack's mrkdwn), and the
+ * dispatchers convert it back on the way out. A template's body is the one
+ * exception, written in WhatsApp's formatting: see whatsappToMarkdown.
+ */
 export function Markdown({
   content,
   direction,
@@ -156,7 +133,7 @@ export function Markdown({
     }
   }
 
-  const renderedHTML = md.render(whatsappToMarkdown(content));
+  const renderedHTML = md.render(content);
 
   return (
     <div
@@ -937,7 +914,11 @@ function MessageContent(
     content = (
       <TextMessage
         header={templateHeader(template.header, t)}
-        body={template.text ?? `\`${template.data.name}\``}
+        body={
+          template.text
+            ? whatsappToMarkdown(template.text)
+            : `\`${template.data.name}\``
+        }
         footer={template.footer}
         buttons={template.buttons?.map((button) => button.title)}
         type="markdown"
