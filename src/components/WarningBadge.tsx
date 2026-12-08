@@ -17,7 +17,7 @@ export default function WarningBadge({
     <div className="relative">
       {children}
       {show && (
-        <div className="absolute -bottom-[4px] -right-[6px] rounded-full bg-background p-[1px] leading-none">
+        <div className="absolute -bottom-[4px] -right-[6px] rounded-full bg-surface p-[1px] leading-none">
           <TriangleAlert className="w-[14px] h-[14px] text-amber-500" />
         </div>
       )}

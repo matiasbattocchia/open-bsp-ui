@@ -346,7 +346,9 @@ export function ConnectionIssueCard({
 
   return (
     <NoticeCard
-      className="bg-destructive/10"
+      // The destructive tint over the page, solid: the warning badge on its
+      // icon takes the same color (see bg-surface).
+      className="bg-surface [--surface:color-mix(in_oklab,var(--color-destructive)_10%,var(--color-background))]"
       icon={
         <WarningBadge show>
           <ServiceIcon service={row.service} size={24} />

@@ -28,7 +28,9 @@ export default function SectionItem({
       title={tooltip}
       className={
         `h-[72px] flex rounded-xl group ${className || ""} ` +
-        (onClick && !isDisabled ? " cursor-pointer hover:bg-accent" : "") +
+        (onClick && !isDisabled
+          ? " cursor-pointer hover:bg-accent hover:[--surface:var(--color-accent)]"
+          : "") +
         (isDisabled ? " opacity-50 grayscale" : "")
       }
       onClick={isDisabled ? undefined : onClick}
