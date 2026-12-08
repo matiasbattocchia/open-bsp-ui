@@ -36,7 +36,8 @@ function ListContacts() {
 
   // An entry is one account's address-book row; its name lives in extra
   // (saved name over push name, see contactName). Test chats' contacts are on
-  // no service: the list leaves them out.
+  // no service: the list leaves them out. Named contacts come first, by name;
+  // the nameless after them, by number or username.
   const contacts = (rows ?? [])
     .filter((row) => row.service !== "local")
     .map((row) => ({
@@ -45,7 +46,11 @@ function ListContacts() {
       handle: contactHandle(row),
       account: accountKey(row),
     }))
-    .sort((a, b) => (a.name || a.handle).localeCompare(b.name || b.handle));
+    .sort(
+      (a, b) =>
+        Number(!a.name) - Number(!b.name) ||
+        (a.name || a.handle).localeCompare(b.name || b.handle),
+    );
 
   // The accounts the contacts are on, by name, to choose from.
   const titleOf = (key: string) => keyTitle(key, byKey.get(key));
