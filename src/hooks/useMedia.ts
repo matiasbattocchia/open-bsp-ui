@@ -53,28 +53,28 @@ export function useMedia(message: MessageRow) {
 
     setLoad(message.id, { ...load, status: "loading", error: undefined });
 
-    const { error } = await supabase.storage
-      .from("media")
-      .upload(mediaId, load.blob, {
-        upsert: true,
-      });
+    // Attachments are named by their hash (attachmentUri): one already stored
+    // is this same file, so it isn't uploaded again, and a 409 means another
+    // upload of it got there first. Files are never replaced.
+    const media = supabase.storage.from("media");
+    const { data: stored } = await media.exists(mediaId);
+    const { error } = stored
+      ? { error: null }
+      : await media.upload(mediaId, load.blob);
 
     if (cancel) {
       setCancel(false);
       return;
     }
 
-    if (
-      error &&
-      error.message !== "new row violates row-level security policy" // weird Supabase bug, it might be related to React loading hooks twice during development - cabra 2024/07/30
-    ) {
+    if (error && (error as { statusCode?: string }).statusCode !== "409") {
       setLoad(message.id, { ...load, status: "error", error: error.message });
       return;
     }
 
     setLoad(message.id, { ...load, status: "done" });
 
-    !error && (await pushMessageToDb(message as MessageInsert));
+    await pushMessageToDb(message as MessageInsert);
   };
 
   const downloadTask = async () => {

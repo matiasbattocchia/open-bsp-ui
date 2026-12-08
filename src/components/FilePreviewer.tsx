@@ -10,7 +10,11 @@ import {
   iconName,
   fileSize,
 } from "@/components/Message/DocumentMessage";
-import { newMessage, pushMessageToStore } from "@/utils/MessageUtils";
+import {
+  attachmentUri,
+  newMessage,
+  pushMessageToStore,
+} from "@/utils/MessageUtils";
 import { saveDraft } from "@/utils/ConversationUtils";
 import { pushConversationToDb } from "@/utils/ConversationUtils";
 import { useCurrentAgent } from "@/queries/useAgents";
@@ -183,7 +187,7 @@ const FilePreviewer = () => {
           type: "file",
           kind: fileKind,
           file: {
-            uri: "", // Will be set by newMessage
+            uri: await attachmentUri(conv.organization_id, draft.file),
             mime_type: draft.file.type,
             name: draft.file.name,
             size: draft.file.size,

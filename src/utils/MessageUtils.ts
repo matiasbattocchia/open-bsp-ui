@@ -9,6 +9,26 @@ import {
 } from "@/supabase/client";
 import useBoundStore from "@/stores/useBoundStore";
 
+/**
+ * Where a file is stored to be sent: named by the SHA-256 of its bytes
+ * (base64url), as the API names a contact's files, so the same file is always
+ * the same path and is uploaded once.
+ */
+export async function attachmentUri(
+  organizationId: string,
+  file: Blob,
+): Promise<string> {
+  const hash = new Uint8Array(
+    await crypto.subtle.digest("SHA-256", await file.arrayBuffer()),
+  );
+  const name = btoa(String.fromCharCode(...hash))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+
+  return `internal://media/organizations/${organizationId}/attachments/${name}`;
+}
+
 export function newMessage(
   conv: ConversationRow,
   content: OutgoingMessage | IncomingMessage | InternalMessage,
@@ -17,11 +37,8 @@ export function newMessage(
 ): MessageInsert {
   // If a file is provided, update the FilePart with file metadata
   if (file && content.type === "file") {
-    const fileUri = `internal://media/organizations/${conv.organization_id}/attachments/${crypto.randomUUID()}`;
-
     content.file = {
       ...content.file,
-      uri: fileUri,
       mime_type: file.type,
       size: file.size,
       name: file.name,
