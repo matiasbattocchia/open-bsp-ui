@@ -69,7 +69,15 @@ const ChatList = ({ header }: { header?: ReactNode }) => {
           ))}
         </div>
       ) : (
-        <div className="grow flex items-center justify-center flex-col text-foreground text-[15px] mt-[-24px]">
+        // Centered in the room the notices leave, and given its own when they
+        // leave none: nudged up only in an empty panel, where it would
+        // otherwise read low.
+        <div
+          className={
+            "grow shrink-0 py-[24px] flex items-center justify-center flex-col text-foreground text-[15px]" +
+            (header ? "" : " mt-[-24px]")
+          }
+        >
           {t("Nada por aquí")}
           {(searchPattern || filterName !== Filters.ALL || account) && (
             <button
