@@ -82,14 +82,17 @@ export function useServiceWindow(convId: string | null | undefined) {
     );
   });
 
-  const hours =
-    service === "whatsapp" || service === "instagram"
+  // A publication has none, though its service gives one to a chat: with no
+  // contact's message to count from, it would end 24 hours after 1970.
+  const hours = publication
+    ? undefined
+    : service === "whatsapp" || service === "instagram"
       ? 24
       : service === "tiktok"
         ? 48
         : undefined;
   const end = dayjs(lastWord || 0).add(hours ?? 0, "hour");
-  const open = publication || hours === undefined || tick.isBefore(end);
+  const open = hours === undefined || tick.isBefore(end);
 
   const privateEnd = dayjs(comment?.timestamp || 0).add(7, "day");
   const privately =

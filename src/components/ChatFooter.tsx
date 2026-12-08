@@ -690,6 +690,8 @@ export default function ChatFooter() {
                         )
                       ) : comment ? (
                         <span>{t("Responder en público al comentario")}</span>
+                      ) : inPublication ? (
+                        <span>{t("Comentar en público la publicación")}</span>
                       ) : privately ? (
                         <>
                           <span className="lg:hidden">
