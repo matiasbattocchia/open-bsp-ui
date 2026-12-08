@@ -5,6 +5,7 @@ import { Phone, Plus, X } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useDebounced } from "@/hooks/useDebounced";
 import {
+  contactPictures,
   contactsWith,
   entryKey,
   entryOf,
@@ -29,7 +30,7 @@ import type { Database } from "@/supabase/db_types";
 import { formatPhoneNumber, isValidPhoneNumber } from "@/utils/FormatUtils";
 import { accountKey } from "@/hooks/useChatRows";
 import { keyTitle, useAccountsByKey } from "./AccountFilter";
-import ContactAvatar from "./ContactAvatar";
+import ContactAvatar, { PersonAvatar } from "./ContactAvatar";
 import ServiceIcon from "./ServiceIcon";
 import SectionBody from "./SectionBody";
 import SectionFooter from "./SectionFooter";
@@ -129,7 +130,9 @@ export default function ContactForm({
         },
   });
   const addresses = useWatch({ control, name: "addresses" });
+  const name = useWatch({ control, name: "name" });
   const { data: rows = [] } = useEntryAddresses(addresses);
+  const picture = contactPictures(rows)({ addresses });
 
   const setAddresses = (next: ContactEntry[]) =>
     setValue("addresses", next, { shouldDirty: true });
@@ -158,6 +161,9 @@ export default function ContactForm({
   return (
     <>
       <SectionBody>
+        {(contact || picture) && (
+          <PersonAvatar name={name} row={picture} size={96} />
+        )}
         <form id="contact-form" onSubmit={(e) => void save(e)}>
           <label>
             <div className="label">{t("Nombre")}</div>
@@ -361,7 +367,8 @@ function AddressPicker({
   return (
     <div className="flex flex-col">
       <div className="flex items-center gap-[12px] min-h-[40px]">
-        <Plus className="w-[20px] h-[20px] text-muted-foreground shrink-0" />
+        {/* On the text's line: the input's underline lies below it. */}
+        <Plus className="w-[20px] h-[20px] mb-[4px] text-muted-foreground shrink-0" />
         <input
           type="text"
           className="text"

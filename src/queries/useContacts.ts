@@ -10,7 +10,7 @@ import {
 } from "@/supabase/client";
 import useBoundStore from "@/stores/useBoundStore";
 import { type CachedResponse, queryKeys } from "./queryKeys";
-import { contactPhone, quoted } from "./useContactsAddresses";
+import { contactPhone, contactPicture, quoted } from "./useContactsAddresses";
 import type { Database } from "@/supabase/db_types";
 
 type Service = Database["public"]["Enums"]["service"];
@@ -158,6 +158,31 @@ export function contactsWith(
   entry: ContactEntry,
 ): ContactRow[] {
   return (contacts && indexOf(contacts).get(entryKey(entry))) ?? [];
+}
+
+/**
+ * The address whose picture a contact shows, among `rows`: the most recently
+ * active of its addresses that has one. Undefined when none does.
+ */
+export function contactPictures(
+  rows: ContactAddressRow[],
+): (contact: Pick<ContactRow, "addresses">) => ContactAddressRow | undefined {
+  const byKey = new Map<string, ContactAddressRow>();
+  for (const row of rows) {
+    if (!contactPicture(row)) continue;
+    for (const key of addressKeys(row)) {
+      const held = byKey.get(key);
+      if (!held || held.updated_at < row.updated_at) byKey.set(key, row);
+    }
+  }
+  return (contact) => {
+    let found: ContactAddressRow | undefined;
+    for (const entry of contact.addresses) {
+      const row = byKey.get(entryKey(entry));
+      if (row && (!found || found.updated_at < row.updated_at)) found = row;
+    }
+    return found;
+  };
 }
 
 /**

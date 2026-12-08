@@ -10,6 +10,7 @@ import {
 } from "@/queries/useContactsAddresses";
 import {
   CONTACTS_LIMIT,
+  contactPictures,
   contactsHolding,
   useContacts,
 } from "@/queries/useContacts";
@@ -87,6 +88,11 @@ function ListContacts() {
     account: accountRow,
     enabled: !!accountRow,
   });
+
+  // The addresses as the list reads them unfiltered, where a contact finds
+  // its picture whatever the search or the account.
+  const { data: allRows = [] } = useContactsAddresses({ search: "" });
+  const pictureOf = contactPictures([...rows, ...accountRows, ...allRows]);
 
   const holdingAny = (some: typeof rows) =>
     new Set(
@@ -189,7 +195,9 @@ function ListContacts() {
             key={contact.id}
             title={contact.name}
             description={summary(contact)}
-            aside={<PersonAvatar name={contact.name} />}
+            aside={
+              <PersonAvatar name={contact.name} row={pictureOf(contact)} />
+            }
             onClick={() => void openContact(contact)}
           />
         ))}

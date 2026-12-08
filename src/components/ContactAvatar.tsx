@@ -88,24 +88,67 @@ export function ContactPicture({ row }: { row: ContactAddressRow }) {
   );
 }
 
-/** A contact, a person or an entity the members keep: their initials. */
+/** A person's picture, downloaded once it is on screen (at once, large). */
+function PersonPicture({
+  name,
+  uri,
+  size,
+  className,
+}: {
+  name: string;
+  uri: string;
+  size: 40 | 96;
+  className: string;
+}) {
+  const [ref, seen] = useSeen<HTMLDivElement>();
+  const picture = useMediaUrl(uri, size === 96 || seen);
+
+  return (
+    <div ref={ref}>
+      <Avatar
+        src={picture}
+        fallback={nameInitials(name || "?")}
+        size={size}
+        className={className}
+      />
+    </div>
+  );
+}
+
+/**
+ * A contact, a person or an entity the members keep: the picture of one of
+ * their addresses (`row`), else their initials.
+ */
 export function PersonAvatar({
   name,
+  row,
   size = 40,
 }: {
   name: string;
+  row?: ContactAddressRow;
   size?: 40 | 96;
 }) {
+  const uri = contactPicture(row);
+  const className =
+    "bg-primary/10 text-primary border border-border " +
+    (size === 96 ? "text-[32px]" : "text-[14px]");
+
   return (
     <div className={size === 96 ? "flex justify-center mb-[12px]" : ""}>
-      <Avatar
-        fallback={nameInitials(name || "?")}
-        size={size}
-        className={
-          "bg-primary/10 text-primary border border-border " +
-          (size === 96 ? "text-[32px]" : "text-[14px]")
-        }
-      />
+      {uri ? (
+        <PersonPicture
+          name={name}
+          uri={uri}
+          size={size}
+          className={className}
+        />
+      ) : (
+        <Avatar
+          fallback={nameInitials(name || "?")}
+          size={size}
+          className={className}
+        />
+      )}
     </div>
   );
 }

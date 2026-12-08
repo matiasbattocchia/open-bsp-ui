@@ -8,6 +8,7 @@ import {
   contactPhone,
   contactUsername,
   useContactAddress,
+  useContactsAddresses,
 } from "@/queries/useContactsAddresses";
 import SectionBody from "@/components/SectionBody";
 import SectionFooter from "@/components/SectionFooter";
@@ -16,6 +17,7 @@ import { ContactPicture, PersonAvatar } from "@/components/ContactAvatar";
 import SectionItem from "@/components/SectionItem";
 import SearchBar from "@/components/SearchBar";
 import {
+  contactPictures,
   contactsHolding,
   entryOf,
   useContacts,
@@ -66,6 +68,9 @@ function ContactDetail() {
     service as Service,
     address,
   );
+  const { data: contacts } = useContacts();
+  // Choosing the contact to add the address to.
+  const [picking, setPicking] = useState(false);
 
   if (!entry) return null;
 
@@ -162,11 +167,39 @@ function ContactDetail() {
           </label>
         </form>
 
-        <ContactsOf row={entry} />
+        <ContactsOf
+          row={entry}
+          picking={picking}
+          onPicked={() => setPicking(false)}
+        />
       </SectionBody>
 
-      {CHAT_BY_ADDRESS.includes(entry.service) && (
-        <SectionFooter>
+      <SectionFooter className="gap-[12px]">
+        <div className="flex gap-[8px]">
+          <button
+            type="button"
+            className="secondary flex-1"
+            onClick={() =>
+              navigate({
+                to: "/contacts/new",
+                search: { address: addressId },
+                hash: (prevHash) => prevHash!,
+              })
+            }
+          >
+            {t("Crear contacto")}
+          </button>
+          {!!contacts?.length && (
+            <button
+              type="button"
+              className="secondary flex-1"
+              onClick={() => setPicking(!picking)}
+            >
+              {t("Agregar a contacto")}
+            </button>
+          )}
+        </div>
+        {CHAT_BY_ADDRESS.includes(entry.service) && (
           <button
             type="button"
             className="primary"
@@ -174,23 +207,34 @@ function ContactDetail() {
           >
             {t("Enviar mensaje")}
           </button>
-        </SectionFooter>
-      )}
+        )}
+      </SectionFooter>
     </>
   );
 }
 
 /**
- * The contacts that hold this address, each opening its page, and the ways to
- * put it in one: a new contact that starts from it, or an existing one.
+ * The contacts that hold this address, each opening its page, and while
+ * `picking`, the contacts it can be added to.
  */
-function ContactsOf({ row }: { row: ContactAddressRow }) {
+function ContactsOf({
+  row,
+  picking,
+  onPicked,
+}: {
+  row: ContactAddressRow;
+  picking: boolean;
+  onPicked: () => void;
+}) {
   const { translate: t } = useTranslation();
   const navigate = useNavigate();
   const { data: contacts } = useContacts();
   const updateContact = useUpdateContact();
-  const [picking, setPicking] = useState(false);
   const [term, setTerm] = useState("");
+  // The addresses as the contacts list reads them, where a contact finds its
+  // picture as the list shows it.
+  const { data: rows = [] } = useContactsAddresses({ search: "" });
+  const pictureOf = contactPictures([row, ...rows]);
 
   const holding = contactsHolding(contacts, row);
   const choices = (contacts ?? [])
@@ -207,6 +251,8 @@ function ContactsOf({ row }: { row: ContactAddressRow }) {
       hash: (prevHash) => prevHash!,
     });
 
+  if (!holding.length && !picking) return null;
+
   return (
     <div className="mt-[24px]">
       <div className="label pl-[10px]">{t("Contacto")}</div>
@@ -216,38 +262,13 @@ function ContactsOf({ row }: { row: ContactAddressRow }) {
           key={contact.id}
           title={contact.name}
           description={contact.notes ?? undefined}
-          aside={<PersonAvatar name={contact.name} />}
+          aside={<PersonAvatar name={contact.name} row={pictureOf(contact)} />}
           onClick={() => void open(contact.id)}
         />
       ))}
 
-      <div className="flex gap-[8px] pl-[10px] pt-[8px]">
-        <button
-          type="button"
-          className="secondary"
-          onClick={() =>
-            navigate({
-              to: "/contacts/new",
-              search: { address: addressId(row) },
-              hash: (prevHash) => prevHash!,
-            })
-          }
-        >
-          {t("Crear contacto")}
-        </button>
-        {!!contacts?.length && (
-          <button
-            type="button"
-            className="secondary"
-            onClick={() => setPicking(!picking)}
-          >
-            {t("Agregar a contacto")}
-          </button>
-        )}
-      </div>
-
       {picking && (
-        <div className="pt-[12px]">
+        <div className="pt-[4px]">
           <SearchBar
             value={term}
             onChange={setTerm}
@@ -261,7 +282,9 @@ function ContactsOf({ row }: { row: ContactAddressRow }) {
               key={contact.id}
               title={contact.name}
               description={contact.notes ?? undefined}
-              aside={<PersonAvatar name={contact.name} />}
+              aside={
+                <PersonAvatar name={contact.name} row={pictureOf(contact)} />
+              }
               disabled={updateContact.isPending}
               onClick={() =>
                 updateContact.mutate(
@@ -269,7 +292,12 @@ function ContactsOf({ row }: { row: ContactAddressRow }) {
                     id: contact.id,
                     addresses: [...contact.addresses, entryOf(row)],
                   },
-                  { onSuccess: () => void open(contact.id) },
+                  {
+                    onSuccess: () => {
+                      onPicked();
+                      void open(contact.id);
+                    },
+                  },
                 )
               }
             />
