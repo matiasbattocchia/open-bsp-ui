@@ -59,7 +59,9 @@ export default function QuotaItem({
       title={quotaSummary(quota, t)}
       className={
         "h-[72px] flex rounded-xl group" +
-        (onClick ? " cursor-pointer hover:bg-accent" : "")
+        (onClick
+          ? " cursor-pointer hover:bg-accent hover:[--surface:var(--color-accent)]"
+          : "")
       }
       onClick={onClick}
     >

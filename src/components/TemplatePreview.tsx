@@ -1,6 +1,7 @@
 import { type FormEventHandler, useEffect, useMemo, useState } from "react";
 import { type TemplateData } from "@/supabase/client";
 import { InMessage, OutMessage, TextMessage } from "./Message/Message";
+import { whatsappToMarkdown } from "@/utils/whatsappToMarkdown";
 import { templateExamples, templateVariables } from "@/utils/TemplateVariables";
 
 export default function TemplatePreview({
@@ -110,7 +111,7 @@ export default function TemplatePreview({
       <Message first text>
         <TextMessage
           header={headPlaceholders}
-          body={bodyPlaceholders}
+          body={whatsappToMarkdown(bodyPlaceholders)}
           footer={foot?.text}
           buttons={buttons?.map((b) => b.text)}
           direction="outgoing"

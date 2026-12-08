@@ -130,6 +130,16 @@ button:disabled {
   cursor: default;
 }
 
+/*
+ * A badge at an avatar's or an icon's corner (its service, a warning) is cut
+ * out of what it sits on: its background is that surface's, solid, so the
+ * icon under it doesn't show through. A surface whose background isn't the
+ * page's names it in --surface, hovered and selected too.
+ */
+@utility bg-surface {
+  background-color: var(--surface, var(--color-background));
+}
+
 @layer components {
   .label {
     @apply text-[12px] text-muted-foreground mb-[8px];

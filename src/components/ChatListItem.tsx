@@ -418,7 +418,9 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
         <div
           className={
             "chat-list-item h-[72px] flex cursor-pointer rounded-xl group" +
-            (active ? " bg-accent" : " hover:bg-accent")
+            (active
+              ? " bg-accent [--surface:var(--color-accent)]"
+              : " hover:bg-accent hover:[--surface:var(--color-accent)]")
           }
           onClick={(e) => {
             e.stopPropagation();
@@ -439,7 +441,7 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
                 className="bg-accent text-accent-foreground border border-border text-[16px]"
               />
               {conversation.service !== "local" && (
-                <div className="absolute -bottom-[1px] -right-[1px] rounded-full bg-background p-[1px] leading-none">
+                <div className="absolute -bottom-[1px] -right-[1px] rounded-full bg-surface p-[1px] leading-none">
                   <ServiceIcon service={conversation.service} size={14} />
                 </div>
               )}

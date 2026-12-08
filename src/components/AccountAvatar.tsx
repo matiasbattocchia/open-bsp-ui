@@ -51,7 +51,7 @@ export default function AccountAvatar({
         size={40}
         className="bg-accent text-accent-foreground border border-border text-[14px]"
       />
-      <div className="absolute -bottom-[1px] -right-[1px] rounded-full bg-background p-[1px] leading-none">
+      <div className="absolute -bottom-[1px] -right-[1px] rounded-full bg-surface p-[1px] leading-none">
         {warning ? (
           <TriangleAlert className="w-[14px] h-[14px] text-amber-500" />
         ) : (
@@ -75,7 +75,7 @@ export function AccountPicture({ row }: { row: OrganizationAddressRow }) {
           size={96}
           className="bg-accent text-accent-foreground border border-border text-[32px]"
         />
-        <div className="absolute bottom-[2px] right-[2px] rounded-full bg-background p-[3px] leading-none">
+        <div className="absolute bottom-[2px] right-[2px] rounded-full bg-surface p-[3px] leading-none">
           <ServiceIcon service={row.service} size={24} />
         </div>
       </div>
