@@ -92,7 +92,11 @@ function ListContacts() {
   // The addresses as the list reads them unfiltered, where a contact finds
   // its picture whatever the search or the account.
   const { data: allRows = [] } = useContactsAddresses({ search: "" });
-  const pictureOf = contactPictures([...rows, ...accountRows, ...allRows]);
+  const known = [...rows, ...accountRows, ...allRows];
+  const pictureOf = contactPictures(known);
+  const byId = new Map(
+    known.map((row) => [`${row.service}:${row.address}`, row]),
+  );
 
   const holdingAny = (some: typeof rows) =>
     new Set(
@@ -134,6 +138,20 @@ function ListContacts() {
   // filter already does.
   const sayAccount = accounts.length > 1 && !account;
 
+  // An entry as the list reads it: an id as the handle (else the name) of
+  // the address it is, when the list has read that address; else its service.
+  const label = (entry: ContactEntry) => {
+    const row =
+      "address" in entry && byId.get(`${entry.service}:${entry.address}`);
+    if (!row) return entryLabel(entry);
+    const handle = contactHandle(row);
+    return (
+      (handle !== row.address && handle) ||
+      contactName(row.extra) ||
+      entryLabel(entry)
+    );
+  };
+
   // A contact's main address, its first number or handle (else its first),
   // and how many more it has.
   const summary = (contact: ContactRow) => {
@@ -142,9 +160,7 @@ function ListContacts() {
       contact.addresses[0];
     if (!main) return undefined;
     const more = contact.addresses.length - 1;
-    return more > 0
-      ? `${entryLabel(main)} · ${more} ${t("más")}`
-      : entryLabel(main);
+    return more > 0 ? `${label(main)} · ${more} ${t("más")}` : label(main);
   };
 
   const openContact = (contact: ContactRow) =>
