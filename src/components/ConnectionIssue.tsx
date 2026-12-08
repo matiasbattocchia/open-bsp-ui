@@ -183,16 +183,13 @@ function cause(
 ): string[] {
   const issue = row.issue!;
   const reinstated = t(
-    "No se envían ni reciben mensajes. Se vuelve a conectar sola si Meta restablece la cuenta.",
+    "Se vuelve a conectar sola si Meta restablece la cuenta.",
   );
   switch (issue.reason) {
     case "logged_out":
       return [
         t(
           "WhatsApp desvinculó el dispositivo: se cerró la sesión desde el teléfono, o el teléfono estuvo demasiado tiempo sin conectarse.",
-        ),
-        t(
-          "No se envían ni reciben mensajes hasta volver a conectar el número.",
         ),
       ];
     case "banned":
@@ -238,7 +235,7 @@ function cause(
         t(
           "Meta bloqueó la cuenta de WhatsApp Business, por infringir sus políticas o porque el PIN de verificación en dos pasos no coincide.",
         ),
-        t("No se pueden enviar mensajes hasta que Meta la desbloquee."),
+        t("Vuelve a funcionar cuando Meta la desbloquee."),
       ];
     case "expired":
       return [
@@ -249,7 +246,6 @@ function cause(
           : t(
               "El acceso que la cuenta le dio a OpenBSP expiró o fue revocado.",
             ),
-        t("No se pueden enviar mensajes hasta volver a conectar la cuenta."),
       ];
     case "removed":
       return [
@@ -262,39 +258,29 @@ function cause(
                 "OpenBSP fue quitado del espacio de trabajo de Slack, o se revocó su acceso.",
               )
             : removed(issue.detail, t),
-        t(
-          "No se envían ni reciben mensajes hasta volver a conectar la cuenta.",
-        ),
       ];
     case "offboarded":
       return [
         t(
           "La app WhatsApp Business dejó de compartir el número con OpenBSP, por un cambio de teléfono o porque el número se volvió a registrar.",
         ),
-        t(
-          "Mientras tanto no se envían ni reciben mensajes. Se vuelve a conectar sola cuando se configure la app de nuevo.",
-        ),
+        t("Se vuelve a conectar sola cuando se configure la app de nuevo."),
       ];
     case "deleted":
       return [
         t("El número o su cuenta de WhatsApp Business se eliminó en Meta."),
-        t("Ya no se pueden enviar ni recibir mensajes con este número."),
       ];
     case "replaced":
       return [
         t("Otra conexión tomó la sesión de WhatsApp Web."),
-        t(
-          "No se envían ni reciben mensajes hasta que se reinicie el puente. Se vuelve a conectar sola entonces.",
-        ),
+        t("Se vuelve a conectar sola cuando se reinicie el puente."),
       ];
     case "outdated":
       return [
         t(
           "WhatsApp dejó de aceptar el cliente del puente hasta que se actualice.",
         ),
-        t(
-          "Mientras tanto no se envían ni reciben mensajes. Se vuelve a conectar sola cuando se actualice el puente.",
-        ),
+        t("Se vuelve a conectar sola cuando se actualice el puente."),
       ];
     case "moved":
       return [
