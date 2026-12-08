@@ -5,6 +5,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useTranslation } from "@/hooks/useTranslation";
 import {
   useCurrentOrganization,
+  useCurrentOrganizationVault,
   useUpdateCurrentOrganization,
 } from "@/queries/useOrganizations";
 import { useCurrentAgent } from "@/queries/useAgents";
@@ -26,6 +27,7 @@ export const Route = createFileRoute("/_auth/integrations/media-preprocessing")(
 function MediaPreprocessingSettings() {
   const { translate: t } = useTranslation();
   const { data: org } = useCurrentOrganization();
+  const { data: vault } = useCurrentOrganizationVault();
   const { data: agent } = useCurrentAgent();
   const updateOrg = useUpdateCurrentOrganization();
   const { data: creditModels } = useCreditModels();
@@ -33,10 +35,14 @@ function MediaPreprocessingSettings() {
 
   const isAdmin = ["admin", "owner"].includes(agent?.role || "");
 
+  // The form edits the Google key in its place in extra; it is kept in the
+  // organization's vault.
   const normalizedOrg = useMemo(() => {
     if (!org) return undefined;
     return {
       ...org,
+      // Its markers are not written back: the key is, below.
+      vault: undefined,
       extra: {
         ...org.extra,
         media_preprocessing: {
@@ -44,10 +50,11 @@ function MediaPreprocessingSettings() {
           // Google's cheapest model on credits, until one is picked.
           model: googleModels?.[0],
           ...org.extra?.media_preprocessing,
+          api_key: vault?.media_preprocessing?.api_key ?? "",
         },
       },
     };
-  }, [org, googleModels]);
+  }, [org, vault, googleModels]);
 
   // The org's own model stays listed even when it isn't offered on credits
   // (one picked for its own API key).
@@ -71,7 +78,23 @@ function MediaPreprocessingSettings() {
       <SectionBody>
         <form
           id="media-preprocessing-form"
-          onSubmit={handleSubmit((data) => updateOrg.mutate(data))}
+          onSubmit={handleSubmit(({ extra, ...data }) => {
+            const { api_key: apiKey, ...settings } =
+              extra?.media_preprocessing ?? {};
+            updateOrg.mutate({
+              ...data,
+              extra: {
+                ...extra,
+                // A key an older client left in extra leaves it. Written
+                // with the vault, the null is not copied there.
+                media_preprocessing: {
+                  ...settings,
+                  api_key: null as unknown as undefined,
+                },
+              },
+              vault: { media_preprocessing: { api_key: apiKey || null } },
+            });
+          })}
         >
           <Controller
             control={control}

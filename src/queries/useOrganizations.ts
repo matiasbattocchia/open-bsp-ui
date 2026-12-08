@@ -47,6 +47,24 @@ export function useCurrentOrganization() {
   return useOrganization(orgId || "");
 }
 
+// The active organization's secrets: null but for admins and owners.
+export function useCurrentOrganizationVault() {
+  const orgId = useBoundStore((state) => state.ui.activeOrgId);
+
+  return useQuery({
+    queryKey: queryKeys.organizations.vault(orgId),
+    queryFn: async () =>
+      await supabase
+        .from("organizations")
+        .select("decrypted_vault")
+        .eq("id", orgId!)
+        .single()
+        .throwOnError(),
+    enabled: !!orgId,
+    select: (data) => data.data.decrypted_vault,
+  });
+}
+
 export function useCreateOrganization() {
   const queryClient = useQueryClient();
 
@@ -90,9 +108,16 @@ export function useUpdateCurrentOrganization() {
     mutationFn: async (data: OrganizationUpdate) => {
       if (!orgId) throw new Error("No active organization");
 
+      // Read only: the vault is written through `vault`.
+      const row = { ...data } as OrganizationUpdate & {
+        decrypted_vault?: unknown;
+      };
+      delete row.decrypted_vault;
+      delete row.vault_id;
+
       const { data: org } = await supabase
         .from("organizations")
-        .update(data)
+        .update(row)
         .eq("id", orgId)
         .select()
         .single()
@@ -108,6 +133,9 @@ export function useUpdateCurrentOrganization() {
         queryKeys.organizations.detail(data.id),
         (old) => (old ? { ...old, data } : old),
       );
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.organizations.vault(data.id),
+      });
     },
   });
 }

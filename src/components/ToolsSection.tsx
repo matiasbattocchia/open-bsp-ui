@@ -44,6 +44,32 @@ import type { OAuthCallbackMessage } from "@/routes/oauth/callback";
  */
 export type ToolsForm = { extra?: { tools?: ToolConfig[] } | null };
 
+// A tool's label as agent-client names its server: lowercase, unaccented,
+// symbols as `_`. Two labels alike would be one server, and are refused.
+const labelKey = (label: string) =>
+  label
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9_-]/g, "_");
+
+// Whether another of the agent's tools has a label alike this one's.
+function useLabelTaken(control: Control<ToolsForm>, index: number) {
+  const tools = useWatch({ control, name: "extra.tools" }) ?? [];
+  const tool = tools[index];
+  const label = tool && "label" in tool ? tool.label?.trim() : "";
+  return (
+    !!label &&
+    tools.some(
+      (other, i) =>
+        i !== index &&
+        "label" in other &&
+        !!other.label &&
+        labelKey(other.label.trim()) === labelKey(label),
+    )
+  );
+}
+
 type ToolsSectionProps = {
   control: Control<ToolsForm>;
   register: UseFormRegister<ToolsForm>;
@@ -525,7 +551,8 @@ function MCPClientEditor({
       name: `extra.tools.${index}.config.url`,
     }) as string) || "";
 
-  const isValid = label.trim() !== "" && url.trim() !== "";
+  const taken = useLabelTaken(control, index);
+  const isValid = !taken && label.trim() !== "" && url.trim() !== "";
   const isEmpty = label.trim() === "" && url.trim() === "";
 
   // Allow back if valid OR if unchanged (empty) - empty tools get deleted
@@ -582,6 +609,11 @@ function MCPClientEditor({
               maxLength: 40,
             })}
           />
+          {taken && (
+            <div className="text-destructive text-[12px] mt-1">
+              {t("Otra herramienta ya tiene este nombre")}
+            </div>
+          )}
         </label>
 
         <label>
@@ -660,7 +692,8 @@ function HTTPClientEditor({
       name: `extra.tools.${index}.label`,
     }) as string) || "";
 
-  const isValid = label.trim() !== "";
+  const taken = useLabelTaken(control, index);
+  const isValid = !taken && label.trim() !== "";
   const isEmpty = label.trim() === "";
 
   // Allow back if valid OR if unchanged (empty) - empty tools get deleted
@@ -717,6 +750,11 @@ function HTTPClientEditor({
               maxLength: 40,
             })}
           />
+          {taken && (
+            <div className="text-destructive text-[12px] mt-1">
+              {t("Otra herramienta ya tiene este nombre")}
+            </div>
+          )}
         </label>
 
         <SelectField
@@ -833,8 +871,11 @@ function SQLClientEditor({
 
   // Validation depends on driver
   const isLibSQL = driver === "libsql";
+  const taken = useLabelTaken(control, index);
   const isValid =
-    label.trim() !== "" && (isLibSQL ? url.trim() !== "" : host.trim() !== "");
+    !taken &&
+    label.trim() !== "" &&
+    (isLibSQL ? url.trim() !== "" : host.trim() !== "");
   const isEmpty =
     label.trim() === "" && (isLibSQL ? url.trim() === "" : host.trim() === "");
 
@@ -900,6 +941,11 @@ function SQLClientEditor({
               maxLength: 40,
             })}
           />
+          {taken && (
+            <div className="text-destructive text-[12px] mt-1">
+              {t("Otra herramienta ya tiene este nombre")}
+            </div>
+          )}
         </label>
 
         <SelectField
@@ -1081,7 +1127,8 @@ function GoogleMCPClientEditor({
     product,
   };
 
-  const isValid = label.trim() !== "" && token.trim() !== "";
+  const taken = useLabelTaken(control, index);
+  const isValid = !taken && label.trim() !== "" && token.trim() !== "";
   const isEmpty = label.trim() === "" && token.trim() === "";
 
   // Allow back if valid OR if unchanged (empty) - empty tools get deleted
@@ -1236,6 +1283,11 @@ function GoogleMCPClientEditor({
               maxLength: 40,
             })}
           />
+          {taken && (
+            <div className="text-destructive text-[12px] mt-1">
+              {t("Otra herramienta ya tiene este nombre")}
+            </div>
+          )}
         </label>
 
         <p>
@@ -1359,7 +1411,8 @@ function OpenBSPMCPClientEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOwner, apiKeys, autoAuthDone, hasToken]);
 
-  const isValid = label.trim() !== "" && hasToken;
+  const taken = useLabelTaken(control, index);
+  const isValid = !taken && label.trim() !== "" && hasToken;
   const isEmpty = label.trim() === "" && !hasToken;
   const canGoBack = isValid || isEmpty;
 
@@ -1430,6 +1483,11 @@ function OpenBSPMCPClientEditor({
               maxLength: 32,
             })}
           />
+          {taken && (
+            <div className="text-destructive text-[12px] mt-1">
+              {t("Otra herramienta ya tiene este nombre")}
+            </div>
+          )}
         </label>
 
         {isOwner ? (

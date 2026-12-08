@@ -14,6 +14,7 @@ import type {
 } from "./message_types";
 import type { IncomingStatus, OutgoingStatus } from "./status_types";
 import type {
+  AgentVault,
   AIAgentExtra,
   ApiKeyVault,
   ContactAddressExtra,
@@ -24,6 +25,8 @@ import type {
   WebhookVault,
   OrganizationAddressIssue,
   OrganizationExtra,
+  OrganizationVault,
+  VaultWrite,
 } from "./extra_types";
 import type { ConversationAgentExtra } from "./ui_types";
 
@@ -52,18 +55,28 @@ export type HumanAgentRow = Omit<AgentRowGenerated, "user_id" | "extra"> & {
   extra: null;
 };
 
-export type AIAgentRow = Omit<AgentRowGenerated, "user_id" | "extra"> & {
+export type AIAgentRow = Omit<
+  AgentRowGenerated,
+  "user_id" | "extra" | "vault" | "decrypted_vault"
+> & {
   user_id: null;
   extra: AIAgentExtra | null;
+  vault: VaultKeys<AgentVault> | null;
+  // Only when selected: `select("*, decrypted_vault")`.
+  decrypted_vault: AgentVault | null;
 };
 
 type AgentRowStrict = HumanAgentRow | AIAgentRow;
 
 // Only AI agents are insertable: inserting an agent with a user_id is refused
 // by the API — people join by accepting an invitation.
-export type AIAgentInsert = Omit<AgentInsertGenerated, "user_id" | "extra"> & {
+export type AIAgentInsert = Omit<
+  AgentInsertGenerated,
+  "user_id" | "extra" | "vault"
+> & {
   user_id?: null;
   extra?: AIAgentExtra | null;
+  vault?: VaultWrite<AgentVault> | null;
 };
 
 type AgentInsertStrict = AIAgentInsert;
@@ -72,8 +85,9 @@ export type HumanAgentUpdate = Omit<AgentUpdateGenerated, "extra"> & {
   extra?: null;
 };
 
-export type AIAgentUpdate = Omit<AgentUpdateGenerated, "extra"> & {
+export type AIAgentUpdate = Omit<AgentUpdateGenerated, "extra" | "vault"> & {
   extra?: AIAgentExtra | null;
+  vault?: VaultWrite<AgentVault> | null;
 };
 
 type AgentUpdateStrict = HumanAgentUpdate | AIAgentUpdate;
@@ -84,9 +98,20 @@ export type Database = MergeDeep<
     public: {
       Tables: {
         organizations: {
-          Row: { extra: OrganizationExtra | null };
-          Insert: { extra?: OrganizationExtra | null };
-          Update: { extra?: OrganizationExtra | null };
+          Row: {
+            extra: OrganizationExtra | null;
+            vault: VaultKeys<OrganizationVault> | null;
+            // Only when selected: `select("*, decrypted_vault")`.
+            decrypted_vault: OrganizationVault | null;
+          };
+          Insert: {
+            extra?: OrganizationExtra | null;
+            vault?: VaultWrite<OrganizationVault> | null;
+          };
+          Update: {
+            extra?: OrganizationExtra | null;
+            vault?: VaultWrite<OrganizationVault> | null;
+          };
         };
         api_keys: {
           Row: {

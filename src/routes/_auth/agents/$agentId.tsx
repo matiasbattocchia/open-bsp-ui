@@ -23,6 +23,7 @@ import TextAreaField from "@/components/TextAreaField";
 import SectionField from "@/components/SectionField";
 import ToolsSection from "@/components/ToolsSection";
 import ApiKeyWarning from "@/components/ApiKeyWarning";
+import { secretsApart, withSecrets } from "@/utils/AgentUtils";
 
 export const Route = createFileRoute("/_auth/agents/$agentId")({
   component: AgentDetail,
@@ -52,15 +53,13 @@ function AgentDetail() {
     setProvider(isKnown ? apiUrl : "custom");
   }, [agent]);
 
-  // Normalize agent data to ensure tools is always an array
+  // The form edits the secrets in their places in extra; they are kept in
+  // the agent's vault.
   const normalizedAgent = useMemo(() => {
     if (!agent) return undefined;
     return {
       ...agent,
-      extra: {
-        ...agent.extra,
-        tools: agent.extra?.tools ?? [],
-      },
+      extra: withSecrets(agent.extra, agent.decrypted_vault),
     };
   }, [agent]);
 
@@ -111,7 +110,12 @@ function AgentDetail() {
         <SectionBody>
           <form
             id="agent-form"
-            onSubmit={handleSubmit((data) => updateAgent.mutate(data))}
+            onSubmit={handleSubmit((data) =>
+              updateAgent.mutate({
+                ...data,
+                ...secretsApart(data.extra, agent.vault),
+              }),
+            )}
           >
             {/* Root view fields */}
             <label>

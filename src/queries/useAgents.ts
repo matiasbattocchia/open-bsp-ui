@@ -9,8 +9,9 @@ import {
   supabase,
 } from "@/supabase/client";
 import useBoundStore from "@/stores/useBoundStore";
-import { type CachedResponse, queryKeys } from "./queryKeys";
+import { queryKeys } from "./queryKeys";
 
+// An agent with its secrets (decrypted_vault): null but for admins and owners.
 export function useAgent<T = AgentRow>(id: string) {
   const userId = useBoundStore((state) => state.ui.user?.id);
   const orgId = useBoundStore((state) => state.ui.activeOrgId);
@@ -20,7 +21,7 @@ export function useAgent<T = AgentRow>(id: string) {
     queryFn: async () =>
       await supabase
         .from("agents")
-        .select()
+        .select("*, decrypted_vault")
         .eq("id", id)
         .throwOnError()
         .single(),
@@ -208,10 +209,10 @@ export function useCreateAgent() {
       void queryClient.invalidateQueries({
         queryKey: queryKeys.agents.all(orgId),
       });
-      queryClient.setQueryData<CachedResponse<AgentRow>>(
-        queryKeys.agents.detail(orgId, data.id),
-        (old) => (old ? { ...old, data } : { data, error: null }),
-      );
+      // A write's return can't take decrypted_vault beside `*`: read again.
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.agents.detail(orgId, data.id),
+      });
     },
   });
 }
@@ -224,9 +225,14 @@ export function useUpdateAgent() {
       // No active organization check because invitations don't have an organization_id
       if (!data.id) throw new Error("No agent id");
 
+      // Read only: the vault is written through `vault`.
+      const row = { ...data } as AgentUpdate & { decrypted_vault?: unknown };
+      delete row.decrypted_vault;
+      delete row.vault_id;
+
       const { data: agent } = await supabase
         .from("agents")
-        .update(data)
+        .update(row)
         .eq("id", data.id)
         .select()
         .single()
@@ -238,13 +244,11 @@ export function useUpdateAgent() {
       void queryClient.invalidateQueries({
         queryKey: queryKeys.agents.all(data.organization_id),
       });
-      // Use function updater to preserve the Supabase response wrapper.
-      // queryFn returns { data: AgentRow, ... } and select does data.data,
-      // so setting a raw AgentRow would make select return undefined.
-      queryClient.setQueryData<CachedResponse<AgentRow>>(
-        queryKeys.agents.detail(data.organization_id, variables.id),
-        (old) => (old ? { ...old, data } : old),
-      );
+      // Read again rather than set: a write's return can't take
+      // decrypted_vault beside `*`.
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.agents.detail(data.organization_id, variables.id),
+      });
     },
   });
 }

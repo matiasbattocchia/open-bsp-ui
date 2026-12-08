@@ -14,6 +14,7 @@ import TextAreaField from "@/components/TextAreaField";
 import SectionField from "@/components/SectionField";
 import ToolsSection from "@/components/ToolsSection";
 import ApiKeyWarning from "@/components/ApiKeyWarning";
+import { secretsApart } from "@/utils/AgentUtils";
 
 export const Route = createFileRoute("/_auth/agents/new")({
   component: AddAgent,
@@ -108,13 +109,16 @@ function AddAgent() {
   }, [creditModels, getValues, setValue]);
 
   const onSubmit = (data: AIAgentInsert) => {
-    createAgent.mutate(data, {
-      onSuccess: (agent) =>
-        navigate({
-          to: `/agents/${agent.id}`,
-          hash: (prevHash) => prevHash!,
-        }),
-    });
+    createAgent.mutate(
+      { ...data, ...secretsApart(data.extra) },
+      {
+        onSuccess: (agent) =>
+          navigate({
+            to: `/agents/${agent.id}`,
+            hash: (prevHash) => prevHash!,
+          }),
+      },
+    );
   };
 
   return (

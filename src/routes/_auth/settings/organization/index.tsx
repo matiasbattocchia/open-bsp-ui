@@ -98,7 +98,10 @@ function EditOrganization() {
       <SectionBody>
         <form
           id="org-form"
-          onSubmit={handleSubmit((data) => updateOrg.mutate(data))}
+          onSubmit={handleSubmit((data) =>
+            // The vault's markers are not written back.
+            updateOrg.mutate({ ...data, vault: undefined }),
+          )}
         >
           <label>
             <div className="label">{t("Nombre")}</div>

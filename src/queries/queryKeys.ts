@@ -38,6 +38,7 @@ export const queryKeys = {
   organizations: {
     all: () => ["organizations"] as const,
     detail: (id: NullableId) => ["organizations", id] as const,
+    vault: (id: NullableId) => ["organizations", id, "vault"] as const,
     addresses: (orgId: NullableId) =>
       [orgId, "organizations_addresses"] as const,
     addressDetail: (orgId: NullableId, address: NullableId) =>
