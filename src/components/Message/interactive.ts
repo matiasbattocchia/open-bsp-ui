@@ -2,6 +2,7 @@ import type {
   ButtonMessage,
   InteractiveMessage,
 } from "@/supabase/types/whatsapp_webhook_message_types";
+import type { OutgoingInteractiveObject } from "@/supabase/types/whatsapp_endpoint_types";
 
 /**
  * An interactive reply as markdown, so the text bubble renders it instead of
@@ -51,4 +52,37 @@ export function tapText(content: {
     return (content.data as ButtonMessage["button"] | undefined)?.text || null;
   }
   return null;
+}
+
+// The interactive types we send. A reply to one has a type of its own
+// (button_reply, list_reply), and a WhatsApp Web bot's menu none, so neither
+// reads as one of these.
+const SENT_TYPES = ["button", "list", "cta_url", "location_request_message"];
+
+/**
+ * A sent interactive message's data (reply buttons, a list, a URL button, a
+ * location request), as Meta received it. Undefined for anything else.
+ */
+export function sentInteractive(content: {
+  type: string;
+  kind: string;
+  data?: unknown;
+}): OutgoingInteractiveObject | undefined {
+  if (content.type !== "data" || content.kind !== "interactive") return;
+  const data = content.data as { type?: string } | undefined;
+  return data?.type && SENT_TYPES.includes(data.type)
+    ? (data as OutgoingInteractiveObject)
+    : undefined;
+}
+
+/**
+ * An interactive message as a line of text, where one stands for it (a chat
+ * list's preview, a quote): what a contact tapped, or the body of one we sent.
+ */
+export function interactiveText(content: {
+  type: string;
+  kind: string;
+  data?: unknown;
+}): string | null {
+  return tapText(content) ?? sentInteractive(content)?.body?.text ?? null;
 }

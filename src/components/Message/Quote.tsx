@@ -1,6 +1,6 @@
 import { type ReactNode } from "react";
 import { ExternalLink, X } from "lucide-react";
-import { tapText } from "./interactive";
+import { interactiveText } from "./interactive";
 import {
   type MessageRow,
   contactName,
@@ -63,8 +63,8 @@ function summary(
   if (content.kind === "unsupported") {
     return { text: unsupportedLabel(content, t) };
   }
-  const tapped = tapText(content);
-  if (tapped !== null) return { text: tapped };
+  const interactive = interactiveText(content);
+  if (interactive !== null) return { text: interactive };
 
   return {
     text:

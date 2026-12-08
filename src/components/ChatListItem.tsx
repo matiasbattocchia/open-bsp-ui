@@ -45,7 +45,7 @@ import { useMediaUrl } from "@/queries/useStoredImage";
 import { useSeen } from "@/hooks/useSeen";
 import { formatPhoneNumber, nameInitials } from "@/utils/FormatUtils";
 import { useNavigate } from "@tanstack/react-router";
-import { tapText } from "./Message/interactive";
+import { interactiveText } from "./Message/interactive";
 import { isReaction, isRemoval, reactionEmoji } from "@/utils/ReactionUtils";
 
 export function mediaPreview(
@@ -535,7 +535,7 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
                     (preview.content.text ??
                       (preview.content.kind === "template"
                         ? preview.content.data.name
-                        : (tapText(preview.content) ??
+                        : (interactiveText(preview.content) ??
                           JSON.stringify(preview.content.data))))}
                   {(preview?.content.type === "file" ||
                     preview?.content.type === "parts" ||
