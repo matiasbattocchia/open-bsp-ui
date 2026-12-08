@@ -33,6 +33,7 @@ import AvatarComponent from "@/components/Avatar";
 import { useAgent } from "@/queries/useAgents";
 import useBoundStore from "@/stores/useBoundStore";
 import { useContactAddress } from "@/queries/useContactsAddresses";
+import { useContactName } from "@/queries/useContacts";
 import { formatPhoneNumber } from "@/utils/FormatUtils";
 import { sentInteractive, tapText } from "@/components/Message/interactive";
 import { sentInteractiveButtons } from "./SentInteractive";
@@ -659,8 +660,18 @@ function MessageContent(
     props.message.service,
     isGroupIncoming ? props.message.sender_address : undefined,
   );
+  const personName = useContactName(
+    isGroupIncoming
+      ? {
+          service: props.message.service,
+          address: props.message.sender_address!,
+          extra: senderContact?.extra,
+        }
+      : null,
+  );
   const senderName = isGroupIncoming
-    ? contactName(senderContact?.extra) ||
+    ? personName ||
+      contactName(senderContact?.extra) ||
       formatPhoneNumber(props.message.sender_address!)
     : undefined;
 

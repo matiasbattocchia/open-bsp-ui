@@ -10,6 +10,7 @@ import {
   useContactAddress,
 } from "@/queries/useContactsAddresses";
 import { useMediaUrl } from "@/queries/useStoredImage";
+import { useContactName } from "@/queries/useContacts";
 import {
   contactName,
   type InstagramContactAddressExtra,
@@ -37,6 +38,11 @@ export default function Header() {
     service,
     peer,
   );
+  const personName = useContactName(
+    service && peer
+      ? { service, address: peer, extra: contactAddress?.extra }
+      : null,
+  );
 
   // Instagram and TikTok contacts both read as @username.
   const publicationName = usePublicationName(conversation);
@@ -49,11 +55,13 @@ export default function Header() {
       : null;
   const picture = useMediaUrl(contactPicture(contactAddress), true);
 
-  // Nearest name first: the address-book entry (saved name over push name,
-  // see contactName), then the conversation. A group or channel finds no
-  // entry, so its subject wins by falling through.
+  // Nearest name first: the contact a member keeps (see useContactName), the
+  // address-book entry (saved name over push name, see contactName), then the
+  // conversation. A group or channel finds no entry, so its subject wins by
+  // falling through.
   const convName =
     publicationName ||
+    personName ||
     contactName(contactAddress?.extra) ||
     (igExtra?.username ? `@${igExtra.username}` : undefined) ||
     conversation?.name;

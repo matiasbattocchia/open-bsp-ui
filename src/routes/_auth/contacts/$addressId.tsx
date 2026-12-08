@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import SectionHeader from "@/components/SectionHeader";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -11,13 +12,21 @@ import {
 import SectionBody from "@/components/SectionBody";
 import SectionFooter from "@/components/SectionFooter";
 import CopyButton from "@/components/CopyButton";
-import { ContactPicture } from "@/components/ContactAvatar";
+import { ContactPicture, PersonAvatar } from "@/components/ContactAvatar";
+import SectionItem from "@/components/SectionItem";
+import SearchBar from "@/components/SearchBar";
+import {
+  contactsHolding,
+  entryOf,
+  useContacts,
+  useUpdateContact,
+} from "@/queries/useContacts";
 import { keyTitle, useAccountsByKey } from "@/components/AccountFilter";
 import { accountKey } from "@/hooks/useChatRows";
 import useBoundStore from "@/stores/useBoundStore";
 import { openConversation } from "@/utils/ConversationUtils";
 import { type ContactAddressRow, contactName } from "@/supabase/client";
-import { formatPhoneNumber } from "@/utils/FormatUtils";
+import { formatPhoneNumber, isIncludedIn } from "@/utils/FormatUtils";
 import type { Database } from "@/supabase/db_types";
 
 type Service = Database["public"]["Enums"]["service"];
@@ -152,6 +161,8 @@ function ContactDetail() {
             />
           </label>
         </form>
+
+        <ContactsOf row={entry} />
       </SectionBody>
 
       {CHAT_BY_ADDRESS.includes(entry.service) && (
@@ -169,132 +180,107 @@ function ContactDetail() {
   );
 }
 
-// Members only read contacts: the services file them (contacts_addresses is
-// read only). Editing a name and deleting wait for the contacts table, with
-// this form; it imports useForm, Button, useDeleteContactAddress,
-// useUpdateContactAddress and WhatsAppContactAddressExtra.
-/*
-function ContactEdit() {
+/**
+ * The contacts that hold this address, each opening its page, and the ways to
+ * put it in one: a new contact that starts from it, or an existing one.
+ */
+function ContactsOf({ row }: { row: ContactAddressRow }) {
   const { translate: t } = useTranslation();
   const navigate = useNavigate();
-  const { addressId } = Route.useParams();
-  const [service, orgAddress, ...rest] = addressId.split("~");
-  const address = rest.join("~");
+  const { data: contacts } = useContacts();
+  const updateContact = useUpdateContact();
+  const [picking, setPicking] = useState(false);
+  const [term, setTerm] = useState("");
 
-  const { data: entry } = useContactAddress(
-    orgAddress,
-    service as Service,
-    address,
-  );
-  const deleteAddress = useDeleteContactAddress();
-  const updateAddress = useUpdateContactAddress();
+  const holding = contactsHolding(contacts, row);
+  const choices = (contacts ?? [])
+    .filter(
+      (contact) =>
+        !holding.includes(contact) && isIncludedIn(term.trim(), contact.name),
+    )
+    .slice(0, 5);
 
-  // A synced entry mirrors the service's address book — only the service
-  // writes it (RLS refuses member updates and deletes).
-  const synced =
-    (entry?.extra as WhatsAppContactAddressExtra | null)?.synced?.action ===
-    "add";
-
-  const name = contactName(entry?.extra);
-
-  const {
-    register,
-    handleSubmit,
-    formState: { isDirty, isValid },
-  } = useForm<{ name: string }>({
-    values: { name: name ?? "" },
-  });
+  const open = (contactId: string) =>
+    navigate({
+      to: "/contacts/people/$contactId",
+      params: { contactId },
+      hash: (prevHash) => prevHash!,
+    });
 
   return (
-    entry && (
-      <>
-        <SectionHeader
-          title={name || t("Sin nombre")}
-          onDelete={
-            synced
-              ? undefined
-              : () => {
-                  deleteAddress.mutate(entry, {
-                    onSuccess: () =>
-                      navigate({ to: "..", hash: (prevHash) => prevHash! }),
-                  });
-                }
-          }
-          deleteLoading={deleteAddress.isPending}
+    <div className="mt-[24px]">
+      <div className="label pl-[10px]">{t("Contacto")}</div>
+
+      {holding.map((contact) => (
+        <SectionItem
+          key={contact.id}
+          title={contact.name}
+          description={contact.notes ?? undefined}
+          aside={<PersonAvatar name={contact.name} />}
+          onClick={() => void open(contact.id)}
         />
+      ))}
 
-        <SectionBody>
-          <form
-            id="contact-form"
-            onSubmit={handleSubmit((data) =>
-              updateAddress.mutate({
-                organization_address: entry.organization_address,
-                service: entry.service,
-                address: entry.address,
-                extra: { name: data.name },
-              }),
-            )}
+      <div className="flex gap-[8px] pl-[10px] pt-[8px]">
+        <button
+          type="button"
+          className="secondary"
+          onClick={() =>
+            navigate({
+              to: "/contacts/new",
+              search: { address: addressId(row) },
+              hash: (prevHash) => prevHash!,
+            })
+          }
+        >
+          {t("Crear contacto")}
+        </button>
+        {!!contacts?.length && (
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => setPicking(!picking)}
           >
-            <label>
-              <div className="label">
-                {t("Nombre")} {synced ? "(" + t("Sincronizado") + ")" : ""}
-              </div>
-              <input
-                type="text"
-                className="text"
-                placeholder={t("Nombre del contacto")}
-                readOnly={synced}
-                {...register("name")}
-              />
-            </label>
-
-            <label>
-              <div className="label">{t("Teléfono")}</div>
-              <input
-                type="tel"
-                className="text"
-                value={
-                  entry.service === "whatsapp" ||
-                  entry.service === "whatsapp-web"
-                    ? formatPhoneNumber(entry.address)
-                    : entry.address
-                }
-                readOnly
-              />
-            </label>
-
-            <label>
-              <div className="label">{t("Cuenta")}</div>
-              <input
-                type="text"
-                className="text"
-                value={
-                  entry.service === "whatsapp" ||
-                  entry.service === "whatsapp-web"
-                    ? formatPhoneNumber(entry.organization_address)
-                    : entry.organization_address
-                }
-                readOnly
-              />
-            </label>
-          </form>
-        </SectionBody>
-
-        {!synced && (
-          <SectionFooter>
-            <Button
-              form="contact-form"
-              type="submit"
-              invalid={!isValid || !isDirty}
-              loading={updateAddress.isPending}
-              className="primary"
-            >
-              {t("Actualizar")}
-            </Button>
-          </SectionFooter>
+            {t("Agregar a contacto")}
+          </button>
         )}
-      </>
-    )
+      </div>
+
+      {picking && (
+        <div className="pt-[12px]">
+          <SearchBar
+            value={term}
+            onChange={setTerm}
+            placeholder={t("Buscar contactos")}
+            size="small"
+            autoFocus
+            className="pl-[10px] pb-[8px] flex"
+          />
+          {choices.map((contact) => (
+            <SectionItem
+              key={contact.id}
+              title={contact.name}
+              description={contact.notes ?? undefined}
+              aside={<PersonAvatar name={contact.name} />}
+              disabled={updateContact.isPending}
+              onClick={() =>
+                updateContact.mutate(
+                  {
+                    id: contact.id,
+                    addresses: [...contact.addresses, entryOf(row)],
+                  },
+                  { onSuccess: () => void open(contact.id) },
+                )
+              }
+            />
+          ))}
+          {!choices.length && (
+            <div className="pl-[10px] py-[8px] text-[14px] text-muted-foreground">
+              {t("Sin resultados para")} "{term}"
+            </div>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
-*/

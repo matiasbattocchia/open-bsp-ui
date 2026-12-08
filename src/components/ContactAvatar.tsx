@@ -87,3 +87,25 @@ export function ContactPicture({ row }: { row: ContactAddressRow }) {
     </div>
   );
 }
+
+/** A contact, a person or an entity the members keep: their initials. */
+export function PersonAvatar({
+  name,
+  size = 40,
+}: {
+  name: string;
+  size?: 40 | 96;
+}) {
+  return (
+    <div className={size === 96 ? "flex justify-center mb-[12px]" : ""}>
+      <Avatar
+        fallback={nameInitials(name || "?")}
+        size={size}
+        className={
+          "bg-primary/10 text-primary border border-border " +
+          (size === 96 ? "text-[32px]" : "text-[14px]")
+        }
+      />
+    </div>
+  );
+}

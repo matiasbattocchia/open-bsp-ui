@@ -232,6 +232,30 @@ export type ContactAddressInsert =
 export type ContactAddressUpdate =
   Database["public"]["Tables"]["contacts_addresses"]["Update"];
 
+/**
+ * A contact's address, one of three kinds, each telling what it is by its
+ * keys: a number (digits, country code first), which reaches the person on
+ * whatsapp and whatsapp-web alike; a service's own id; a handle, lowercase
+ * without its @.
+ */
+export type ContactEntry =
+  | { phone: string }
+  | { service: Database["public"]["Enums"]["service"]; address: string }
+  | { service: Database["public"]["Enums"]["service"]; username: string };
+
+export type ContactRow = Omit<
+  Database["public"]["Tables"]["contacts"]["Row"],
+  "addresses"
+> & { addresses: ContactEntry[] };
+export type ContactInsert = Omit<
+  Database["public"]["Tables"]["contacts"]["Insert"],
+  "addresses"
+> & { addresses?: ContactEntry[] };
+export type ContactUpdate = Omit<
+  Database["public"]["Tables"]["contacts"]["Update"],
+  "addresses"
+> & { addresses?: ContactEntry[] };
+
 export type AgentRow = Database["public"]["Tables"]["agents"]["Row"];
 export type AgentInsert = Database["public"]["Tables"]["agents"]["Insert"];
 export type AgentUpdate = Database["public"]["Tables"]["agents"]["Update"];

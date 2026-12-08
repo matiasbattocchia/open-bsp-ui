@@ -44,6 +44,7 @@ import {
 import { useMediaUrl } from "@/queries/useStoredImage";
 import { useSeen } from "@/hooks/useSeen";
 import { formatPhoneNumber, nameInitials } from "@/utils/FormatUtils";
+import { useContactName } from "@/queries/useContacts";
 import { useNavigate } from "@tanstack/react-router";
 import { interactiveText } from "./Message/interactive";
 import { isReaction, isRemoval, reactionEmoji } from "@/utils/ReactionUtils";
@@ -215,6 +216,15 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
     conversation?.service,
     peer,
   );
+  const personName = useContactName(
+    conversation && peer
+      ? {
+          service: conversation.service,
+          address: peer,
+          extra: contactAddress?.extra,
+        }
+      : null,
+  );
 
   const { data: agent } = useCurrentAgent();
   const { data: agents } = useCurrentAgents();
@@ -245,6 +255,15 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
     conversation?.organization_address,
     conversation?.service,
     previewSenderAddress,
+  );
+  const previewPersonName = useContactName(
+    conversation && previewSenderAddress
+      ? {
+          service: conversation.service,
+          address: previewSenderAddress,
+          extra: previewSender?.extra,
+        }
+      : null,
   );
 
   const membershipExtra = useBoundStore((state) =>
@@ -337,14 +356,16 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
   const [avatarRef, avatarSeen] = useSeen<HTMLDivElement>();
   const picture = useMediaUrl(contactPicture(contactAddress), avatarSeen);
 
-  // Nearest name first: the address-book entry (saved name over push name,
-  // see contactName), then the conversation. The conversation's name is last
-  // because it is the connector's — a profile name at the time the row was
-  // minted — while the entry's is ours, and renaming one should be visible.
-  // On a group or a channel there is no entry, so the subject wins by falling
-  // through; no special case needed.
+  // Nearest name first: the contact a member keeps (see useContactName), the
+  // address-book entry (saved name over push name, see contactName), then the
+  // conversation. The conversation's name is last because it is the
+  // connector's — a profile name at the time the row was minted — while the
+  // entry's is ours, and renaming one should be visible. On a group or a
+  // channel there is no entry, so the subject wins by falling through; no
+  // special case needed.
   const name =
     publicationName ||
+    personName ||
     contactName(contactAddress?.extra) ||
     (igExtra?.username ? `@${igExtra.username}` : undefined) ||
     conversation?.name;
@@ -478,7 +499,8 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
                 {/* Group sender prefix, as in WhatsApp Web */}
                 {previewSenderAddress && preview === mostRecent && (
                   <div className="text-[14px] mr-1 shrink-0 max-w-[45%] truncate">
-                    {contactName(previewSender?.extra) ||
+                    {previewPersonName ||
+                      contactName(previewSender?.extra) ||
                       formatPhoneNumber(previewSenderAddress)}
                     :
                   </div>

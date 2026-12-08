@@ -13,6 +13,7 @@ import { useObjectUrl } from "@/hooks/useObjectUrl";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useCurrentAgents } from "@/queries/useAgents";
 import { useContactAddress } from "@/queries/useContactsAddresses";
+import { useContactName } from "@/queries/useContacts";
 import { useCurrentOrganization } from "@/queries/useOrganizations";
 import { useStoredImage, useStoredMedia } from "@/queries/useStoredImage";
 import { formatPhoneNumber } from "@/utils/FormatUtils";
@@ -101,16 +102,27 @@ export default function Quote({
     message.service,
     message.agent_id ? undefined : message.sender_address,
   );
+  const personName = useContactName(
+    !message.agent_id && message.sender_address
+      ? {
+          service: message.service,
+          address: message.sender_address,
+          extra: contact?.extra,
+        }
+      : null,
+  );
 
-  // Members by name, me as such; a contact by the name the address book
-  // gives, else the conversation's when it is with them alone.
+  // Members by name, me as such; a contact by the name a member keeps, else
+  // the one the address book gives, else the conversation's when it is with
+  // them alone.
   const author =
     ownAgentId && message.agent_id === ownAgentId
       ? t("Tú")
       : message.agent_id
         ? agents?.find((agent) => agent.id === message.agent_id)?.name || "?"
         : message.sender_address
-          ? contactName(contact?.extra) ||
+          ? personName ||
+            contactName(contact?.extra) ||
             (conversation && !isMultiParty(conversation)
               ? conversation.name
               : undefined) ||

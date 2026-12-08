@@ -601,5 +601,19 @@
   "Reacción a": "Reaction to",
   "Reacción": "Reaction",
   "Todas las cuentas": "All accounts",
-  "Otra herramienta ya tiene este nombre": "Another tool already has this name"
+  "Otra herramienta ya tiene este nombre": "Another tool already has this name",
+  "Agregar a contacto": "Add to contact",
+  "Agregar el número": "Add the number",
+  "Agregar: un número, un @usuario o un nombre": "Add: a number, a @username or a name",
+  "Contacto": "Contact",
+  "Crear contacto": "Create contact",
+  "Direcciones": "Addresses",
+  "En las cuentas": "On the accounts",
+  "Lo que el equipo debería saber": "What the team should know",
+  "Notas": "Notes",
+  "Quitar": "Remove",
+  "Se muestran las más recientes: buscá para encontrar las demás.": "Showing the most recent: search to find the rest.",
+  "Se muestran los primeros": "Showing the first",
+  "También en": "Also in",
+  "en": "on"
 }

@@ -54,6 +54,7 @@ import { Route as AuthIntegrationsWhatsappNewRouteImport } from './routes/_auth/
 import { Route as AuthIntegrationsWhatsappWebNewRouteImport } from './routes/_auth/integrations/whatsapp-web/new'
 import { Route as AuthIntegrationsTiktokNewRouteImport } from './routes/_auth/integrations/tiktok/new'
 import { Route as AuthIntegrationsInstagramNewRouteImport } from './routes/_auth/integrations/instagram/new'
+import { Route as AuthContactsPeopleContactIdRouteImport } from './routes/_auth/contacts/people/$contactId'
 import { Route as AuthIntegrationsWhatsappOrgAddressIdIndexRouteImport } from './routes/_auth/integrations/whatsapp/$orgAddressId/index'
 import { Route as AuthIntegrationsWhatsappWebOrgAddressIdIndexRouteImport } from './routes/_auth/integrations/whatsapp-web/$orgAddressId/index'
 import { Route as AuthIntegrationsTiktokOrgAddressIdIndexRouteImport } from './routes/_auth/integrations/tiktok/$orgAddressId/index'
@@ -309,6 +310,12 @@ const AuthIntegrationsInstagramNewRoute =
     path: '/integrations/instagram/new',
     getParentRoute: () => AuthRoute,
   } as any)
+const AuthContactsPeopleContactIdRoute =
+  AuthContactsPeopleContactIdRouteImport.update({
+    id: '/contacts/people/$contactId',
+    path: '/contacts/people/$contactId',
+    getParentRoute: () => AuthRoute,
+  } as any)
 const AuthIntegrationsWhatsappOrgAddressIdIndexRoute =
   AuthIntegrationsWhatsappOrgAddressIdIndexRouteImport.update({
     id: '/integrations/whatsapp/$orgAddressId/',
@@ -413,6 +420,7 @@ export interface FileRoutesByFullPath {
   '/integrations': typeof AuthIntegrationsIndexRoute
   '/settings': typeof AuthSettingsIndexRoute
   '/usage': typeof AuthUsageIndexRoute
+  '/contacts/people/$contactId': typeof AuthContactsPeopleContactIdRoute
   '/integrations/instagram/new': typeof AuthIntegrationsInstagramNewRoute
   '/integrations/tiktok/new': typeof AuthIntegrationsTiktokNewRoute
   '/integrations/whatsapp-web/new': typeof AuthIntegrationsWhatsappWebNewRoute
@@ -472,6 +480,7 @@ export interface FileRoutesByTo {
   '/integrations': typeof AuthIntegrationsIndexRoute
   '/settings': typeof AuthSettingsIndexRoute
   '/usage': typeof AuthUsageIndexRoute
+  '/contacts/people/$contactId': typeof AuthContactsPeopleContactIdRoute
   '/integrations/instagram/new': typeof AuthIntegrationsInstagramNewRoute
   '/integrations/tiktok/new': typeof AuthIntegrationsTiktokNewRoute
   '/integrations/whatsapp-web/new': typeof AuthIntegrationsWhatsappWebNewRoute
@@ -533,6 +542,7 @@ export interface FileRoutesById {
   '/_auth/integrations/': typeof AuthIntegrationsIndexRoute
   '/_auth/settings/': typeof AuthSettingsIndexRoute
   '/_auth/usage/': typeof AuthUsageIndexRoute
+  '/_auth/contacts/people/$contactId': typeof AuthContactsPeopleContactIdRoute
   '/_auth/integrations/instagram/new': typeof AuthIntegrationsInstagramNewRoute
   '/_auth/integrations/tiktok/new': typeof AuthIntegrationsTiktokNewRoute
   '/_auth/integrations/whatsapp-web/new': typeof AuthIntegrationsWhatsappWebNewRoute
@@ -594,6 +604,7 @@ export interface FileRouteTypes {
     | '/integrations'
     | '/settings'
     | '/usage'
+    | '/contacts/people/$contactId'
     | '/integrations/instagram/new'
     | '/integrations/tiktok/new'
     | '/integrations/whatsapp-web/new'
@@ -653,6 +664,7 @@ export interface FileRouteTypes {
     | '/integrations'
     | '/settings'
     | '/usage'
+    | '/contacts/people/$contactId'
     | '/integrations/instagram/new'
     | '/integrations/tiktok/new'
     | '/integrations/whatsapp-web/new'
@@ -713,6 +725,7 @@ export interface FileRouteTypes {
     | '/_auth/integrations/'
     | '/_auth/settings/'
     | '/_auth/usage/'
+    | '/_auth/contacts/people/$contactId'
     | '/_auth/integrations/instagram/new'
     | '/_auth/integrations/tiktok/new'
     | '/_auth/integrations/whatsapp-web/new'
@@ -1078,6 +1091,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthIntegrationsInstagramNewRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/_auth/contacts/people/$contactId': {
+      id: '/_auth/contacts/people/$contactId'
+      path: '/contacts/people/$contactId'
+      fullPath: '/contacts/people/$contactId'
+      preLoaderRoute: typeof AuthContactsPeopleContactIdRouteImport
+      parentRoute: typeof AuthRoute
+    }
     '/_auth/integrations/whatsapp/$orgAddressId/': {
       id: '/_auth/integrations/whatsapp/$orgAddressId/'
       path: '/integrations/whatsapp/$orgAddressId'
@@ -1188,6 +1208,7 @@ interface AuthRouteChildren {
   AuthIntegrationsIndexRoute: typeof AuthIntegrationsIndexRoute
   AuthSettingsIndexRoute: typeof AuthSettingsIndexRoute
   AuthUsageIndexRoute: typeof AuthUsageIndexRoute
+  AuthContactsPeopleContactIdRoute: typeof AuthContactsPeopleContactIdRoute
   AuthIntegrationsInstagramNewRoute: typeof AuthIntegrationsInstagramNewRoute
   AuthIntegrationsTiktokNewRoute: typeof AuthIntegrationsTiktokNewRoute
   AuthIntegrationsWhatsappWebNewRoute: typeof AuthIntegrationsWhatsappWebNewRoute
@@ -1240,6 +1261,7 @@ const AuthRouteChildren: AuthRouteChildren = {
   AuthIntegrationsIndexRoute: AuthIntegrationsIndexRoute,
   AuthSettingsIndexRoute: AuthSettingsIndexRoute,
   AuthUsageIndexRoute: AuthUsageIndexRoute,
+  AuthContactsPeopleContactIdRoute: AuthContactsPeopleContactIdRoute,
   AuthIntegrationsInstagramNewRoute: AuthIntegrationsInstagramNewRoute,
   AuthIntegrationsTiktokNewRoute: AuthIntegrationsTiktokNewRoute,
   AuthIntegrationsWhatsappWebNewRoute: AuthIntegrationsWhatsappWebNewRoute,

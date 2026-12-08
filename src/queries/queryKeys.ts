@@ -24,7 +24,21 @@ export const queryKeys = {
       [orgId, "api_keys", id] as const,
   },
   contacts: {
+    all: (orgId: NullableId) => [orgId, "contacts"] as const,
+    detail: (orgId: NullableId, id: NullableId) =>
+      [orgId, "contacts", id] as const,
+  },
+  contactsAddresses: {
     all: (orgId: NullableId) => [orgId, "contacts_addresses"] as const,
+    list: (
+      orgId: NullableId,
+      search: string,
+      account: NullableId,
+      limit: number,
+    ) => [orgId, "contacts_addresses", "list", search, account, limit] as const,
+    // The addresses a contact's entries are, by the entries' keys.
+    matching: (orgId: NullableId, keys: string[]) =>
+      [orgId, "contacts_addresses", "matching", keys] as const,
     // contacts_addresses PK is (organization_id, organization_address,
     // service, address): an entry belongs to ONE connection's address book,
     // and the same phone digits may exist under whatsapp AND whatsapp-web.

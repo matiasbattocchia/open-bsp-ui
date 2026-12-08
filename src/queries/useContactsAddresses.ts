@@ -26,7 +26,7 @@ export function useContactAddress(
   const orgId = useBoundStore((state) => state.ui.activeOrgId);
 
   return useQuery({
-    queryKey: queryKeys.contacts.addressDetail(
+    queryKey: queryKeys.contactsAddresses.addressDetail(
       orgId,
       orgAddress,
       service,
@@ -132,142 +132,87 @@ export function contactHandle(row: ContactAddressRow): string {
   );
 }
 
-export function useContactsAddresses() {
+/** The most addresses the list reads: the most recently active first. */
+export const ADDRESSES_LIMIT = 1000;
+
+/** A value as a PostgREST filter takes it, quoted: it may hold , . ( ). */
+export function quoted(value: string): string {
+  return `"${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+}
+
+/**
+ * The organization's contact addresses, the most recently active first, up to
+ * ADDRESSES_LIMIT (or `limit`): those of one account, and those a search finds by name,
+ * username, number or id. The search runs on the server, so it reaches past
+ * what the list shows. Test chats' addresses (local) are left out.
+ */
+export function useContactsAddresses({
+  search,
+  account,
+  limit = ADDRESSES_LIMIT,
+  enabled = true,
+}: {
+  search: string;
+  account?: { service: Service; address: string } | null;
+  limit?: number;
+  enabled?: boolean;
+}) {
   const userId = useBoundStore((state) => state.ui.user?.id);
   const orgId = useBoundStore((state) => state.ui.activeOrgId);
+  const term = search.trim();
+  const accountService = account?.service;
+  const accountAddress = account?.address;
 
   return useQuery({
-    queryKey: queryKeys.contacts.all(orgId),
+    queryKey: queryKeys.contactsAddresses.list(
+      orgId,
+      term,
+      accountService && `${accountService}:${accountAddress}`,
+      limit,
+    ),
     queryFn: async () => {
-      const PAGE_SIZE = 1000;
-      let allData: ContactAddressRow[] = [];
-      let offset = 0;
+      let query = supabase
+        .from("contacts_addresses")
+        .select()
+        .eq("organization_id", orgId!)
+        .neq("service", "local");
 
-      while (true) {
-        const { data: page } = await supabase
-          .from("contacts_addresses")
-          .select()
-          .eq("organization_id", orgId!)
-          .order("address", { ascending: true })
-          .range(offset, offset + PAGE_SIZE - 1)
-          .throwOnError();
-
-        allData = [...allData, ...page];
-        if (page.length < PAGE_SIZE) break;
-        offset += PAGE_SIZE;
+      if (accountService && accountAddress) {
+        query = query
+          .eq("service", accountService)
+          .eq("organization_address", accountAddress);
       }
 
-      return { data: allData };
+      if (term) {
+        // A number as it is written (+54 9 11 …) is searched by its digits,
+        // and an Argentine mobile written without its 9 also with it.
+        const digits = /^[\d\s()+.-]+$/.test(term)
+          ? term.replace(/\D/g, "")
+          : "";
+        const values = digits
+          ? [...new Set([digits, digits.replace(/^54(?=[123])/, "549")])]
+          : [term];
+        query = query.or(
+          values
+            .map((value) => quoted(`*${value}*`))
+            .flatMap((like) => [
+              `extra->>name.ilike.${like}`,
+              `extra->synced->>name.ilike.${like}`,
+              `extra->>username.ilike.${like}`,
+              `extra->>phone_number.ilike.${like}`,
+              `address.ilike.${like}`,
+            ])
+            .join(","),
+        );
+      }
+
+      return await query
+        .order("updated_at", { ascending: false })
+        .limit(limit)
+        .throwOnError();
     },
-    enabled: !!userId && !!orgId,
+    enabled: enabled && !!userId && !!orgId,
     select: (data) => data.data,
+    placeholderData: (previous) => previous,
   });
 }
-
-// Members only read contacts: the services file them (contacts_addresses is
-// read only). The writes below wait for the contacts table; they import
-// useMutation, useQueryClient and ContactAddressInsert.
-/*
-export function useCreateContactAddress() {
-  const queryClient = useQueryClient();
-  const orgId = useBoundStore((state) => state.ui.activeOrgId);
-
-  return useMutation({
-    mutationFn: async (data: Omit<ContactAddressInsert, "organization_id">) => {
-      if (!orgId) throw new Error("No active organization");
-
-      const { data: row } = await supabase
-        .from("contacts_addresses")
-        .insert({ ...data, organization_id: orgId })
-        .select()
-        .single()
-        .throwOnError();
-
-      return row;
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.contacts.all(orgId),
-      });
-    },
-  });
-}
-
-// Only non-synced entries are the member's to write: a synced one mirrors the
-// service's address book and RLS refuses the update.
-export function useUpdateContactAddress() {
-  const queryClient = useQueryClient();
-  const orgId = useBoundStore((state) => state.ui.activeOrgId);
-
-  return useMutation({
-    mutationFn: async (
-      data: Pick<
-        ContactAddressRow,
-        "organization_address" | "service" | "address"
-      > &
-        Pick<ContactAddressInsert, "extra" | "status">,
-    ) => {
-      if (!orgId) throw new Error("No active organization");
-
-      const { organization_address, service, address, ...patch } = data;
-
-      const { data: row } = await supabase
-        .from("contacts_addresses")
-        .update(patch)
-        .eq("organization_id", orgId)
-        .eq("organization_address", organization_address)
-        .eq("service", service)
-        .eq("address", address)
-        .select()
-        .single()
-        .throwOnError();
-
-      return row;
-    },
-    onSuccess: (row) => {
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.contacts.all(orgId),
-      });
-      queryClient.setQueryData(
-        queryKeys.contacts.addressDetail(
-          orgId,
-          row.organization_address,
-          row.service,
-          row.address,
-        ),
-        { data: row },
-      );
-    },
-  });
-}
-
-export function useDeleteContactAddress() {
-  const queryClient = useQueryClient();
-  const orgId = useBoundStore((state) => state.ui.activeOrgId);
-
-  return useMutation({
-    mutationFn: async (
-      data: Pick<
-        ContactAddressRow,
-        "organization_address" | "service" | "address"
-      >,
-    ) => {
-      if (!orgId) throw new Error("No active organization");
-
-      await supabase
-        .from("contacts_addresses")
-        .delete()
-        .eq("organization_id", orgId)
-        .eq("organization_address", data.organization_address)
-        .eq("service", data.service)
-        .eq("address", data.address)
-        .throwOnError();
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.contacts.all(orgId),
-      });
-    },
-  });
-}
-*/

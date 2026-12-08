@@ -6,6 +6,8 @@ import { Filters } from "@/stores/uiSlice";
 import { type ChatRow, useChatRows } from "@/hooks/useChatRows";
 import Fuse from "fuse.js";
 import { useTranslation } from "@/hooks/useTranslation";
+import { contactsHolding, useContacts } from "@/queries/useContacts";
+import { peerAddress } from "@/supabase/client";
 
 export type ConvMetadata = ChatRow;
 
@@ -37,12 +39,29 @@ const ChatList = ({ header }: { header?: ReactNode }) => {
   const setSearchPattern = useBoundStore((state) => state.ui.setSearchPattern);
 
   const { rows, account, inFilter } = useChatRows();
+  const { data: contacts } = useContacts();
   let items: ConvMetadata[] = rows.filter((row) => inFilter(row, filterName));
 
   if (searchPattern) {
+    // A direct chat is also found by the name of the contact who holds it.
     const fuse = new Fuse(items, {
       threshold: 0.4,
-      keys: ["conv.name", "conv.address"],
+      keys: [
+        "conv.name",
+        "conv.address",
+        {
+          name: "contact",
+          getFn: ({ conv }) => {
+            const peer = peerAddress(conv);
+            return peer
+              ? (contactsHolding(contacts, {
+                  service: conv.service,
+                  address: peer,
+                })[0]?.name ?? "")
+              : "";
+          },
+        },
+      ],
     });
     items = fuse.search(searchPattern).map((r) => r.item);
   } else {

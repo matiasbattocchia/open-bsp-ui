@@ -4,6 +4,7 @@ import { SmilePlus } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useCurrentAgents } from "@/queries/useAgents";
 import { useContactAddress } from "@/queries/useContactsAddresses";
+import { useContactName } from "@/queries/useContacts";
 import {
   contactName,
   type InstagramContactAddressExtra,
@@ -26,6 +27,11 @@ function ReactorName({ reaction }: { reaction: Reaction }) {
     row.service,
     contact,
   );
+  const personName = useContactName(
+    contact
+      ? { service: row.service, address: contact, extra: address?.extra }
+      : null,
+  );
 
   if (row.agent_id) {
     return <>{agents?.find((a) => a.id === row.agent_id)?.name || "?"}</>;
@@ -38,7 +44,8 @@ function ReactorName({ reaction }: { reaction: Reaction }) {
     ?.username;
   return (
     <>
-      {contactName(address?.extra) ||
+      {personName ||
+        contactName(address?.extra) ||
         (username ? `@${username}` : formatPhoneNumber(contact))}
     </>
   );
