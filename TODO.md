@@ -28,10 +28,12 @@
 - [x] (feat) Respond to invitation
 
 - [ ] (enhancement) Eliminated agent messages display name
+  - Deleting an agent sets `messages.agent_id` to null (`on delete set null`): the author is gone, so the fix starts in the API (soft-delete agents, or keep the name on the message)
 
 - [ ] (enhancement) Display form errors (like in /templates)
 
 - [ ] (enhancement) Not found section message for conversations, contacts, etc. (like in /templates)
+  - Lists have empty states (chats, contacts search); detail routes (contact, agent, webhook, API key, member) still show nothing for an unknown id
 
 - [ ] (enhancement) Loader (spinner or skeleton) for list and detail views (like in /templates)
 
@@ -39,11 +41,13 @@
 
 - [x] (bug) Error internal messages are shown as incoming in test conversations
 
-- [ ] (feat) Modals (delete confirmation)
+- [x] (feat) Modals (delete confirmation)
+  - Done without modals: the trash arms, a second click deletes; deleting the organization asks for its name typed back
 
 - [x] (feat) Annotator configuration
 
 - [ ] (feat) Client-side cache using IndexedDB
+  - `src/utils/IdbUtils.ts` has a message cache (idb-keyval) that nothing uses; only `resetAuthorizedCache` is called
 
 - [x] (enhancement) Hide empty conversations from the chat list
 
@@ -65,8 +69,16 @@ If redirected to organizations/new from this URL, the cancel button returns to S
 
 - [ ] (enhancement) Display email in member view (should be made available at extra so we don't need RLS to read auth.users)
 
-- [ ] (enhancement) Show more... could improve (it counts chars but many new lines can make it show more than expected)
+- [x] (enhancement) Show more... could improve (it counts chars but many new lines can make it show more than expected)
+  - Measures the rendered height now
 
 - [x] (feat) Video messages
 
-- [ ] (enhancement) Manual contact creation hardcodes `service: "whatsapp"` for new addresses (useCreateContact / useUpdateContact). A manually created contact won't auto-link to a `whatsapp-web` conversation row — add a service selector or infer it. "Same human" linking across services is the backend's `contacts.contact_id` job.
+- [x] (enhancement) Manual contact creation hardcodes `service: "whatsapp"` for new addresses (useCreateContact / useUpdateContact). A manually created contact won't auto-link to a `whatsapp-web` conversation row — add a service selector or infer it. "Same human" linking across services is the backend's `contacts.contact_id` job.
+  - A new contact picks the account it belongs to, and takes its service
+
+- [ ] (bug) A received location renders as JSON (seed: Fox's chat)
+
+- [ ] (feat) Older messages: a chat shows only what `init_data` loaded (its last 10 messages, `p_per_conversation`); scrolling up loads nothing. `fetchConversationMessages` (`src/utils/IdbUtils.ts`) exists but nothing calls it
+
+- [ ] (enhancement) WhatsApp Web bridge menus show only their body: the options (`data.options`) and links (`data.links`) don't render (seed: Villager Bank's chat)
