@@ -10,6 +10,29 @@ Read the [OpenBSP API README](../open-bsp-api/README.md) for project context,
 architecture, deployment, and **local development workflow** (database schema
 changes, migrations, type generation).
 
+## Testing locally
+
+The UI runs against the API's local Supabase stack (`supabase start` in
+`../open-bsp-api`). `.env` holds DEV, PROD and LOCAL blocks; the last one
+defined wins, and LOCAL is last. Reuse a running dev server (Vite picks up
+edits); see the dev-server notes in memory before starting one.
+
+- **Log in** at `http://localhost:<port>/login?email=true`: the flag shows an
+  email and password form instead of Google sign-in. The users are the seed's
+  (`auth.users` in `../open-bsp-api/supabase/seed.sql`, each user's password
+  is in its `crypt(...)`). Mountain Peaks holds most of the test data.
+- **Seed data** loads with `supabase db reset`, which wipes the local
+  database; to add new seed rows to a running one, run just those statements
+  with `psql` (port 54322).
+
+### Mock data for UI features
+
+A UI feature that shows a new kind of data leaves mock rows of it in
+`../open-bsp-api/supabase/seed.sql`, stored as the webhook or dispatcher
+would store them, so the next person can see it without a real account.
+Every message row states its `status`: the default is `pending`, which would
+dispatch it or wake an agent.
+
 ## Before committing
 
 Run **`npm run check`** (prettier + eslint + tsc — the exact CI gate in
