@@ -85,9 +85,6 @@ export function secretsApart(
   return {
     extra: {
       ...rest,
-      // A key an older client left in extra leaves it. Written with the
-      // vault, the null is not copied there.
-      ...(held !== undefined && { api_key: null as unknown as undefined }),
       tools: extra?.tools?.map(withoutSecrets),
     },
     vault: { api_key: apiKey || null, tools },

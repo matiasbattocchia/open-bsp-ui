@@ -28,6 +28,8 @@ export type PreprocessingConfig = {
   mode?: "active" | "inactive";
   /** A Google model; on our key, one priced in billing.costs (useCreditModels). */
   model?: string;
+  // @ui-divergence: the form's place for the vault's key (OrganizationVault),
+  // as extra refuses it.
   api_key?: string;
   language?: string;
   extra_prompt?: string;
@@ -382,6 +384,8 @@ export type LocalMCPToolConfig = {
     url: string;
     // @ui-divergence: `product` includes "openbsp" (API: "calendar" | "sheets").
     product?: "calendar" | "sheets" | "openbsp";
+    // Kept in the agent's vault under the label (AgentVault), as extra
+    // refuses them: agent-client puts them here to run the tool.
     headers?: Record<string, string>;
     allowed_tools?: string[];
     files?: string[];
@@ -401,6 +405,8 @@ export type LocalHTTPToolConfig = {
   type: "http";
   label: string; // client label
   config: {
+    // Kept in the agent's vault under the label (AgentVault), as extra
+    // refuses them: agent-client puts them here to run the tool.
     headers?: Record<string, string>;
     url?: string;
     methods?: string[];
@@ -451,6 +457,8 @@ export type AIAgentExtra = {
   welcome_message?: string;
   description?: string;
   api_url?: string;
+  // @ui-divergence: the form's place for the vault's key (AgentVault), as
+  // extra refuses it.
   api_key?: string;
   model?: string;
   protocol?: "chat_completions" | "responses";

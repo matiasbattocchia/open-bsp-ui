@@ -83,15 +83,7 @@ function MediaPreprocessingSettings() {
               extra?.media_preprocessing ?? {};
             updateOrg.mutate({
               ...data,
-              extra: {
-                ...extra,
-                // A key an older client left in extra leaves it. Written
-                // with the vault, the null is not copied there.
-                media_preprocessing: {
-                  ...settings,
-                  api_key: null as unknown as undefined,
-                },
-              },
+              extra: { ...extra, media_preprocessing: settings },
               vault: { media_preprocessing: { api_key: apiKey || null } },
             });
           })}
