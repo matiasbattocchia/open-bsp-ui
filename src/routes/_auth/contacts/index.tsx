@@ -128,6 +128,19 @@ function ListContacts() {
   // filter already does.
   const sayAccount = accounts.length > 1 && !account;
 
+  // A contact's main address, its first number or handle (else its first),
+  // and how many more it has.
+  const summary = (contact: ContactRow) => {
+    const main =
+      contact.addresses.find((entry) => !("address" in entry)) ??
+      contact.addresses[0];
+    if (!main) return undefined;
+    const more = contact.addresses.length - 1;
+    return more > 0
+      ? `${entryLabel(main)} · ${more} ${t("más")}`
+      : entryLabel(main);
+  };
+
   const openContact = (contact: ContactRow) =>
     navigate({
       to: "/contacts/people/$contactId",
@@ -175,9 +188,7 @@ function ListContacts() {
           <SectionItem
             key={contact.id}
             title={contact.name}
-            description={contact.addresses
-              .map((entry) => entryLabel(entry))
-              .join(" · ")}
+            description={summary(contact)}
             aside={<PersonAvatar name={contact.name} />}
             onClick={() => void openContact(contact)}
           />
