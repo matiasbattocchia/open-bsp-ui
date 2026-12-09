@@ -35,6 +35,15 @@ export function timestampDescending(a?: MessageRow, b?: MessageRow) {
 }
 
 /**
+ * A message written to go out later: its timestamp is ahead of its row's last
+ * change, until the dispatcher sends or fails it. The store keeps these apart
+ * (`scheduled`): they date no chat and are no chat's latest message.
+ */
+export function isScheduled(message: MessageRow) {
+  return Date.parse(message.timestamp) > Date.parse(message.updated_at);
+}
+
+/**
  * Files rows in the chats they are read in besides their own conversation's,
  * the rule _shared/chat.ts holds on the server: a contact's comment, filed in
  * its post's publication, is read in their direct conversation too, and so is
@@ -133,6 +142,9 @@ export type ChatState = {
   ownAgentId: string | null;
   membershipExtras: Map<string, ConversationAgentExtra>;
   messages: Map<string, Map<string, MessageRow>>; // TODO: replace the nested maps with a data structure capable of prefix search (a Trie) - cabra 2024/07/26
+  // Per conversation, its messages waiting for their time (isScheduled),
+  // soonest first.
+  scheduled: Map<string, Map<string, MessageRow>>;
   textDrafts: Map<string, string>;
   fileDrafts: Map<string, FileDraft[]>;
   replyDrafts: Map<string, ReplyDraft>;
@@ -181,6 +193,7 @@ export const createChatSlice: StateCreator<Partial<AppState>> = (
   ownAgentId: null,
   membershipExtras: new Map(),
   messages: new Map(),
+  scheduled: new Map(),
   textDrafts: new Map(),
   fileDrafts: new Map(),
   replyDrafts: new Map(),
@@ -268,10 +281,42 @@ export const createChatSlice: StateCreator<Partial<AppState>> = (
 
       const messages = new Map(state.chat.messages);
 
-      const msgsByConv = groupBy(
-        msgs.filter((m) => m.timestamp <= m.updated_at), // do not display scheduled messages (timestamp in the future)
-        (msg: MessageRow) => msg.conversation_id,
-      );
+      // A scheduled message waits apart until a version of it that went out
+      // (or failed) arrives, and moves it into its chat.
+      const scheduled = new Map(state.chat.scheduled);
+      const due: MessageRow[] = [];
+      for (const msg of msgs) {
+        const waiting = scheduled.get(msg.conversation_id);
+        if (!isScheduled(msg)) {
+          if (waiting?.has(msg.id)) {
+            const rest = new Map(waiting);
+            rest.delete(msg.id);
+            if (rest.size) scheduled.set(msg.conversation_id, rest);
+            else scheduled.delete(msg.conversation_id);
+          }
+          due.push(msg);
+          continue;
+        }
+        const cached = waiting?.get(msg.id);
+        if (
+          messages.get(msg.conversation_id)?.has(msg.id) ||
+          (cached && +new Date(cached.updated_at) > +new Date(msg.updated_at))
+        ) {
+          continue;
+        }
+        const next = new Map(waiting);
+        next.set(msg.id, msg);
+        scheduled.set(
+          msg.conversation_id,
+          new Map(
+            [...next.values()]
+              .sort((a, b) => timestampDescending(b, a))
+              .map((m) => [m.id, m]),
+          ),
+        );
+      }
+
+      const msgsByConv = groupBy(due, (msg: MessageRow) => msg.conversation_id);
 
       for (const [convId, convMsgs] of Object.entries(msgsByConv)) {
         /* PART A: Conciliation */
@@ -301,12 +346,13 @@ export const createChatSlice: StateCreator<Partial<AppState>> = (
         messages.set(convId, sortedMessagesByConv);
       }
 
-      fileInChats(msgs, state.chat.conversations, messages);
+      fileInChats(due, state.chat.conversations, messages);
 
       return {
         chat: {
           ...state.chat,
           messages,
+          scheduled,
         },
       };
     }),

@@ -3,6 +3,7 @@ import { type ReactNode, useContext } from "react";
 import Avatar from "./Avatar";
 import { getHighestStatus, getStatusIcon } from "@/utils/MessageStatusUtils";
 import useBoundStore from "@/stores/useBoundStore";
+import { Filters } from "@/stores/uiSlice";
 import {
   contactName,
   type Draft,
@@ -167,8 +168,8 @@ export function mediaPreview(
   return { mediaIcon, mediaPreviewContent };
 }
 
-function statusIcon(status: OutgoingStatus) {
-  const { icon, color } = getStatusIcon(getHighestStatus(status));
+function statusIcon(status: OutgoingStatus, timestamp: string) {
+  const { icon, color } = getStatusIcon(getHighestStatus(status, timestamp));
 
   return (
     <div>
@@ -271,22 +272,31 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
   );
   const draft: Draft | null | undefined = membershipExtra?.draft;
 
+  // Among the scheduled, a chat shows what it sends next, and when.
+  const filter = useBoundStore((state) => state.ui.filter);
+  const next = useBoundStore(
+    (state) => state.chat.scheduled.get(itemId)?.values().next().value,
+  );
+
   const preview =
-    +new Date(mostRecent?.timestamp || 0) >= +new Date(draft?.timestamp || 0)
-      ? mostRecent
-      : ({
-          // A draft is authored by nobody yet; sender_address set keeps it
-          // rendering as incoming, which correctly shows no status icons.
-          sender_address: "draft",
-          content: {
-            version: "1",
-            type: "text",
-            kind: "text",
-            text: draft!.text,
-          },
-          timestamp: draft!.timestamp,
-          status: {},
-        } as unknown as MessageRow);
+    filter === Filters.SCHEDULED && next
+      ? next
+      : +new Date(mostRecent?.timestamp || 0) >=
+          +new Date(draft?.timestamp || 0)
+        ? mostRecent
+        : ({
+            // A draft is authored by nobody yet; sender_address set keeps it
+            // rendering as incoming, which correctly shows no status icons.
+            sender_address: "draft",
+            content: {
+              version: "1",
+              type: "text",
+              kind: "text",
+              text: draft!.text,
+            },
+            timestamp: draft!.timestamp,
+            status: {},
+          } as unknown as MessageRow);
 
   // The member half of the same rule: whoever answered on our side, unless it
   // was me — and on the incoming side only where the room has more than one
@@ -411,6 +421,14 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
   function formatTime(timestamp: string): string {
     const dayjsTs = dayjs(timestamp).locale(currentLanguage);
 
+    // A scheduled message's time is ahead.
+    const ahead = dayjsTs.startOf("day").diff(dayjs().startOf("day"), "day");
+    if (ahead > 0) {
+      if (ahead < 2) return t("mañana");
+      if (ahead < 7) return dayjsTs.format("dddd");
+      return dayjsTs.format("l");
+    }
+
     const days = dayjs().diff(dayjsTs, "day", true);
 
     if (days < 1) return dayjsTs.format("HH:mm");
@@ -477,7 +495,9 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
               <div
                 className={
                   "text-[12px] ml-[6px] capitalize" +
-                  (unread.count
+                  // How long the unread have waited colors their time, not
+                  // when a scheduled message goes.
+                  (unread.count && preview !== next
                     ? ` ${severity.text} font-bold`
                     : " text-muted-foreground")
                 }
@@ -490,7 +510,7 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
               <div className="min-w-0 flex items-start text-muted-foreground">
                 {preview &&
                   isOutgoing(preview, ownAgentId, teamChat) &&
-                  statusIcon(preview.status)}
+                  statusIcon(preview.status, preview.timestamp)}
                 {previewAgentId && (
                   <div className="text-primary text-[14px] mr-1 shrink-0">
                     {agents?.find((a) => a.id === previewAgentId)?.name || "?"}:

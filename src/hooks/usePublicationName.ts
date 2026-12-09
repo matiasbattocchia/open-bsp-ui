@@ -15,7 +15,11 @@ export function usePublicationName(
 
   const caption = useBoundStore((state) => {
     if (conversation?.type !== "publication") return undefined;
-    for (const m of state.chat.messages.get(conversation.id)?.values() || []) {
+    // A post not published yet waits among the scheduled.
+    for (const m of [
+      ...(state.chat.messages.get(conversation.id)?.values() || []),
+      ...(state.chat.scheduled.get(conversation.id)?.values() || []),
+    ]) {
       if (
         m.sender_address === null &&
         (POST_KINDS as readonly string[]).includes(m.content.kind)

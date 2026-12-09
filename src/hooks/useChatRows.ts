@@ -15,6 +15,8 @@ export type ChatRow = {
   mostRecentMsg?: MessageRow;
   /** The latest message, no reaction: who spoke last. */
   said?: MessageRow;
+  /** The soonest of its messages waiting for their time. */
+  scheduled?: MessageRow;
   extra?: ConversationAgentExtra;
 };
 
@@ -38,14 +40,15 @@ function datesChat(msg: MessageRow) {
 
 /**
  * The active organization's conversations the list can show — those with a
- * message that dates them (datesChat) — of the account chosen, while it is
- * one of theirs; the accounts they are on, to choose from; and whether a row
- * is in a filter.
+ * message that dates them (datesChat) or one waiting for its time — of the
+ * account chosen, while it is one of theirs; the accounts they are on, to
+ * choose from; and whether a row is in a filter.
  */
 export function useChatRows() {
   const activeOrgId = useBoundStore((state) => state.ui.activeOrgId);
   const conversations = useBoundStore((state) => state.chat.conversations);
   const messages = useBoundStore((state) => state.chat.messages);
+  const scheduled = useBoundStore((state) => state.chat.scheduled);
   const membershipExtras = useBoundStore(
     (state) => state.chat.membershipExtras,
   );
@@ -63,9 +66,11 @@ export function useChatRows() {
         break;
       }
     }
-    if (!mostRecentMsg) continue;
-    let said = isReaction(mostRecentMsg) ? undefined : mostRecentMsg;
-    if (!said) {
+    const next = scheduled.get(convId)?.values().next().value;
+    if (!mostRecentMsg && !next) continue;
+    let said =
+      mostRecentMsg && !isReaction(mostRecentMsg) ? mostRecentMsg : undefined;
+    if (mostRecentMsg && !said) {
       for (const row of rows!) {
         if (datesChat(row) && !isReaction(row)) {
           said = row;
@@ -78,6 +83,7 @@ export function useChatRows() {
       conv,
       mostRecentMsg,
       said,
+      scheduled: next,
       extra: membershipExtras.get(convId),
     });
   }
@@ -102,6 +108,7 @@ export function useChatRows() {
       row.extra,
       ownAgentId,
       row.said,
+      row.scheduled,
     );
 
   return { rows, accounts, account, inFilter };

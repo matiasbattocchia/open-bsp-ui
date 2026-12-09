@@ -54,6 +54,12 @@ export default function Chat() {
       store.chat.messages.get(store.ui.activeConvId || ""),
     )?.values() || [],
   );
+  // What waits for its time follows the last message, soonest first.
+  const scheduled = Array.from(
+    useBoundStore((store) =>
+      store.chat.scheduled.get(store.ui.activeConvId || ""),
+    )?.values() || [],
+  );
 
   const { data: org } = useCurrentOrganization();
   const orgName = org?.name || "?";
@@ -81,6 +87,13 @@ export default function Chat() {
     const dayjsTs = dayjs(timestamp).locale(currentLanguage);
 
     const days = dayjs().diff(dayjsTs.startOf("day"), "day", true);
+
+    // A scheduled message's day is ahead.
+    if (days < -1) {
+      return days < -6 ? dayjsTs.format("l") : dayjsTs.format("dddd");
+    }
+
+    if (days < 0) return t("mañana");
 
     if (days < 1) return t("hoy");
 
@@ -289,7 +302,8 @@ export default function Chat() {
 
         return true;
       })
-      .reverse(),
+      .reverse()
+      .concat(scheduled),
   );
 
   const scrollToBottom = (isSmooth: boolean = true) => {

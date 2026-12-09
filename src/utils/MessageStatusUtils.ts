@@ -17,27 +17,28 @@ const outgoingStatusHierarchy = [
 ] as const;
 
 /** A status as shown: the hierarchy's levels, and `scheduled` for a message
- * waiting for a later time (pending, `rescheduled` ahead). */
+ * waiting for a later time (pending, its timestamp or `rescheduled` ahead). */
 export type DisplayStatus =
   | (typeof outgoingStatusHierarchy)[number]
   | "scheduled";
 
 /**
- * From a status object determine based on the hierarchy created by the objects
- * above which his the highest status that the object has in it.
- * @param status
- * @returns
+ * The highest of the hierarchy's levels a status holds; `scheduled` for one
+ * still pending whose message's `timestamp` (written to go out later) or
+ * `rescheduled` is ahead.
  */
-export function getHighestStatus(status: OutgoingStatus): DisplayStatus {
+export function getHighestStatus(
+  status: OutgoingStatus,
+  timestamp?: string,
+): DisplayStatus {
   if (!status) {
     return "pending";
   }
 
   for (const level of toReversed(outgoingStatusHierarchy)) {
     if (level in status) {
-      return level === "pending" &&
-        status.rescheduled &&
-        Date.parse(status.rescheduled) > Date.now()
+      const later = status.rescheduled ?? timestamp;
+      return level === "pending" && later && Date.parse(later) > Date.now()
         ? "scheduled"
         : level;
     }

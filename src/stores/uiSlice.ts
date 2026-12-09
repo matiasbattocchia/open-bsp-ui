@@ -24,6 +24,7 @@ export const Filters = {
   ALL: "todas",
   UNREAD: "pendientes",
   H24: "24h",
+  SCHEDULED: "programadas",
   ARCHIVED: "archivadas",
 } as const;
 
@@ -32,6 +33,8 @@ export type Filters = (typeof Filters)[keyof typeof Filters];
 export const filters: {
   [key in Filters]: (
     conv: ConversationRow,
+    // The latest row that dates the chat; a chat holding only scheduled
+    // messages has none, and shows only among them.
     msg?: MessageRow,
     extra?: ConversationAgentExtra,
     // Pending is "someone else spoke last", and in a peerless conversation
@@ -40,9 +43,11 @@ export const filters: {
     // The latest message that is no reaction: a reaction says nothing to
     // answer, nor answers.
     said?: MessageRow,
+    // The soonest of the chat's messages waiting for their time.
+    scheduled?: MessageRow,
   ) => boolean;
 } = {
-  todas: (_conv, msg, extra) => !isArchived(extra, msg),
+  todas: (_conv, msg, extra) => !!msg && !isArchived(extra, msg),
   pendientes: (conv, msg, extra, ownAgentId, said) =>
     !isArchived(extra, msg) &&
     !!said &&
@@ -50,7 +55,10 @@ export const filters: {
   "24h": (_conv, msg, extra) =>
     !isArchived(extra, msg) &&
     dayjs(msg?.timestamp || 0).isAfter(dayjs().subtract(1, "day")),
-  archivadas: (_conv, msg, extra) => isArchived(extra, msg),
+  // Archived or not: what is about to go out.
+  programadas: (_conv, _msg, _extra, _ownAgentId, _said, scheduled) =>
+    !!scheduled,
+  archivadas: (_conv, msg, extra) => !!msg && isArchived(extra, msg),
 } as const;
 
 export type TemplateDraft = {

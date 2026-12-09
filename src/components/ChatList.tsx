@@ -65,12 +65,16 @@ const ChatList = ({ header }: { header?: ReactNode }) => {
     });
     items = fuse.search(searchPattern).map((r) => r.item);
   } else {
+    // Scheduled ones by what goes out first.
     items.sort(
       (a, b) =>
         pinnedAscending(
           membershipExtras.get(a.convId)?.pinned,
           membershipExtras.get(b.convId)?.pinned,
-        ) || timestampDescending(a.mostRecentMsg, b.mostRecentMsg),
+        ) ||
+        (filterName === Filters.SCHEDULED
+          ? timestampDescending(b.scheduled, a.scheduled)
+          : timestampDescending(a.mostRecentMsg, b.mostRecentMsg)),
     );
   }
 

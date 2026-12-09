@@ -5,7 +5,7 @@ import { useChatRows } from "@/hooks/useChatRows";
 import AccountFilter, { chipClass } from "@/components/AccountFilter";
 
 // The filters that say how many conversations they hold.
-const COUNTED: Filters[] = [Filters.UNREAD, Filters.H24];
+const COUNTED: Filters[] = [Filters.UNREAD, Filters.H24, Filters.SCHEDULED];
 
 export default function ChatFilter() {
   const appliedFilter = useBoundStore((state) => state.ui.filter);
@@ -19,6 +19,7 @@ export default function ChatFilter() {
     todas: t("todas"),
     pendientes: t("pendientes"),
     "24h": t("24h"),
+    programadas: t("programadas"),
     archivadas: t("archivadas"),
   };
 

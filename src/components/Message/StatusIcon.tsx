@@ -14,7 +14,7 @@ import { MessageContext } from "./MessageContext";
 export default function StatusIcon(status: OutgoingStatus) {
   const message = useContext(MessageContext);
   const { translate: t, currentLanguage } = useTranslation();
-  const level = getHighestStatus(status);
+  const level = getHighestStatus(status, message?.timestamp);
   const { icon, color } = getStatusIcon(level);
 
   const svg = (
@@ -29,7 +29,7 @@ export default function StatusIcon(status: OutgoingStatus) {
   );
 
   // What the icon alone can't say: why a message failed, why it is still
-  // trying, when a held-back one goes again.
+  // trying, when a scheduled or held-back one goes.
   const errors = ((status.errors ?? []) as unknown[]).map(describeError);
   const retry = level === "failed" && !!message && wasRefused(message.id);
 
@@ -37,7 +37,9 @@ export default function StatusIcon(status: OutgoingStatus) {
     level === "failed"
       ? t(retry ? "No se envió" : "No se pudo enviar")
       : level === "scheduled"
-        ? `${t("Reprogramado para")} ${dayjs(status.rescheduled)
+        ? `${t(status.rescheduled ? "Reprogramado para" : "Programado para")} ${dayjs(
+            status.rescheduled ?? message?.timestamp,
+          )
             .locale(currentLanguage)
             .format("lll")}`
         : level === "pending" && errors.length

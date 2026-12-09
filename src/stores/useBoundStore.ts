@@ -82,6 +82,7 @@ export function reset() {
         organizations: new Map(),
         conversations: new Map(),
         messages: new Map(),
+        scheduled: new Map(),
       },
     };
   });

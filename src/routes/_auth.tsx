@@ -37,6 +37,12 @@ function AppLayout() {
   const hasAiAgents = agents?.some((a) => a.user_id === null);
   const activeConvId = useBoundStore((state) => state.ui.activeConvId);
   const setActiveConv = useBoundStore((state) => state.ui.setActiveConv);
+  // A post not published yet (scheduled, or failed) is on no platform: there
+  // is nothing to comment on.
+  const unpublished = useBoundStore((state) => {
+    const conv = state.chat.conversations.get(activeConvId || "");
+    return conv?.type === "publication" && !conv.external_id;
+  });
   const location = useLocation();
 
   const [isHoveringFiles, setIsHoveringFiles] = useState(false);
@@ -100,11 +106,13 @@ function AppLayout() {
       >
         {activeConvId ? (
           <>
-            {isHoveringFiles && <FilePicker setHovering={setIsHoveringFiles} />}
+            {isHoveringFiles && !unpublished && (
+              <FilePicker setHovering={setIsHoveringFiles} />
+            )}
             <FilePreviewer />
             <ChatHeader />
             <Chat />
-            <ChatFooter />
+            {!unpublished && <ChatFooter />}
           </>
         ) : (
           <div className="flex gap-[32px] items-center justify-center h-full">
