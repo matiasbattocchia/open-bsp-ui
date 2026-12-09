@@ -6,6 +6,7 @@ import {
 import useBoundStore from "@/stores/useBoundStore";
 import Button from "@/components/Button";
 import { useTranslation } from "@/hooks/useTranslation";
+import FormError from "./FormError";
 
 export default function WhatsAppIntegration({
   onSuccess,
@@ -52,9 +53,7 @@ export default function WhatsAppIntegration({
 
   return (
     <div className="flex flex-col gap-2">
-      {sdkFailed && (
-        <p className="text-destructive font-medium">{sdkErrorMessage}</p>
-      )}
+      {sdkFailed && <FormError>{sdkErrorMessage}</FormError>}
       <Button
         disabled={!orgId || !allowed || !canConnect || sdkFailed}
         disabledReason={

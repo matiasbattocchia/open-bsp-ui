@@ -108,7 +108,7 @@ function Conversations() {
                           onClick={() =>
                             handleInvitationAction(invitation.id, "accepted")
                           }
-                          className="font-bold text-primary/90 hover:text-primary cursor-pointer"
+                          className="link"
                         >
                           {t("Aceptar")}
                         </button>
@@ -116,7 +116,7 @@ function Conversations() {
                           onClick={() =>
                             handleInvitationAction(invitation.id, "rejected")
                           }
-                          className="font-bold text-muted-foreground/90 hover:text-muted-foreground cursor-pointer"
+                          className="link muted"
                         >
                           {t("Rechazar")}
                         </button>

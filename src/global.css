@@ -1,3 +1,8 @@
+/* antd's styles get a layer of their own (StyleProvider layer, AntdTheme),
+   between Tailwind's reset and the app's: its global `a` rule, among others,
+   no longer beats a class. */
+@layer theme, base, antd, components, utilities;
+
 @import "tailwindcss";
 
 :root {
@@ -112,16 +117,6 @@ body {
     sans-serif;
 }
 
-a {
-  color: inherit;
-  text-decoration: none;
-}
-
-p a,
-.markdown a {
-  color: var(--primary) !important;
-}
-
 button {
   cursor: pointer;
 }
@@ -154,6 +149,18 @@ button:disabled {
     @apply grow-0 gap-3 pl-0;
   }
 
+  /* A link takes its text's color, and in a sentence the primary one. In
+     this layer, past antd's own `a` (link color, transparent background), so
+     a class on a link still wins. */
+  a {
+    @apply text-inherit no-underline;
+  }
+
+  p a,
+  .markdown a {
+    @apply text-primary;
+  }
+
   .section-body p {
     @apply text-muted-foreground text-[14px] leading-relaxed;
   }
@@ -179,6 +186,7 @@ button:disabled {
     @apply w-full focus-visible:outline-none text-[16px] text-foreground placeholder:text-muted-foreground bg-transparent focus-visible:border-primary;
   }
 
+  /* What a page or a section is about, its steps and requirements: dark. */
   .instructions {
     @apply text-[14px] flex flex-col gap-[8px] leading-relaxed;
   }
@@ -187,11 +195,19 @@ button:disabled {
     @apply text-foreground;
   }
 
-  .instructions ul {
+  /* One field's aid, last in its <label>: light. A <p>, or a <div> for
+     several lines or a list. */
+  .hint {
+    @apply mt-[6px] text-[14px] text-muted-foreground flex flex-col gap-[8px] leading-relaxed;
+  }
+
+  .instructions ul,
+  .hint ul {
     @apply list-disc ml-[16px] space-y-[6px];
   }
 
-  .instructions ol {
+  .instructions ol,
+  .hint ol {
     @apply list-decimal ml-[16px] space-y-[6px];
   }
 
@@ -204,11 +220,27 @@ button:disabled {
   }
 
   button.secondary {
-    @apply bg-secondary hover:bg-secondary/80 text-secondary-foreground rounded-full text-[14px] font-medium px-4 py-2 transition-colors;
+    @apply bg-secondary hover:bg-secondary/80 disabled:opacity-50 text-secondary-foreground rounded-full text-[16px] py-[8px];
   }
 
   button.destructive {
     @apply bg-transparent border border-destructive hover:bg-destructive/10 text-destructive rounded-full text-[16px] py-[8px];
+  }
+
+  /* An action in the body, a button or a link: on its own line, after the
+     text that explains it, as wide as its label. */
+  .chip {
+    @apply inline-flex items-center gap-2 w-fit bg-secondary hover:bg-secondary/80 text-secondary-foreground rounded-full text-[14px] font-medium px-4 py-2 transition-colors;
+  }
+
+  /* A text button, or a link that acts like one (a card's actions); muted
+     for the one that backs off, like Cancel. */
+  .link {
+    @apply text-primary/90 hover:text-primary text-[14px] font-medium disabled:opacity-50;
+  }
+
+  .link.muted {
+    @apply text-muted-foreground/90 hover:text-muted-foreground;
   }
 
   .header {

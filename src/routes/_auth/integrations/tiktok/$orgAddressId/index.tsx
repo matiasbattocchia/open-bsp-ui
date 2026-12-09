@@ -18,6 +18,7 @@ import { useOrganizationAddress } from "@/queries/useOrganizationsAddresses";
 import { useTikTokDisconnect } from "@/queries/useTikTokSignup";
 import { useCurrentAgent } from "@/queries/useAgents";
 import type { TikTokOrganizationAddressExtra } from "@/supabase/client";
+import FormError from "@/components/FormError";
 
 export const Route = createFileRoute(
   "/_auth/integrations/tiktok/$orgAddressId/",
@@ -132,16 +133,14 @@ function TikTokAddressDetail() {
           </label>
 
           {reconnect.error && (
-            <div className="instructions">
-              <p className="text-destructive font-medium">
-                {t("No se pudo conectar la cuenta de TikTok.")}
-              </p>
-            </div>
+            <FormError>
+              {t("No se pudo conectar la cuenta de TikTok.")}
+            </FormError>
           )}
         </form>
       </SectionBody>
 
-      <SectionFooter className="gap-[12px]">
+      <SectionFooter>
         {/* Connecting again is TikTok's authorization again, for the same
             owner: a fresh token for a dead one, or the account back after a
             disconnect. Either takes a place under the cap again. A dead token

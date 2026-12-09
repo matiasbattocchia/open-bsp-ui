@@ -389,7 +389,7 @@ function AddressPicker({
         <button
           key={entryKey(entry)}
           type="button"
-          className="flex items-center gap-[12px] min-h-[40px] pl-[32px] text-left text-[15px] text-primary hover:bg-accent rounded-lg"
+          className="link flex items-center gap-[12px] min-h-[40px] pl-[32px] text-left hover:bg-accent rounded-lg"
           onClick={() => add(entry)}
         >
           <EntryIcon entry={entry} />

@@ -141,9 +141,7 @@ function ProductUsage() {
             </div>
             <QuotaBar segments={segments} range={quotaRange(quota)} />
             <QuotaLegend segments={segments} />
-            <p className="text-[13px] text-muted-foreground mt-[8px]">
-              {productExplainer(quota.id, t)}
-            </p>
+            <p className="mt-[8px]">{productExplainer(quota.id, t)}</p>
           </div>
 
           <div className="flex flex-col gap-[16px]">

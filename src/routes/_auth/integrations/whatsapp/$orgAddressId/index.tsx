@@ -203,7 +203,7 @@ function WhatsAppDetails() {
               front, before a refusal says it (the payment issue). */}
           <label>
             <div className="label">{t("Facturación")}</div>
-            <p className="text-muted-foreground">
+            <p>
               {t(
                 "Meta cobra las plantillas a la cuenta de WhatsApp Business: sin un método de pago no se envían.",
               )}{" "}
@@ -238,14 +238,6 @@ function WhatsAppDetails() {
             </label>
           )}
 
-          <div className="instructions">
-            <p>
-              {t(
-                "Sobrescribir la URL de callback es útil para evadir OpenBSP y recibir los webhooks crudos en el endpoint que indiques. OpenBSP seguirá recibiendo los eventos de cuenta y plantillas (no se pueden redirigir), pero no recibirá los mensajes.",
-              )}
-            </p>
-          </div>
-
           <label>
             <div className="label">{t("URL de callback")}</div>
             <input
@@ -255,6 +247,11 @@ function WhatsAppDetails() {
               placeholder={t("Sin sobrescribir")}
               readOnly
             />
+            <p className="hint">
+              {t(
+                "Sobrescribir la URL de callback es útil para evadir OpenBSP y recibir los webhooks crudos en el endpoint que indiques. OpenBSP seguirá recibiendo los eventos de cuenta y plantillas (no se pueden redirigir), pero no recibirá los mensajes.",
+              )}
+            </p>
           </label>
 
           <label>

@@ -9,6 +9,7 @@ import ScopeToggle from "@/components/ScopeToggle";
 import { useConnectionScope } from "@/hooks/useConnectionScope";
 import AccountLimitAlert from "@/components/usage/AccountLimitAlert";
 import { useCanConnectAccount } from "@/queries/useBilling";
+import FormError from "@/components/FormError";
 
 export const Route = createFileRoute("/_auth/integrations/instagram/new")({
   component: InstagramNew,
@@ -45,9 +46,9 @@ function InstagramNew() {
             </li>
           </ul>
           {error && (
-            <p className="text-destructive font-medium">
+            <FormError>
               {t("No se pudo conectar la cuenta de Instagram.")}
-            </p>
+            </FormError>
           )}
         </div>
 

@@ -19,6 +19,7 @@ import { useOrganizationAddress } from "@/queries/useOrganizationsAddresses";
 import { useInstagramDisconnect } from "@/queries/useInstagramSignup";
 import { useCurrentAgent } from "@/queries/useAgents";
 import type { InstagramOrganizationAddressExtra } from "@/supabase/client";
+import FormError from "@/components/FormError";
 
 export const Route = createFileRoute(
   "/_auth/integrations/instagram/$orgAddressId/",
@@ -135,16 +136,14 @@ function InstagramAddressDetail() {
           </label>
 
           {reconnect.error && (
-            <div className="instructions">
-              <p className="text-destructive font-medium">
-                {t("No se pudo conectar la cuenta de Instagram.")}
-              </p>
-            </div>
+            <FormError>
+              {t("No se pudo conectar la cuenta de Instagram.")}
+            </FormError>
           )}
         </form>
       </SectionBody>
 
-      <SectionFooter className="gap-[12px]">
+      <SectionFooter>
         {/* Connecting again is Instagram's login again, for the same
             owner: a fresh token for a dead one, or the account back after a
             disconnect. Either takes a place under the cap again. A dead token

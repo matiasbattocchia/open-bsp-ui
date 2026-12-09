@@ -394,8 +394,7 @@ export function ConnectionIssueCard({
             target="_blank"
             rel="noreferrer"
             onClick={(event) => event.stopPropagation()}
-            // A quota's button, as a link: important, past global.css's a.
-            className="font-bold text-primary/90! hover:text-primary! cursor-pointer"
+            className="link"
           >
             {t("Resolver en Meta")}
           </a>

@@ -71,10 +71,7 @@ export default function QuotaAlert({
       }`}
       actions={
         onUpgrade && (
-          <button
-            onClick={onUpgrade}
-            className="font-bold text-primary/90 hover:text-primary cursor-pointer"
-          >
+          <button onClick={onUpgrade} className="link">
             {t("Mejorar plan")}
           </button>
         )

@@ -69,7 +69,7 @@ function WhatsAppNew() {
 
           <button
             type="button"
-            className="text-primary text-sm font-medium cursor-pointer self-start"
+            className="link self-start"
             onClick={() => setShowAdvanced((v) => !v)}
           >
             {showAdvanced
@@ -79,14 +79,6 @@ function WhatsAppNew() {
 
           {showAdvanced && (
             <>
-              <div className="instructions">
-                <p>
-                  {t(
-                    "Sobrescribir la URL de callback es útil para evadir OpenBSP y recibir los webhooks crudos en el endpoint que indiques. OpenBSP seguirá recibiendo los eventos de cuenta y plantillas (no se pueden redirigir), pero no recibirá los mensajes.",
-                  )}
-                </p>
-              </div>
-
               <label>
                 <div className="label">
                   {t("URL de callback")} ({t("opcional")})
@@ -98,6 +90,11 @@ function WhatsAppNew() {
                   value={callbackUrl}
                   onChange={(e) => setCallbackUrl(e.target.value)}
                 />
+                <p className="hint">
+                  {t(
+                    "Sobrescribir la URL de callback es útil para evadir OpenBSP y recibir los webhooks crudos en el endpoint que indiques. OpenBSP seguirá recibiendo los eventos de cuenta y plantillas (no se pueden redirigir), pero no recibirá los mensajes.",
+                  )}
+                </p>
               </label>
 
               <label>

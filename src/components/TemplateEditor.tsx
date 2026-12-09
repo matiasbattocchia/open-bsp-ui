@@ -60,17 +60,13 @@ function VariableName({
       />
       <button
         type="button"
-        className="text-primary text-[14px] disabled:opacity-50"
+        className="link"
         disabled={!valid}
         onClick={() => onAdd(name)}
       >
         {t("Agregar")}
       </button>
-      <button
-        type="button"
-        className="text-muted-foreground text-[14px]"
-        onClick={onCancel}
-      >
+      <button type="button" className="link muted" onClick={onCancel}>
         {t("Cancelar")}
       </button>
     </div>
@@ -537,7 +533,7 @@ export default function TemplateEditor({
             {!headerVarName && !naming && (
               <button
                 type="button"
-                className="self-end flex items-center gap-[3px] text-primary text-[14px] mt-[6px]"
+                className="link self-end flex items-center gap-[3px] mt-[6px]"
                 onClick={() => addVariable("header")}
               >
                 <PlusIcon className="w-[16px] h-[16px]" />
@@ -600,14 +596,13 @@ export default function TemplateEditor({
                   bodyRef.current = e;
                 }}
               />
+              <FieldError error={errors.body} />
             </label>
-
-            <FieldError error={errors.body} />
 
             {naming?.part !== "body" && (
               <button
                 type="button"
-                className="self-end flex items-center gap-[3px] text-primary text-[14px] mt-[6px]"
+                className="link self-end flex items-center gap-[3px] mt-[6px]"
                 onClick={() => addVariable("body")}
               >
                 <PlusIcon className="w-[16px] h-[16px]" />

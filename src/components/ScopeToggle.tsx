@@ -35,14 +35,14 @@ export default function ScopeToggle({
   ];
 
   return (
-    <div className="flex flex-col gap-[6px]">
+    <div className="flex flex-col">
       <PillToggle
         value={value}
         onChange={onChange}
         disabled={disabled}
         options={options}
       />
-      <p className="text-[13px] text-muted-foreground">
+      <p className="hint">
         {value === "organization"
           ? t("Sus conversaciones las ve todo el equipo.")
           : t("Sus conversaciones las ves solo vos.")}

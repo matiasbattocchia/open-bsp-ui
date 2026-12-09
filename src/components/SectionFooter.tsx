@@ -9,7 +9,7 @@ export default function SectionFooter({
 }) {
   return (
     <div
-      className={`flex flex-col px-[20px] pb-[17px] pt-[23px] ${className || ""}`}
+      className={`flex flex-col gap-[12px] px-[20px] pb-[17px] pt-[23px] ${className || ""}`}
     >
       {children}
     </div>

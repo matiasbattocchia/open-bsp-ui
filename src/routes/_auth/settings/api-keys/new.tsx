@@ -56,11 +56,13 @@ function AddApiKey() {
           )}
         >
           <fieldset disabled={!isOwner} className="contents">
-            <p className="text-muted-foreground text-[14px]">
-              {t(
-                "Esto generará una nueva clave API que podrás usar para autenticarte.",
-              )}
-            </p>
+            <div className="instructions">
+              <p>
+                {t(
+                  "Esto generará una nueva clave API que podrás usar para autenticarte.",
+                )}
+              </p>
+            </div>
 
             <label>
               <div className="label">{t("Nombre")}</div>

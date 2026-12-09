@@ -15,6 +15,7 @@ import useBoundStore from "@/stores/useBoundStore";
 import Button from "@/components/Button";
 import SelectField from "@/components/SelectField";
 import { type OrganizationUpdate } from "@/supabase/client";
+import FieldError from "@/components/FieldError";
 
 // The bare hostname the database takes (organizations_domain_check).
 const DOMAIN_PATTERN = /^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
@@ -125,11 +126,7 @@ function EditOrganization() {
                   !value || DOMAIN_PATTERN.test(value) || t("Dominio inválido"),
               })}
             />
-            {errors.domain?.message && (
-              <div className="text-destructive text-[12px] mt-1">
-                {errors.domain.message}
-              </div>
-            )}
+            <FieldError error={errors.domain} />
           </label>
 
           <SelectField

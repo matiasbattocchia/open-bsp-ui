@@ -1,4 +1,5 @@
 import { useTranslation } from "@/hooks/useTranslation";
+import FieldError from "./FieldError";
 
 const providerNames: Record<string, string> = {
   openai: "OpenAI",
@@ -40,14 +41,11 @@ export default function ApiKeyWarning({
   if (detected === provider) return null;
 
   return (
-    <p className="text-destructive text-[12px]">
-      {t("Esta clave no parece de este proveedor.")}
-      {detected && (
-        <>
-          {" "}
-          {t("Parece de")} {providerNames[detected]}.
-        </>
-      )}
-    </p>
+    <FieldError
+      error={
+        t("Esta clave no parece de este proveedor.") +
+        (detected ? ` ${t("Parece de")} ${providerNames[detected]}.` : "")
+      }
+    />
   );
 }

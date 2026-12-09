@@ -59,11 +59,13 @@ function NewOnboardingToken() {
           )}
         >
           <fieldset disabled={!isAdmin} className="contents">
-            <p className="text-muted-foreground text-[14px]">
-              {t(
-                "Generá un enlace para que un tercero conecte su cuenta de TikTok a tu organización. No necesita tener cuenta en OpenBSP ni ser miembro de tu organización.",
-              )}
-            </p>
+            <div className="instructions">
+              <p>
+                {t(
+                  "Generá un enlace para que un tercero conecte su cuenta de TikTok a tu organización. No necesita tener cuenta en OpenBSP ni ser miembro de tu organización.",
+                )}
+              </p>
+            </div>
 
             <label>
               <div className="label">{t("Nombre")}</div>

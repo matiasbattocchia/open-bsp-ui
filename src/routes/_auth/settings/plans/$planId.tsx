@@ -25,6 +25,7 @@ import {
   useSubscription,
   useTiers,
 } from "@/queries/useBilling";
+import FormError from "@/components/FormError";
 
 export const Route = createFileRoute("/_auth/settings/plans/$planId")({
   component: PlanDetail,
@@ -133,6 +134,7 @@ function PlanDetail() {
           <PlanChangeError error={changePlan.error} />
           <Button
             type="button"
+            className="secondary"
             onClick={() => current && changePlan.mutate(current.id)}
             loading={changePlan.isPending}
             disabled={!isOwner}
@@ -153,17 +155,14 @@ function PlanDetail() {
               <p>
                 {t("Escribinos en la comunidad de WhatsApp y lo activamos.")}
               </p>
-              {/* A button, not a link: antd's global `a` reset would strip
-                  the background, and this matches the Authorize button. */}
-              <button
-                type="button"
-                className="bg-secondary text-secondary-foreground hover:bg-secondary/80 px-4 py-2 rounded-full font-medium transition-colors w-fit text-[14px] flex items-center gap-2"
-                onClick={() =>
-                  window.open(COMMUNITY_URL, "_blank", "noopener,noreferrer")
-                }
+              <a
+                href={COMMUNITY_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="chip"
               >
                 {t("Ir a la comunidad")}
-              </button>
+              </a>
             </div>
           ) : (
             <Button
@@ -202,9 +201,5 @@ function PlanChangeError({ error }: { error: Error | null }) {
   const { translate: t } = useTranslation();
   if (!error) return null;
 
-  return (
-    <p className="text-[14px] text-destructive">
-      {t("No se pudo cambiar el plan")}
-    </p>
-  );
+  return <FormError>{t("No se pudo cambiar el plan")}</FormError>;
 }

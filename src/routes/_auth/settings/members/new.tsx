@@ -52,11 +52,13 @@ function AddMember() {
           )}
         >
           <fieldset disabled={!isOwner} className="contents">
-            <p>
-              {t(
-                "Los propietarios tienen control total, los administradores gestionan configuraciones y los miembros responden a las conversaciones.",
-              )}
-            </p>
+            <div className="instructions">
+              <p>
+                {t(
+                  "Los propietarios tienen control total, los administradores gestionan configuraciones y los miembros responden a las conversaciones.",
+                )}
+              </p>
+            </div>
 
             <SelectField
               name="role"

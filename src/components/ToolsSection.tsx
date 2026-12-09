@@ -25,6 +25,7 @@ import SectionBody from "@/components/SectionBody";
 import SectionItem from "@/components/SectionItem";
 import SelectField from "@/components/SelectField";
 import Switch from "@/components/Switch";
+import FieldError from "@/components/FieldError";
 import type {
   LocalMCPToolConfig,
   LocalHTTPToolConfig,
@@ -420,9 +421,7 @@ export default function ToolsSection<T extends FieldValues & ToolsForm>(props: {
               <label className="flex items-center gap-[12px] cursor-pointer justify-between">
                 <div className="flex flex-col gap-[2px]">
                   <div className="text-foreground">{t("Calculadora")}</div>
-                  <p className="text-muted-foreground text-[14px]">
-                    {t("Evita errores de cálculo en LLMs")}
-                  </p>
+                  <p>{t("Evita errores de cálculo en LLMs")}</p>
                 </div>
                 <Switch
                   checked={hasSimpleTool("calculator")}
@@ -610,9 +609,7 @@ function MCPClientEditor({
             })}
           />
           {taken && (
-            <div className="text-destructive text-[12px] mt-1">
-              {t("Otra herramienta ya tiene este nombre")}
-            </div>
+            <FieldError error={t("Otra herramienta ya tiene este nombre")} />
           )}
         </label>
 
@@ -638,33 +635,34 @@ function MCPClientEditor({
             placeholder="Bearer sk-..."
             {...register(`extra.tools.${index}.config.headers.authorization`)}
           />
+          <div className="hint">
+            <p>
+              {t(
+                "Se envían los siguientes encabezados HTTP con cada solicitud:",
+              )}
+            </p>
+            <ul>
+              <li>
+                <code>organization-id</code>
+              </li>
+              <li>
+                <code>organization-address</code>
+              </li>
+              <li>
+                <code>conversation-id</code>
+              </li>
+              <li>
+                <code>agent-id</code>
+              </li>
+              <li>
+                <code>contact-id</code>
+              </li>
+              <li>
+                <code>contact-address</code>
+              </li>
+            </ul>
+          </div>
         </label>
-
-        <div className="instructions">
-          <p>
-            {t("Se envían los siguientes encabezados HTTP con cada solicitud:")}
-          </p>
-          <ul>
-            <li>
-              <code>organization-id</code>
-            </li>
-            <li>
-              <code>organization-address</code>
-            </li>
-            <li>
-              <code>conversation-id</code>
-            </li>
-            <li>
-              <code>agent-id</code>
-            </li>
-            <li>
-              <code>contact-id</code>
-            </li>
-            <li>
-              <code>contact-address</code>
-            </li>
-          </ul>
-        </div>
       </SectionBody>
     </div>
   );
@@ -751,9 +749,7 @@ function HTTPClientEditor({
             })}
           />
           {taken && (
-            <div className="text-destructive text-[12px] mt-1">
-              {t("Otra herramienta ya tiene este nombre")}
-            </div>
+            <FieldError error={t("Otra herramienta ya tiene este nombre")} />
           )}
         </label>
 
@@ -781,12 +777,12 @@ function HTTPClientEditor({
             placeholder="https://api.example.com/*"
             {...register(`extra.tools.${index}.config.url`)}
           />
+          <p className="hint">
+            {t(
+              "Si termina en /*, solo se permiten URLs que comiencen con esa base. De lo contrario, debe coincidir exactamente.",
+            )}
+          </p>
         </label>
-        <p>
-          {t(
-            "Si termina en /*, solo se permiten URLs que comiencen con esa base. De lo contrario, debe coincidir exactamente.",
-          )}
-        </p>
 
         <label>
           <div className="label">
@@ -798,33 +794,34 @@ function HTTPClientEditor({
             placeholder="Bearer sk-..."
             {...register(`extra.tools.${index}.config.headers.authorization`)}
           />
+          <div className="hint">
+            <p>
+              {t(
+                "Se envían los siguientes encabezados HTTP con cada solicitud:",
+              )}
+            </p>
+            <ul>
+              <li>
+                <code>organization-id</code>
+              </li>
+              <li>
+                <code>organization-address</code>
+              </li>
+              <li>
+                <code>conversation-id</code>
+              </li>
+              <li>
+                <code>agent-id</code>
+              </li>
+              <li>
+                <code>contact-id</code>
+              </li>
+              <li>
+                <code>contact-address</code>
+              </li>
+            </ul>
+          </div>
         </label>
-
-        <div className="instructions">
-          <p>
-            {t("Se envían los siguientes encabezados HTTP con cada solicitud:")}
-          </p>
-          <ul>
-            <li>
-              <code>organization-id</code>
-            </li>
-            <li>
-              <code>organization-address</code>
-            </li>
-            <li>
-              <code>conversation-id</code>
-            </li>
-            <li>
-              <code>agent-id</code>
-            </li>
-            <li>
-              <code>contact-id</code>
-            </li>
-            <li>
-              <code>contact-address</code>
-            </li>
-          </ul>
-        </div>
       </SectionBody>
     </div>
   );
@@ -942,9 +939,7 @@ function SQLClientEditor({
             })}
           />
           {taken && (
-            <div className="text-destructive text-[12px] mt-1">
-              {t("Otra herramienta ya tiene este nombre")}
-            </div>
+            <FieldError error={t("Otra herramienta ya tiene este nombre")} />
           )}
         </label>
 
@@ -1284,9 +1279,7 @@ function GoogleMCPClientEditor({
             })}
           />
           {taken && (
-            <div className="text-destructive text-[12px] mt-1">
-              {t("Otra herramienta ya tiene este nombre")}
-            </div>
+            <FieldError error={t("Otra herramienta ya tiene este nombre")} />
           )}
         </label>
 
@@ -1300,11 +1293,7 @@ function GoogleMCPClientEditor({
           .
         </p>
 
-        <button
-          type="button"
-          className="secondary w-fit flex items-center gap-2"
-          onClick={handleGetToken}
-        >
+        <button type="button" className="chip" onClick={handleGetToken}>
           {token && <Check className="w-4 h-4" />}
           {token ? email || t("Autorizado") : t("Autorizar")}
         </button>
@@ -1484,9 +1473,7 @@ function OpenBSPMCPClientEditor({
             })}
           />
           {taken && (
-            <div className="text-destructive text-[12px] mt-1">
-              {t("Otra herramienta ya tiene este nombre")}
-            </div>
+            <FieldError error={t("Otra herramienta ya tiene este nombre")} />
           )}
         </label>
 
@@ -1517,7 +1504,7 @@ function OpenBSPMCPClientEditor({
                 { required: true },
               )}
             />
-            <p className="text-muted-foreground text-[14px] mt-[4px]">
+            <p className="hint">
               {t("Obtén una API key en Configuración > API Keys")}
             </p>
           </label>

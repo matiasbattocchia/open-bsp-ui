@@ -125,22 +125,18 @@ function MediaPreprocessingSettings() {
               disabled={!isAdmin}
               {...register("extra.media_preprocessing.api_key")}
             />
-          </label>
-
-          <div className="instructions">
-            <p>
+            <p className="hint">
               <strong>{t("Obtené una clave gratuita:")}</strong>{" "}
               <a
                 href="https://aistudio.google.com/app/apikey"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="underline"
               >
                 aistudio.google.com
               </a>
               {" > "}Get API key {" > "} Create API key
             </p>
-          </div>
+          </label>
 
           <label>
             <div className="label">{t("Idioma")}</div>

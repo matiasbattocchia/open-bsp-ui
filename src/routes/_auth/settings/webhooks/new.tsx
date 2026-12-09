@@ -56,11 +56,13 @@ function AddWebhook() {
           )}
         >
           <fieldset disabled={!isOwner} className="contents">
-            <p>
-              {t(
-                "Los webhooks notifican a tu servidor cuando ocurren eventos. Selecciona las tablas y operaciones que quieres monitorear. Una organización tiene hasta 3 webhooks.",
-              )}
-            </p>
+            <div className="instructions">
+              <p>
+                {t(
+                  "Los webhooks notifican a tu servidor cuando ocurren eventos. Selecciona las tablas y operaciones que quieres monitorear. Una organización tiene hasta 3 webhooks.",
+                )}
+              </p>
+            </div>
 
             <label>
               <div className="label">{t("URL")}</div>

@@ -174,8 +174,8 @@ function ContactDetail() {
         />
       </SectionBody>
 
-      <SectionFooter className="gap-[12px]">
-        <div className="flex gap-[8px]">
+      <SectionFooter>
+        <div className="flex gap-[12px]">
           <button
             type="button"
             className="secondary flex-1"

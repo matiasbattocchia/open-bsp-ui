@@ -87,11 +87,11 @@ function EditWebhook() {
                 <label className="flex items-center gap-[12px] cursor-pointer justify-between">
                   <div className="flex flex-col gap-[2px]">
                     <div className="text-foreground">{t("Activo")}</div>
-                    <div className="text-muted-foreground text-[14px]">
+                    <p>
                       {t(
                         "Pausado, no envía nada. Al reanudarlo, lo que no se pudo enviar en 12 horas no se reenvía.",
                       )}
-                    </div>
+                    </p>
                   </div>
                   <Switch
                     checked={!field.value}
@@ -237,34 +237,37 @@ function SigningSecret({
   const secret = webhook.decrypted_vault?.signing_secret ?? "";
 
   return (
-    <label>
-      <div className="label">{t("Secreto de firma")}</div>
-      <div className="flex items-center gap-2">
-        <input type="text" className="text" readOnly value={secret} />
-        <CopyButton value={secret} title={t("Copiar secreto")} />
-        <Button
-          type="button"
-          className="secondary shrink-0"
-          compact
-          disabled={!isOwner}
-          disabledReason={t("Requiere permisos de propietario")}
-          loading={rotate.isPending}
-          confirm={t("¿Rotar?")}
-          onClick={() => rotate.mutate(webhook.id)}
-        >
-          {t("Rotar")}
-        </Button>
-      </div>
-      <div className="text-muted-foreground text-[14px] mt-[4px]">
-        {t(
-          "Firma cada entrega (Standard Webhooks), para que tu endpoint compruebe que viene de OpenBSP. Al rotarlo, el anterior sigue firmando 24 horas.",
-        )}
-        {webhook.decrypted_vault?.previous_signing_secret &&
-          webhook.signing_secret_rotated_at &&
-          Date.now() - Date.parse(webhook.signing_secret_rotated_at) <
-            24 * 60 * 60 * 1000 &&
-          ` ${t("Rotado")}: ${new Date(webhook.signing_secret_rotated_at).toLocaleString()}`}
-      </div>
-    </label>
+    <>
+      <label>
+        <div className="label">{t("Secreto de firma")}</div>
+        <div className="flex items-center gap-2">
+          <input type="text" className="text" readOnly value={secret} />
+          <CopyButton value={secret} title={t("Copiar secreto")} />
+        </div>
+        <p className="hint">
+          {t(
+            "Firma cada entrega (Standard Webhooks), para que tu endpoint compruebe que viene de OpenBSP. Al rotarlo, el anterior sigue firmando 24 horas.",
+          )}
+          {webhook.decrypted_vault?.previous_signing_secret &&
+            webhook.signing_secret_rotated_at &&
+            Date.now() - Date.parse(webhook.signing_secret_rotated_at) <
+              24 * 60 * 60 * 1000 &&
+            ` ${t("Rotado")}: ${new Date(webhook.signing_secret_rotated_at).toLocaleString()}`}
+        </p>
+      </label>
+
+      <Button
+        type="button"
+        className="chip"
+        compact
+        disabled={!isOwner}
+        disabledReason={t("Requiere permisos de propietario")}
+        loading={rotate.isPending}
+        confirm={t("¿Rotar?")}
+        onClick={() => rotate.mutate(webhook.id)}
+      >
+        {t("Rotar")}
+      </Button>
+    </>
   );
 }

@@ -18,6 +18,8 @@ import {
   usePendingWhatsAppWebSession,
 } from "@/queries/useWhatsAppWeb";
 import { isValidPhoneNumber } from "@/utils/FormatUtils";
+import FormError from "@/components/FormError";
+import PillToggle from "@/components/PillToggle";
 
 export const Route = createFileRoute("/_auth/integrations/whatsapp-web/new")({
   // `reconnect` names a disconnected number to pair again, for the owner it
@@ -129,11 +131,11 @@ function WhatsAppWebNew() {
             <p>
               <strong>{t("Importante")}</strong>
             </p>
-            <p className="text-destructive font-medium">
+            <FormError>
               {t(
                 "El uso de este método de conexión infringe los términos y condiciones de WhatsApp y tu cuenta podría ser baneada.",
               )}
-            </p>
+            </FormError>
           </div>
 
           {/* Whose number this is - hidden once pairing is under way, and
@@ -151,30 +153,17 @@ function WhatsAppWebNew() {
 
           {/* Method toggle - hidden while a pairing session is in progress */}
           {!pairedPending && !start.isPending && (
-            <div className="flex gap-[8px]">
-              {(["qr", "code"] as const).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => switchMethod(m)}
-                  className={
-                    "px-[12px] py-[6px] rounded-full text-[14px] " +
-                    (method === m
-                      ? "bg-accent text-primary"
-                      : "text-muted-foreground hover:bg-accent")
-                  }
-                >
-                  {m === "qr" ? t("Código QR") : t("Vincular con número")}
-                </button>
-              ))}
-            </div>
+            <PillToggle
+              value={method}
+              onChange={switchMethod}
+              options={[
+                { value: "qr", label: t("Código QR") },
+                { value: "code", label: t("Vincular con número") },
+              ]}
+            />
           )}
 
-          {errorMessage && (
-            <div className="instructions">
-              <p className="text-destructive font-medium">{errorMessage}</p>
-            </div>
-          )}
+          {errorMessage && <FormError>{errorMessage}</FormError>}
 
           {/* Phone input (code method, before start) */}
           {method === "code" && !pairedPending && (
@@ -196,11 +185,13 @@ function WhatsAppWebNew() {
               <div className="bg-white p-[12px] rounded-[12px] border border-border">
                 <QRCodeSVG value={qrCode} size={220} />
               </div>
-              <p className="text-[14px] text-muted-foreground text-center">
-                {t(
-                  "Abrí WhatsApp → Dispositivos vinculados → Vincular un dispositivo y escaneá el código.",
-                )}
-              </p>
+              <div className="instructions text-center">
+                <p>
+                  {t(
+                    "Abrí WhatsApp → Dispositivos vinculados → Vincular un dispositivo y escaneá el código.",
+                  )}
+                </p>
+              </div>
             </div>
           )}
 
@@ -209,11 +200,13 @@ function WhatsAppWebNew() {
               <div className="text-[28px] font-mono tracking-[0.3em] bg-accent px-[16px] py-[12px] rounded-[12px]">
                 {pairingCode}
               </div>
-              <p className="text-[14px] text-muted-foreground text-center">
-                {t(
-                  "Abrí WhatsApp → Dispositivos vinculados → Vincular con número de teléfono e ingresá el código.",
-                )}
-              </p>
+              <div className="instructions text-center">
+                <p>
+                  {t(
+                    "Abrí WhatsApp → Dispositivos vinculados → Vincular con número de teléfono e ingresá el código.",
+                  )}
+                </p>
+              </div>
             </div>
           )}
 
