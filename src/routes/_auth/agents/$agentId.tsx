@@ -40,7 +40,7 @@ function AgentDetail() {
   const updateAgent = useUpdateAgent();
   const activeOrgId = useBoundStore((state) => state.ui.activeOrgId);
   const [provider, setProvider] = useState<keyof typeof protocols>("openai");
-  const { data: creditModels } = useCreditModels();
+  const { data: creditModels } = useCreditModels("agents");
 
   const localAddress = useOrganizationsAddresses().data?.find(
     (address) => address.service === "local",

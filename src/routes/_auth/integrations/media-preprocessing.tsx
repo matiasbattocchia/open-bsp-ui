@@ -30,7 +30,7 @@ function MediaPreprocessingSettings() {
   const { data: vault } = useCurrentOrganizationVault();
   const { data: agent } = useCurrentAgent();
   const updateOrg = useUpdateCurrentOrganization();
-  const { data: creditModels } = useCreditModels();
+  const { data: creditModels } = useCreditModels("media");
   const googleModels = creditModels?.google;
 
   const isAdmin = ["admin", "owner"].includes(agent?.role || "");

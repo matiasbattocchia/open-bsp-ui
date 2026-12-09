@@ -26,7 +26,7 @@ export type Memory = {
 
 export type PreprocessingConfig = {
   mode?: "active" | "inactive";
-  /** A Google model; on our key, one priced in billing.costs (useCreditModels). */
+  /** A Google model; on our key, one offered for media (useCreditModels). */
   model?: string;
   // @ui-divergence: the form's place for the vault's key (OrganizationVault),
   // as extra refuses it.

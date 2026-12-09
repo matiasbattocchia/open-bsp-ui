@@ -26,8 +26,10 @@ export const protocols: Record<
 > = {
   // Responses API support: OpenAI (native), Groq (stateless), and any
   // conforming custom endpoint. Google's OpenAI-compat layer 404s on /responses
-  // and Anthropic uses its own Messages API — chat_completions only.
-  openai: ["chat_completions", "responses"],
+  // and Anthropic uses its own Messages API — chat_completions only. The first
+  // is the one a provider starts on: OpenAI's GPT-6 models call tools only
+  // through Responses.
+  openai: ["responses", "chat_completions"],
   google: ["chat_completions"],
   anthropic: ["chat_completions"],
   groq: ["chat_completions", "responses"],
@@ -77,7 +79,7 @@ function AddAgent() {
   const { data: currentAgent } = useCurrentAgent();
   const isAdmin = ["admin", "owner"].includes(currentAgent?.role || "");
   const [provider, setProvider] = useState<keyof typeof protocols>("anthropic");
-  const { data: creditModels } = useCreditModels();
+  const { data: creditModels } = useCreditModels("agents");
 
   const {
     register,

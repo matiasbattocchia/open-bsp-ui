@@ -43,14 +43,15 @@ export function usePlans() {
  * with no price withdraws it from its date on; once one is scheduled, the
  * model is no longer offered, though it is charged until that date.
  */
-export function useCreditModels() {
+// The models offered on AI credits for a use, per provider, cheapest first.
+export function useCreditModels(use: "agents" | "media") {
   return useQuery({
     queryKey: queryKeys.billing.models(),
     queryFn: async () =>
       await supabase
         .schema("billing")
         .from("costs")
-        .select("provider, product, effective_at, pricing")
+        .select("provider, product, effective_at, pricing, offered_for")
         .eq("unit", "tokens")
         .order("effective_at", { ascending: false })
         .throwOnError(),
@@ -59,11 +60,15 @@ export function useCreditModels() {
       const now = Date.now();
       // Newest first, so the first row of a model in effect is its price.
       const current = new Map<string, (typeof data)[number]>();
+      // A model leaves the list as soon as a row that takes it away is
+      // scheduled, not on its date.
       const withdrawing = new Set<string>();
+      const offered = (row: (typeof data)[number]) =>
+        !!row.pricing && row.offered_for.includes(use);
       for (const row of data) {
         const key = `${row.provider}/${row.product}`;
         if (Date.parse(row.effective_at) > now) {
-          if (!row.pricing) withdrawing.add(key);
+          if (!offered(row)) withdrawing.add(key);
         } else if (!current.has(key)) {
           current.set(key, row);
         }
@@ -76,7 +81,7 @@ export function useCreditModels() {
       for (const row of [...current.values()]
         .filter(
           (row) =>
-            row.pricing && !withdrawing.has(`${row.provider}/${row.product}`),
+            offered(row) && !withdrawing.has(`${row.provider}/${row.product}`),
         )
         .sort(
           (a, b) => input(a) - input(b) || a.product.localeCompare(b.product),
