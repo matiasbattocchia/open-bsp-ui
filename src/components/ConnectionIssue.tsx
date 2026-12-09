@@ -386,8 +386,11 @@ export function ConnectionIssueCard({
       title={`${accountLabel(row)}: ${statusLabel(row, t)}`}
       onClick={onClick}
     >
+      {/* A provider's words can carry a link or an id: they wrap anywhere. */}
       {cause(row, t, currentLanguage).map((line) => (
-        <p key={line}>{line}</p>
+        <p key={line} className="wrap-anywhere">
+          {line}
+        </p>
       ))}
     </NoticeCard>
   );
