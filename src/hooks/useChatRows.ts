@@ -27,9 +27,20 @@ export function accountKey(row: {
 }
 
 /**
+ * A campaign's message (content.campaign_id) dates no chat: a chat keeps its
+ * place when one lands in it, and one only a campaign wrote to waits for the
+ * contact's answer. It still shows inside the chat.
+ */
+function datesChat(msg: MessageRow) {
+  const content = msg.content as { campaign_id?: string } | null;
+  return !content?.campaign_id;
+}
+
+/**
  * The active organization's conversations the list can show — those with a
- * message — of the account chosen, while it is one of theirs; the accounts
- * they are on, to choose from; and whether a row is in a filter.
+ * message that dates them (datesChat) — of the account chosen, while it is
+ * one of theirs; the accounts they are on, to choose from; and whether a row
+ * is in a filter.
  */
 export function useChatRows() {
   const activeOrgId = useBoundStore((state) => state.ui.activeOrgId);
@@ -45,12 +56,18 @@ export function useChatRows() {
   for (const [convId, conv] of conversations) {
     if (conv.organization_id !== activeOrgId) continue;
     const rows = messages.get(convId)?.values();
-    const mostRecentMsg = rows?.next().value;
+    let mostRecentMsg: MessageRow | undefined;
+    for (const row of rows ?? []) {
+      if (datesChat(row)) {
+        mostRecentMsg = row;
+        break;
+      }
+    }
     if (!mostRecentMsg) continue;
     let said = isReaction(mostRecentMsg) ? undefined : mostRecentMsg;
     if (!said) {
       for (const row of rows!) {
-        if (!isReaction(row)) {
+        if (datesChat(row) && !isReaction(row)) {
           said = row;
           break;
         }
