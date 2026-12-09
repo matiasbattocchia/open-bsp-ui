@@ -62,6 +62,7 @@ function InstagramAddressDetail() {
       />
 
       <SectionBody>
+        <AccountPicture row={integration} />
         {/* What Instagram did; the footer reconnects */}
         {activeIssue(integration) && (
           <div className="mb-[12px]">
@@ -71,7 +72,6 @@ function InstagramAddressDetail() {
         {/* Connecting again takes a place under the cap, which counts
             connected accounts with a live token. */}
         {!holdsPlace(integration) && <AccountLimitAlert />}
-        <AccountPicture row={integration} />
         <form>
           {extra?.name && (
             <label>

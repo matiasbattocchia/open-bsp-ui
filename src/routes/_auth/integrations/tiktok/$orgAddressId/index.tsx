@@ -59,6 +59,7 @@ function TikTokAddressDetail() {
       />
 
       <SectionBody>
+        <AccountPicture row={integration} />
         {/* What TikTok did; the footer reconnects */}
         {integration.issue && (
           <div className="mb-[12px]">
@@ -68,7 +69,6 @@ function TikTokAddressDetail() {
         {/* Connecting again takes a place under the cap, which counts
             connected accounts with a live token. */}
         {!holdsPlace(integration) && <AccountLimitAlert />}
-        <AccountPicture row={integration} />
         <form>
           {extra?.name && (
             <label>

@@ -90,6 +90,7 @@ function WhatsAppDetails() {
       />
 
       <SectionBody>
+        <AccountPicture row={integration} />
         {/* What Meta did; the footer reconnects, or says where to appeal */}
         {issue && (
           <div className="mb-[12px]">
@@ -99,7 +100,6 @@ function WhatsAppDetails() {
         {/* Connecting again takes a place under the cap, which counts
             connected accounts with a live token. */}
         {!holdsPlace(integration) && !held && <AccountLimitAlert />}
-        <AccountPicture row={integration} />
         {/* Set apart from the form by its field gap. Templates live at Meta,
             reached with the account's token: none while disconnected or
             while the token is dead. */}

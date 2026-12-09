@@ -69,6 +69,7 @@ function WhatsAppWebDetails() {
       />
 
       <SectionBody>
+        <AccountPicture row={integration} />
         {/* What WhatsApp did; the footer reconnects */}
         {activeIssue(integration) && (
           <div className="mb-[12px]">
@@ -78,7 +79,6 @@ function WhatsAppWebDetails() {
         {/* Re-pairing a disconnected number connects it anew: the cap counts
             only connected accounts. */}
         {!isConnected && <AccountLimitAlert />}
-        <AccountPicture row={integration} />
         <form>
           <label>
             <div className="label">{t("Número de teléfono")}</div>
