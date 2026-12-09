@@ -20,6 +20,26 @@ const COMMUNITY = "https://chat.whatsapp.com/Ch6AwZizSDt5quzHodcYh5";
 /** Where Meta reviews what it decided on a WhatsApp Business account. */
 const BUSINESS_SUPPORT = "https://business.facebook.com/business-support-home";
 
+/**
+ * Where a WhatsApp Business account's billing is set at Meta: its payment
+ * method, what it owes. Templates are charged to it, and Meta refuses them
+ * without one (the `payment` issue, whose url says the same). OpenBSP can't
+ * read it: only a refusal tells.
+ */
+export function metaBillingUrl(
+  extra: WhatsAppOrganizationAddressExtra | null | undefined,
+) {
+  if (!extra?.business_id || !extra.waba_id) {
+    return "https://business.facebook.com/billing_hub/accounts";
+  }
+  const params = new URLSearchParams({
+    business_id: extra.business_id,
+    asset_id: extra.waba_id,
+    account_type: "whatsapp-business-account",
+  });
+  return `https://business.facebook.com/billing_hub/accounts/details/?${params}`;
+}
+
 /** The account's issue while it lasts: one whose `until` has passed is over. */
 export function activeIssue(row: OrganizationAddressRow) {
   const issue = row.issue;
@@ -42,12 +62,14 @@ export function isHeldByMeta(row: OrganizationAddressRow) {
  * Whether the account works. Facing the user an account is connected or not;
  * an issue (the service's doing) makes it disconnected whatever the row says
  * — an Instagram token that died keeps its row connected, yet it can't send.
- * A restriction is the exception: it limits the account, which still works.
+ * A restriction and a refused payment are the exceptions: they limit the
+ * account, which still works.
  */
 export function isWorking(row: OrganizationAddressRow) {
   const issue = activeIssue(row);
   return (
-    row.status === "connected" && (!issue || issue.reason === "restricted")
+    row.status === "connected" &&
+    (!issue || issue.reason === "restricted" || issue.reason === "payment")
   );
 }
 
@@ -60,10 +82,14 @@ export function holdsPlace(row: OrganizationAddressRow) {
   return row.status === "connected" && row.issue?.reason !== "expired";
 }
 
-/** The account's state in a word: connected, restricted, locked, or not. */
+/**
+ * The account's state in a word: connected, restricted, locked, a payment
+ * pending, or not.
+ */
 export function statusLabel(row: OrganizationAddressRow, t: Translate) {
   const reason = row.status === "connected" && activeIssue(row)?.reason;
   if (reason === "restricted") return t("Restringido");
+  if (reason === "payment") return t("Pago pendiente");
   if (reason === "locked") return t("Bloqueado");
   return isWorking(row) ? t("Conectado") : t("Desconectado");
 }
@@ -289,6 +315,15 @@ function cause(
           "WhatsApp dejó de aceptar el cliente del puente hasta que se actualice.",
         ),
         t("Se vuelve a conectar sola cuando se actualice el puente."),
+      ];
+    case "payment":
+      return [
+        `${t("Meta rechaza las plantillas de la cuenta por su facturación")}${
+          issue.detail ? `: "${issue.detail}"` : "."
+        }`,
+        t(
+          "Las respuestas dentro de las 24 horas siguen saliendo; las plantillas fallan hasta resolverlo en Meta. Una campaña se pausa, y envía lo que retuvo al reanudarla.",
+        ),
       ];
     case "moved":
       return [

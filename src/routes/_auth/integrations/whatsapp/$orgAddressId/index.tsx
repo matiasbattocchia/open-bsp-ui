@@ -26,6 +26,7 @@ import {
   holdsPlace,
   isHeldByMeta,
   MetaReview,
+  metaBillingUrl,
   statusLabel,
 } from "@/components/ConnectionIssue";
 
@@ -197,6 +198,21 @@ function WhatsAppDetails() {
             </div>
           </label>
 
+          {/* Meta charges templates to the WhatsApp Business account, and
+              OpenBSP can't read whether it has a payment method: said up
+              front, before a refusal says it (the payment issue). */}
+          <label>
+            <div className="label">{t("Facturación")}</div>
+            <p className="text-muted-foreground">
+              {t(
+                "Meta cobra las plantillas a la cuenta de WhatsApp Business: sin un método de pago no se envían.",
+              )}{" "}
+              <a href={metaBillingUrl(extra)} target="_blank" rel="noreferrer">
+                {t("Método de pago en Meta")}
+              </a>
+            </p>
+          </label>
+
           <label>
             <div className="label">{t("Estado")}</div>
             <input
@@ -296,6 +312,23 @@ function WhatsAppDetails() {
 
       {/* Connecting again is Embedded Signup again: Meta hands over a fresh
           token, and the account keeps its owner and webhook overrides. */}
+      {/* A refused payment is fixed at Meta, where its link goes. */}
+      {issue?.reason === "payment" && (
+        <SectionFooter>
+          <div className="instructions">
+            <p>
+              <a
+                href={issue.url || metaBillingUrl(extra)}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {t("Resolver en Meta")}
+              </a>
+            </p>
+          </div>
+        </SectionFooter>
+      )}
+
       {(held ||
         issue?.reason === "restricted" ||
         issue?.reason === "locked") && (
