@@ -318,11 +318,9 @@ function cause(
       ];
     case "payment":
       return [
-        `${t("Meta rechaza las plantillas de la cuenta por su facturación")}${
-          issue.detail ? `: "${issue.detail}"` : "."
-        }`,
+        t("Meta rechaza las plantillas de la cuenta por su facturación."),
         t(
-          "Las respuestas dentro de las 24 horas siguen saliendo; las plantillas fallan hasta resolverlo en Meta. Una campaña se pausa, y envía lo que retuvo al reanudarla.",
+          "Las respuestas dentro de las 24 horas siguen saliendo; las plantillas fallan hasta resolverlo en Meta.",
         ),
       ];
     case "moved":
@@ -360,8 +358,9 @@ export function MetaReview() {
 
 /**
  * The warning card for an account the service broke, shaped like a quota's:
- * the account, what happened, what it stopped. Nothing for an account with
- * no issue, or one that's over — working, or disconnected by a member.
+ * the account, what happened, what it stopped, and for a refused payment the
+ * way to Meta's billing, where it's fixed. Nothing for an account with no
+ * issue, or one that's over — working, or disconnected by a member.
  */
 export function ConnectionIssueCard({
   row,
@@ -371,7 +370,8 @@ export function ConnectionIssueCard({
   onClick?: () => void;
 }) {
   const { translate: t, currentLanguage } = useTranslation();
-  if (!activeIssue(row)) return null;
+  const issue = activeIssue(row);
+  if (!issue) return null;
 
   return (
     <NoticeCard
@@ -384,6 +384,23 @@ export function ConnectionIssueCard({
         </WarningBadge>
       }
       title={`${accountLabel(row)}: ${statusLabel(row, t)}`}
+      actions={
+        issue.reason === "payment" && (
+          <a
+            href={
+              issue.url ||
+              metaBillingUrl(row.extra as WhatsAppOrganizationAddressExtra)
+            }
+            target="_blank"
+            rel="noreferrer"
+            onClick={(event) => event.stopPropagation()}
+            // A quota's button, as a link: important, past global.css's a.
+            className="font-bold text-primary/90! hover:text-primary! cursor-pointer"
+          >
+            {t("Resolver en Meta")}
+          </a>
+        )
+      }
       onClick={onClick}
     >
       {/* A provider's words can carry a link or an id: they wrap anywhere. */}

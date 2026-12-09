@@ -312,23 +312,6 @@ function WhatsAppDetails() {
 
       {/* Connecting again is Embedded Signup again: Meta hands over a fresh
           token, and the account keeps its owner and webhook overrides. */}
-      {/* A refused payment is fixed at Meta, where its link goes. */}
-      {issue?.reason === "payment" && (
-        <SectionFooter>
-          <div className="instructions">
-            <p>
-              <a
-                href={issue.url || metaBillingUrl(extra)}
-                target="_blank"
-                rel="noreferrer"
-              >
-                {t("Resolver en Meta")}
-              </a>
-            </p>
-          </div>
-        </SectionFooter>
-      )}
-
       {(held ||
         issue?.reason === "restricted" ||
         issue?.reason === "locked") && (
