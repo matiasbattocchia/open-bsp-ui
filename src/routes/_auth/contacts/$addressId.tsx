@@ -9,7 +9,9 @@ import {
   contactUsername,
   useContactAddress,
   useContactsAddresses,
+  useDeleteContactAddress,
 } from "@/queries/useContactsAddresses";
+import { useCurrentAgent } from "@/queries/useAgents";
 import SectionBody from "@/components/SectionBody";
 import SectionFooter from "@/components/SectionFooter";
 import CopyButton from "@/components/CopyButton";
@@ -69,6 +71,9 @@ function ContactDetail() {
     address,
   );
   const { data: contacts } = useContacts();
+  const { data: agent } = useCurrentAgent();
+  const isAdmin = ["admin", "owner"].includes(agent?.role || "");
+  const erase = useDeleteContactAddress();
   // Choosing the contact to add the address to.
   const [picking, setPicking] = useState(false);
 
@@ -95,7 +100,22 @@ function ContactDetail() {
 
   return (
     <>
-      <SectionHeader title={name || contactHandle(entry)} />
+      <SectionHeader
+        title={name || contactHandle(entry)}
+        onDelete={() =>
+          erase.mutate(entry, {
+            onSuccess: () =>
+              navigate({ to: "/contacts", hash: (prevHash) => prevHash! }),
+          })
+        }
+        deleteDisabled={!isAdmin}
+        deleteDisabledReason={t("Requiere permisos de administrador")}
+        deleteLoading={erase.isPending}
+        deleteConfirmName={name || contactHandle(entry)}
+        deleteWarning={t(
+          "Su chat, lo que escribió en grupos y canales y sus comentarios en esta cuenta se borran en segundo plano.",
+        )}
+      />
 
       <SectionBody>
         <ContactPicture row={entry} />

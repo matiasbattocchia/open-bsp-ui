@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ContactAddressRow, supabase } from "@/supabase/client";
 import useBoundStore from "@/stores/useBoundStore";
 import { queryKeys } from "./queryKeys";
@@ -16,7 +16,9 @@ type Service = Database["public"]["Enums"]["service"];
 // A contacts_addresses row is an entry in ONE connection's address book: the
 // PK is (organization_id, organization_address, service, address), so every
 // lookup names the connection too. Its display name resolves from extra via
-// contactName() — there is no contacts table to join.
+// contactName() — there is no contacts table to join. An erased contact
+// (deleted_at) is left out, as a deleted account is, until the service writes
+// them again.
 export function useContactAddress(
   orgAddress: string | null | undefined,
   service: Service | null | undefined,
@@ -40,6 +42,7 @@ export function useContactAddress(
         .eq("organization_address", orgAddress!)
         .eq("service", service!)
         .eq("address", address!)
+        .is("deleted_at", null)
         .maybeSingle()
         .throwOnError(),
     enabled: !!userId && !!orgId && !!orgAddress && !!service && !!address,
@@ -175,7 +178,8 @@ export function useContactsAddresses({
         .from("contacts_addresses")
         .select()
         .eq("organization_id", orgId!)
-        .neq("service", "local");
+        .neq("service", "local")
+        .is("deleted_at", null);
 
       if (accountService && accountAddress) {
         query = query
@@ -214,5 +218,35 @@ export function useContactsAddresses({
     enabled: enabled && !!userId && !!orgId,
     select: (data) => data.data,
     placeholderData: (previous) => previous,
+  });
+}
+
+/**
+ * An admin's request to erase a contact: the row is marked (deleted_at) and
+ * its messages with them on that account go in the background.
+ */
+export function useDeleteContactAddress() {
+  const queryClient = useQueryClient();
+  const orgId = useBoundStore((state) => state.ui.activeOrgId);
+
+  return useMutation({
+    mutationFn: async (
+      row: Pick<
+        ContactAddressRow,
+        "organization_address" | "service" | "address"
+      >,
+    ) =>
+      await supabase
+        .from("contacts_addresses")
+        .delete()
+        .eq("organization_id", orgId!)
+        .eq("organization_address", row.organization_address)
+        .eq("service", row.service)
+        .eq("address", row.address)
+        .throwOnError(),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.contactsAddresses.all(orgId),
+      }),
   });
 }

@@ -250,6 +250,7 @@ export function useEntryAddresses(entries: ContactEntry[]) {
         .from("contacts_addresses")
         .select()
         .eq("organization_id", orgId!)
+        .is("deleted_at", null)
         .or(filters.join(","))
         .order("updated_at", { ascending: false })
         .limit(200)
