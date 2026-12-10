@@ -16,9 +16,7 @@ type Service = Database["public"]["Enums"]["service"];
 // A contacts_addresses row is an entry in ONE connection's address book: the
 // PK is (organization_id, organization_address, service, address), so every
 // lookup names the connection too. Its display name resolves from extra via
-// contactName() — there is no contacts table to join. An erased contact
-// (deleted_at) is left out, as a deleted account is, until the service writes
-// them again.
+// contactName() — there is no contacts table to join.
 export function useContactAddress(
   orgAddress: string | null | undefined,
   service: Service | null | undefined,
@@ -42,7 +40,6 @@ export function useContactAddress(
         .eq("organization_address", orgAddress!)
         .eq("service", service!)
         .eq("address", address!)
-        .is("deleted_at", null)
         .maybeSingle()
         .throwOnError(),
     enabled: !!userId && !!orgId && !!orgAddress && !!service && !!address,
@@ -178,8 +175,7 @@ export function useContactsAddresses({
         .from("contacts_addresses")
         .select()
         .eq("organization_id", orgId!)
-        .neq("service", "local")
-        .is("deleted_at", null);
+        .neq("service", "local");
 
       if (accountService && accountAddress) {
         query = query
