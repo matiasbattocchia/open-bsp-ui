@@ -2,6 +2,7 @@ import SectionBody from "@/components/SectionBody";
 import SectionHeader from "@/components/SectionHeader";
 import { useAccountDelete } from "@/hooks/useAccountDelete";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
 import { useOrganizationAddress } from "@/queries/useOrganizationsAddresses";
 import { useWhatsAppDisconnect } from "@/queries/useWhatsAppSignup";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -52,6 +53,7 @@ function WhatsAppDetails() {
       "",
   );
   const canConnect = useCanConnectAccount();
+  const [showAdvanced, setShowAdvanced] = useState<boolean>();
 
   if (!integration) return;
 
@@ -73,6 +75,9 @@ function WhatsAppDetails() {
   const held = isHeldByMeta(integration);
   // A dead token keeps the account connected, and a signup replaces it.
   const needsSignup = !isConnected || issue?.reason === "expired";
+  // Open while an override is set: messages then go past OpenBSP.
+  const advanced =
+    showAdvanced ?? !!(extra?.callback_url || extra?.verify_token);
 
   const flowTypeLabels: Record<string, string> = {
     new_phone_number: t("Nuevo número de WhatsApp"),
@@ -241,35 +246,54 @@ function WhatsAppDetails() {
             </label>
           )}
 
-          <label>
-            <div className="label">{t("URL de callback")}</div>
-            <input
-              type="text"
-              className="text"
-              value={extra?.callback_url || ""}
-              placeholder={t("Sin sobrescribir")}
-              readOnly
-            />
-            <p className="hint">
-              {t(
-                "Sobrescribir la URL de callback es útil para evadir OpenBSP y recibir los webhooks crudos en el endpoint que indiques. OpenBSP seguirá recibiendo los eventos de cuenta y plantillas (no se pueden redirigir), pero no recibirá los mensajes.",
-              )}
-            </p>
-          </label>
+          <button
+            type="button"
+            className="link self-start"
+            onClick={() => setShowAdvanced(!advanced)}
+          >
+            {advanced
+              ? t("Ocultar opciones avanzadas")
+              : t("Opciones avanzadas")}
+          </button>
 
-          <label>
-            <div className="label">{t("Token de verificación")}</div>
-            <div className="flex items-center gap-2">
-              <input
-                type="text"
-                className="text"
-                value={extra?.verify_token || ""}
-                placeholder={t("Sin sobrescribir")}
-                readOnly
-              />
-              {extra?.verify_token && <CopyButton value={extra.verify_token} />}
-            </div>
-          </label>
+          {advanced && (
+            <>
+              <div className="instructions">
+                <p>
+                  {t(
+                    "Sobrescribir la URL de callback es útil para evadir OpenBSP y recibir los webhooks crudos en el endpoint que indiques. OpenBSP seguirá recibiendo los eventos de cuenta y plantillas (no se pueden redirigir), pero no recibirá los mensajes.",
+                  )}
+                </p>
+              </div>
+
+              <label>
+                <div className="label">{t("URL de callback")}</div>
+                <input
+                  type="text"
+                  className="text"
+                  value={extra?.callback_url || ""}
+                  placeholder={t("Sin sobrescribir")}
+                  readOnly
+                />
+              </label>
+
+              <label>
+                <div className="label">{t("Token de verificación")}</div>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    className="text"
+                    value={extra?.verify_token || ""}
+                    placeholder={t("Sin sobrescribir")}
+                    readOnly
+                  />
+                  {extra?.verify_token && (
+                    <CopyButton value={extra.verify_token} />
+                  )}
+                </div>
+              </label>
+            </>
+          )}
         </form>
       </SectionBody>
 
