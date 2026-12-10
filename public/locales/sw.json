@@ -629,5 +629,7 @@
   "Retención de datos (días)": "Muda wa kuhifadhi data (siku)",
   "Siempre": "Daima",
   "Entre 1 y 3650 días": "Kati ya siku 1 na 3650",
-  "Pasados estos días se borran los mensajes, sus archivos, las conversaciones que quedan vacías y los registros.": "Baada ya siku hizi, ujumbe, faili zake, mazungumzo yaliyobaki matupu na kumbukumbu hufutwa."
+  "Pasados estos días se borran los mensajes, sus archivos, las conversaciones que quedan vacías y los registros.": "Baada ya siku hizi, ujumbe, faili zake, mazungumzo yaliyobaki matupu na kumbukumbu hufutwa.",
+  "Desconectá la cuenta primero": "Tenganisha akaunti kwanza",
+  "Sus conversaciones, mensajes, archivos, contactos y registros se borran en segundo plano.": "Mazungumzo, ujumbe, faili, anwani na kumbukumbu zake hufutwa chinichini."
 }

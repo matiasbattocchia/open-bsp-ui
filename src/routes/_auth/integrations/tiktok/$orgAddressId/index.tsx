@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import SectionHeader from "@/components/SectionHeader";
+import { useAccountDelete } from "@/hooks/useAccountDelete";
 import CopyButton from "@/components/CopyButton";
 import SectionBody from "@/components/SectionBody";
 import Button from "@/components/Button";
@@ -32,6 +33,13 @@ function TikTokAddressDetail() {
   const { data: integration } = useOrganizationAddress(orgAddressId);
   const disconnect = useTikTokDisconnect();
   const { data: agent } = useCurrentAgent();
+  // The account's name, typed back to delete it, as the header shows it.
+  const username = (integration?.extra as { username?: string } | null)
+    ?.username;
+  const accountDelete = useAccountDelete(
+    integration,
+    username ? `@${username}` : (integration?.address ?? ""),
+  );
   const reconnect = useTikTokConnect();
   const canConnect = useCanConnectAccount();
 
@@ -57,6 +65,7 @@ function TikTokAddressDetail() {
             ? `@${extra.username}`
             : extra?.name || t("Cuenta de TikTok")
         }
+        {...accountDelete}
       />
 
       <SectionBody>

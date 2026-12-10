@@ -629,5 +629,7 @@
   "Retención de datos (días)": "Data retention (days)",
   "Siempre": "Forever",
   "Entre 1 y 3650 días": "Between 1 and 3650 days",
-  "Pasados estos días se borran los mensajes, sus archivos, las conversaciones que quedan vacías y los registros.": "After this many days, messages, their files, conversations left empty, and logs are deleted."
+  "Pasados estos días se borran los mensajes, sus archivos, las conversaciones que quedan vacías y los registros.": "After this many days, messages, their files, conversations left empty, and logs are deleted.",
+  "Desconectá la cuenta primero": "Disconnect the account first",
+  "Sus conversaciones, mensajes, archivos, contactos y registros se borran en segundo plano.": "Its conversations, messages, files, contacts and logs are deleted in the background."
 }

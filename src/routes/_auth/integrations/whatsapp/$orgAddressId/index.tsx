@@ -1,5 +1,6 @@
 import SectionBody from "@/components/SectionBody";
 import SectionHeader from "@/components/SectionHeader";
+import { useAccountDelete } from "@/hooks/useAccountDelete";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useOrganizationAddress } from "@/queries/useOrganizationsAddresses";
 import { useWhatsAppDisconnect } from "@/queries/useWhatsAppSignup";
@@ -43,6 +44,14 @@ function WhatsAppDetails() {
   const { data: integration } = useOrganizationAddress(orgAddressId);
   const disconnect = useWhatsAppDisconnect();
   const { data: agent } = useCurrentAgent();
+  // The account's name, typed back to delete it: its verified name, else its
+  // id.
+  const accountDelete = useAccountDelete(
+    integration,
+    (integration?.extra as { verified_name?: string } | null)?.verified_name ||
+      integration?.address ||
+      "",
+  );
   const [showInstructions, setShowInstructions] = useState(false);
   const canConnect = useCanConnectAccount();
 
@@ -87,6 +96,7 @@ function WhatsAppDetails() {
       <SectionHeader
         title={extra?.verified_name || t("Cuenta de WhatsApp")}
         back="/integrations"
+        {...accountDelete}
       />
 
       <SectionBody>

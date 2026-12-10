@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/supabase/client";
 import useBoundStore from "@/stores/useBoundStore";
 import { queryKeys } from "./queryKeys";
@@ -22,6 +22,32 @@ export function useOrganizationsAddresses() {
         .throwOnError(),
     enabled: !!orgId,
     select: (data) => data.data,
+  });
+}
+
+/**
+ * Deletes a disconnected account (admins): it is gone from the list at once,
+ * and its history goes in the background.
+ */
+export function useDeleteOrganizationAddress() {
+  const queryClient = useQueryClient();
+  const orgId = useBoundStore((state) => state.ui.activeOrgId);
+
+  return useMutation({
+    mutationFn: async (
+      row: Pick<OrganizationAddressRow, "service" | "address">,
+    ) =>
+      await supabase
+        .from("organizations_addresses")
+        .delete()
+        .eq("organization_id", orgId!)
+        .eq("service", row.service)
+        .eq("address", row.address)
+        .throwOnError(),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.organizations.addresses(orgId),
+      }),
   });
 }
 

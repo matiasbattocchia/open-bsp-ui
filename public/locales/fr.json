@@ -629,5 +629,7 @@
   "Retención de datos (días)": "Conservation des données (jours)",
   "Siempre": "Toujours",
   "Entre 1 y 3650 días": "Entre 1 et 3650 jours",
-  "Pasados estos días se borran los mensajes, sus archivos, las conversaciones que quedan vacías y los registros.": "Passé ce nombre de jours, les messages, leurs fichiers, les conversations restées vides et les journaux sont supprimés."
+  "Pasados estos días se borran los mensajes, sus archivos, las conversaciones que quedan vacías y los registros.": "Passé ce nombre de jours, les messages, leurs fichiers, les conversations restées vides et les journaux sont supprimés.",
+  "Desconectá la cuenta primero": "Déconnectez d'abord le compte",
+  "Sus conversaciones, mensajes, archivos, contactos y registros se borran en segundo plano.": "Ses conversations, messages, fichiers, contacts et journaux sont supprimés en arrière-plan."
 }

@@ -1,5 +1,6 @@
 import SectionBody from "@/components/SectionBody";
 import SectionHeader from "@/components/SectionHeader";
+import { useAccountDelete } from "@/hooks/useAccountDelete";
 import Button from "@/components/Button";
 import SectionFooter from "@/components/SectionFooter";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
@@ -35,6 +36,11 @@ function WhatsAppWebDetails() {
   const { data: health } = useWhatsAppWebHealth(orgAddressId);
   const disconnect = useDisconnectWhatsAppWeb();
   const { data: agent } = useCurrentAgent();
+  // The account's number, typed back to delete it, by its digits.
+  const accountDelete = useAccountDelete(
+    integration,
+    integration?.address ?? "",
+  );
   const canConnect = useCanConnectAccount();
 
   if (!integration) return;
@@ -66,6 +72,7 @@ function WhatsAppWebDetails() {
       <SectionHeader
         title={formatPhoneNumber(integration.address)}
         back="/integrations"
+        {...accountDelete}
       />
 
       <SectionBody>

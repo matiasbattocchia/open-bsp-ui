@@ -629,5 +629,7 @@
   "Retención de datos (días)": "Retenção de dados (dias)",
   "Siempre": "Sempre",
   "Entre 1 y 3650 días": "Entre 1 e 3650 dias",
-  "Pasados estos días se borran los mensajes, sus archivos, las conversaciones que quedan vacías y los registros.": "Passados estes dias, as mensagens, seus arquivos, as conversas que ficam vazias e os registros são apagados."
+  "Pasados estos días se borran los mensajes, sus archivos, las conversaciones que quedan vacías y los registros.": "Passados estes dias, as mensagens, seus arquivos, as conversas que ficam vazias e os registros são apagados.",
+  "Desconectá la cuenta primero": "Desconecte a conta primeiro",
+  "Sus conversaciones, mensajes, archivos, contactos y registros se borran en segundo plano.": "Suas conversas, mensagens, arquivos, contatos e registros são excluídos em segundo plano."
 }
