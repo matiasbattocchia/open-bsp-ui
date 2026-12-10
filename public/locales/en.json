@@ -625,5 +625,9 @@
   "Resolver en Meta": "Fix it in Meta",
   "Facturación": "Billing",
   "Meta cobra las plantillas a la cuenta de WhatsApp Business: sin un método de pago no se envían.": "Meta charges templates to the WhatsApp Business account: without a payment method they aren't sent.",
-  "Método de pago en Meta": "Payment method in Meta"
+  "Método de pago en Meta": "Payment method in Meta",
+  "Retención de mensajes (días)": "Message retention (days)",
+  "Siempre": "Forever",
+  "Entre 1 y 3650 días": "Between 1 and 3650 days",
+  "Los mensajes y registros más antiguos se borran, con sus archivos. Vacío los conserva siempre. Solo el propietario lo cambia.": "Older messages and logs are deleted, with their files. Empty keeps them forever. Only the owner can change it."
 }

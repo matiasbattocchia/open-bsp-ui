@@ -75,8 +75,10 @@ function EditOrganization() {
     register,
     handleSubmit,
     control,
+    getFieldState,
     formState: { isValid, isDirty, errors },
   } = useForm<OrganizationUpdate>({ values: normalizedOrg });
+  const retentionError = getFieldState("extra.retention_days").error;
 
   return (
     <>
@@ -139,6 +141,37 @@ function EditOrganization() {
             ]}
             disabled={!isAdmin}
           />
+
+          <label>
+            <div className="label">{t("Retención de mensajes (días)")}</div>
+            <input
+              type="number"
+              className="text"
+              min={1}
+              max={3650}
+              step={1}
+              placeholder={t("Siempre")}
+              disabled={!isOwner}
+              {...register("extra.retention_days", {
+                // Empty keeps them: null removes the setting.
+                setValueAs: (value) =>
+                  value === "" || value == null ? null : Number(value),
+                validate: (value) =>
+                  value == null ||
+                  (Number.isInteger(value) && value >= 1 && value <= 3650) ||
+                  t("Entre 1 y 3650 días"),
+              })}
+            />
+            {retentionError ? (
+              <FieldError error={retentionError} />
+            ) : (
+              <p className="hint">
+                {t(
+                  "Los mensajes y registros más antiguos se borran, con sus archivos. Vacío los conserva siempre. Solo el propietario lo cambia.",
+                )}
+              </p>
+            )}
+          </label>
         </form>
       </SectionBody>
 
