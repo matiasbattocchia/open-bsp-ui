@@ -54,6 +54,12 @@ export default function OrganizationFields({
   const { translate: t } = useTranslation();
   const domainError = getFieldState("domain", formState).error;
   const retentionError = getFieldState("extra.retention_days", formState).error;
+  // As stored: an organization without one may stay so.
+  const storedRetention = (
+    formState.defaultValues?.extra as
+      | { retention_days?: number | null }
+      | undefined
+  )?.retention_days;
 
   return (
     <>
@@ -99,18 +105,21 @@ export default function OrganizationFields({
           type="number"
           className="text"
           min={1}
-          max={3650}
+          max={365}
           step={1}
           placeholder={t("Siempre")}
           disabled={disabled}
           {...register("extra.retention_days", {
-            // Empty keeps them: null removes the setting.
             setValueAs: (value) =>
               value === "" || value == null ? null : Number(value),
+            // Empty keeps the messages for ever, which only the system sets:
+            // an organization without a retention may stay so, but one with
+            // it keeps a number.
             validate: (value) =>
-              value == null ||
-              (Number.isInteger(value) && value >= 1 && value <= 3650) ||
-              t("Entre 1 y 3650 días"),
+              (value == null
+                ? storedRetention == null
+                : Number.isInteger(value) && value >= 1 && value <= 365) ||
+              t("Entre 1 y 365 días"),
           })}
         />
         {retentionError ? (

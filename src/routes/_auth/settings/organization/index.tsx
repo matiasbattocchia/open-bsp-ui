@@ -8,6 +8,7 @@ import {
   useDeleteCurrentOrganization,
 } from "@/queries/useOrganizations";
 import { useCurrentAgent } from "@/queries/useAgents";
+import { useOrganizationsAddresses } from "@/queries/useOrganizationsAddresses";
 import { createFileRoute, useNavigate, redirect } from "@tanstack/react-router";
 import { useForm } from "react-hook-form";
 import { useMemo } from "react";
@@ -41,6 +42,12 @@ function EditOrganization() {
   const setActiveOrg = useBoundStore((state) => state.ui.setActiveOrg);
   const updateOrg = useUpdateCurrentOrganization();
   const deleteOrg = useDeleteCurrentOrganization();
+  // The database refuses to delete an organization while one of its accounts
+  // is connected: each is disconnected through its service first.
+  const { data: addresses } = useOrganizationsAddresses();
+  const connected = addresses?.some(
+    (a) => a.service !== "local" && a.status === "connected",
+  );
 
   const normalizedOrg = useMemo(() => {
     if (!org) return undefined;
@@ -75,8 +82,12 @@ function EditOrganization() {
             },
           })
         }
-        deleteDisabled={!isOwner}
-        deleteDisabledReason={t("Requiere permisos de propietario")}
+        deleteDisabled={!isOwner || connected}
+        deleteDisabledReason={
+          isOwner
+            ? t("Desconectá sus cuentas primero")
+            : t("Requiere permisos de propietario")
+        }
         deleteLoading={deleteOrg.isPending}
         deleteConfirmName={org?.name}
       />

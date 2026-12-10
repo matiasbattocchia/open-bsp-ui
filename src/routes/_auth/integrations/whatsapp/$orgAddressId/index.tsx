@@ -11,7 +11,6 @@ import type {
   WhatsAppBusinessProfile,
   WhatsAppOrganizationAddressExtra,
 } from "@/supabase/client";
-import { useState } from "react";
 import Button from "@/components/Button";
 import SectionFooter from "@/components/SectionFooter";
 import SectionItem from "@/components/SectionItem";
@@ -52,7 +51,6 @@ function WhatsAppDetails() {
       integration?.address ||
       "",
   );
-  const [showInstructions, setShowInstructions] = useState(false);
   const canConnect = useCanConnectAccount();
 
   if (!integration) return;
@@ -83,11 +81,6 @@ function WhatsAppDetails() {
   };
 
   const handleDisconnect = () => {
-    if (isCoexistence) {
-      setShowInstructions(true);
-      return;
-    }
-
     disconnect.mutate({ phone_number_id: integration.address });
   };
 
@@ -284,35 +277,26 @@ function WhatsAppDetails() {
           has given its place back, and reconnecting is what it asks for. */}
       {holdsPlace(integration) && (
         <SectionFooter>
-          {/* A coexistence account is unlinked from the app, not here: its
-              steps take the button's place, like the plans' contact note. */}
-          {showInstructions ? (
-            <div className="instructions">
-              <p>
-                {t(
-                  "La cuenta debe ser desvinculada desde la aplicación móvil de WhatsApp Business:",
-                )}
-              </p>
-              <ol>
-                <li>{t("Abrí la aplicación WhatsApp Business")}</li>
-                <li>{t("Andá a Ajustes > Cuenta > Plataforma de negocio")}</li>
-                <li>
-                  {t('Tocá la plataforma conectada y seleccioná "Desconectar"')}
-                </li>
-              </ol>
-            </div>
-          ) : (
-            <Button
-              type="button"
-              className="destructive"
-              onClick={handleDisconnect}
-              confirm={t("¿Desconectar?")}
-              disabled={!canManage}
-              disabledReason={t("Requiere permisos de administrador")}
-              loading={disconnect.isPending}
-            >
-              {t("Desconectar")}
-            </Button>
+          <Button
+            type="button"
+            className="destructive"
+            onClick={handleDisconnect}
+            confirm={t("¿Desconectar?")}
+            disabled={!canManage}
+            disabledReason={t("Requiere permisos de administrador")}
+            loading={disconnect.isPending}
+          >
+            {t("Desconectar")}
+          </Button>
+          {/* Meta lets only the business take a coexistence number off the
+              platform: OpenBSP stops listening, and the app shows it
+              connected until the business disconnects it there. */}
+          {isCoexistence && (
+            <p className="hint">
+              {t(
+                "La aplicación WhatsApp Business sigue mostrando OpenBSP hasta que lo desconectes en Ajustes > Cuenta > Plataforma de negocio.",
+              )}
+            </p>
           )}
         </SectionFooter>
       )}
