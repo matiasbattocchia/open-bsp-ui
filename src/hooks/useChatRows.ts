@@ -1,4 +1,5 @@
 import useBoundStore from "@/stores/useBoundStore";
+import { useOrganizationsAddresses } from "@/queries/useOrganizationsAddresses";
 import { filters, type Filters } from "@/stores/uiSlice";
 import type {
   ConversationAgentExtra,
@@ -40,9 +41,9 @@ function datesChat(msg: MessageRow) {
 
 /**
  * The active organization's conversations the list can show — those with a
- * message that dates them (datesChat) or one waiting for its time — of the
- * account chosen, while it is one of theirs; the accounts they are on, to
- * choose from; and whether a row is in a filter.
+ * message that dates them (datesChat) or one waiting for its time, on an
+ * account it still has — of the account chosen, while it is one of theirs; the
+ * accounts they are on, to choose from; and whether a row is in a filter.
  */
 export function useChatRows() {
   const activeOrgId = useBoundStore((state) => state.ui.activeOrgId);
@@ -54,10 +55,25 @@ export function useChatRows() {
   );
   const ownAgentId = useBoundStore((state) => state.chat.ownAgentId);
   const chosen = useBoundStore((state) => state.ui.accountFilter);
+  // A deleted account is gone from these at once, its chats in the store until
+  // reap_data deletes them, and a delete reaches no open list: they go with
+  // it. Until the accounts load, every chat shows.
+  const { data: addresses } = useOrganizationsAddresses();
+  const held = addresses
+    ? new Set(
+        addresses.map((row) =>
+          accountKey({
+            service: row.service,
+            organization_address: row.address,
+          }),
+        ),
+      )
+    : undefined;
 
   const all: ChatRow[] = [];
   for (const [convId, conv] of conversations) {
     if (conv.organization_id !== activeOrgId) continue;
+    if (held && !held.has(accountKey(conv))) continue;
     const rows = messages.get(convId)?.values();
     let mostRecentMsg: MessageRow | undefined;
     for (const row of rows ?? []) {
