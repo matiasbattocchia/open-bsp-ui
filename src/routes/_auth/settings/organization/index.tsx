@@ -71,19 +71,17 @@ function EditOrganization() {
     };
   }, [org]);
 
-  const {
-    register,
-    handleSubmit,
-    control,
-    getFieldState,
-    formState: { isValid, isDirty, errors },
-  } = useForm<OrganizationUpdate>({
-    values: normalizedOrg,
-    // The submit button is off while the form is invalid, so a field says
-    // what is wrong as soon as it is left.
-    mode: "onTouched",
-  });
-  const retentionError = getFieldState("extra.retention_days").error;
+  const { register, handleSubmit, control, getFieldState, formState } =
+    useForm<OrganizationUpdate>({
+      values: normalizedOrg,
+      // The submit button is off while the form is invalid, so a field says
+      // what is wrong as soon as it is left.
+      mode: "onTouched",
+    });
+  const { isValid, isDirty, errors } = formState;
+  // With formState as an argument: the React Compiler would otherwise keep the
+  // first answer.
+  const retentionError = getFieldState("extra.retention_days", formState).error;
 
   return (
     <>
