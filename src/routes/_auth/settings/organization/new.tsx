@@ -5,7 +5,9 @@ import { useCreateOrganization } from "@/queries/useOrganizations";
 import useBoundStore from "@/stores/useBoundStore";
 import { useForm } from "react-hook-form";
 import SectionBody from "@/components/SectionBody";
-import type { OrganizationInsert } from "@/supabase/client";
+import OrganizationFields, {
+  type OrganizationFormValues,
+} from "@/components/OrganizationFields";
 import SectionFooter from "@/components/SectionFooter";
 import Button from "@/components/Button";
 
@@ -13,17 +15,25 @@ export const Route = createFileRoute("/_auth/settings/organization/new")({
   component: NewOrganization,
 });
 
+// As a new organization starts in the database: 90 days of retention.
+const NEW_ORGANIZATION: OrganizationFormValues = {
+  name: "",
+  domain: null,
+  extra: { error_messages_direction: "internal", retention_days: 90 },
+};
+
 function NewOrganization() {
   const { translate: t } = useTranslation();
   const navigate = useNavigate();
   const createOrg = useCreateOrganization();
   const setActiveOrg = useBoundStore((state) => state.ui.setActiveOrg);
 
-  const {
-    register,
-    handleSubmit,
-    formState: { isValid },
-  } = useForm<OrganizationInsert>();
+  const { register, handleSubmit, control, getFieldState, formState } =
+    useForm<OrganizationFormValues>({
+      values: NEW_ORGANIZATION,
+      mode: "onTouched",
+    });
+  const { isValid } = formState;
 
   return (
     <>
@@ -49,14 +59,12 @@ function NewOrganization() {
             </p>
           </div>
 
-          <label>
-            <div className="label">{t("Nombre")}</div>
-            <input
-              className="text"
-              placeholder={t("Nombre de la organización")}
-              {...register("name", { required: true })}
-            />
-          </label>
+          <OrganizationFields
+            register={register}
+            control={control}
+            getFieldState={getFieldState}
+            formState={formState}
+          />
         </form>
       </SectionBody>
 

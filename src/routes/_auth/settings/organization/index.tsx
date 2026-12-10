@@ -13,26 +13,9 @@ import { useForm } from "react-hook-form";
 import { useMemo } from "react";
 import useBoundStore from "@/stores/useBoundStore";
 import Button from "@/components/Button";
-import SelectField from "@/components/SelectField";
-import { type OrganizationUpdate } from "@/supabase/client";
-import FieldError from "@/components/FieldError";
-
-// The bare hostname the database takes (organizations_domain_check).
-const DOMAIN_PATTERN = /^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
-
-// What people paste — "https://www.Acme.com/about" — as that hostname; empty
-// clears it.
-function normalizeDomain(raw: string | null): string | null {
-  const host = (raw ?? "")
-    .trim()
-    .toLowerCase()
-    .replace(/^[a-z][a-z0-9+.-]*:\/\//, "")
-    .replace(/[/?#].*$/, "")
-    .replace(/:\d+$/, "")
-    .replace(/\.$/, "")
-    .replace(/^www\./, "");
-  return host || null;
-}
+import OrganizationFields, {
+  type OrganizationFormValues,
+} from "@/components/OrganizationFields";
 
 export const Route = createFileRoute("/_auth/settings/organization/")({
   beforeLoad: () => {
@@ -72,16 +55,13 @@ function EditOrganization() {
   }, [org]);
 
   const { register, handleSubmit, control, getFieldState, formState } =
-    useForm<OrganizationUpdate>({
+    useForm<OrganizationFormValues>({
       values: normalizedOrg,
       // The submit button is off while the form is invalid, so a field says
       // what is wrong as soon as it is left.
       mode: "onTouched",
     });
-  const { isValid, isDirty, errors } = formState;
-  // With formState as an argument: the React Compiler would otherwise keep the
-  // first answer.
-  const retentionError = getFieldState("extra.retention_days", formState).error;
+  const { isValid, isDirty } = formState;
 
   return (
     <>
@@ -109,72 +89,13 @@ function EditOrganization() {
             updateOrg.mutate({ ...data, vault: undefined }),
           )}
         >
-          <label>
-            <div className="label">{t("Nombre")}</div>
-            <input
-              className="text"
-              placeholder={t("Nombre de la organización")}
-              disabled={!isAdmin}
-              {...register("name", { required: true })}
-            />
-          </label>
-
-          <label>
-            <div className="label">{t("Dominio")}</div>
-            <input
-              className="text"
-              placeholder="acme.com"
-              disabled={!isAdmin}
-              {...register("domain", {
-                setValueAs: normalizeDomain,
-                validate: (value) =>
-                  !value || DOMAIN_PATTERN.test(value) || t("Dominio inválido"),
-              })}
-            />
-            <FieldError error={errors.domain} />
-          </label>
-
-          <SelectField
+          <OrganizationFields
+            register={register}
             control={control}
-            name="extra.error_messages_direction"
-            label={t("Mensajes de error")}
-            options={[
-              { value: "internal", label: t("Solo en la UI") },
-              { value: "outgoing", label: t("Visible desde WhatsApp") },
-            ]}
+            getFieldState={getFieldState}
+            formState={formState}
             disabled={!isAdmin}
           />
-
-          <label>
-            <div className="label">{t("Retención de datos (días)")}</div>
-            <input
-              type="number"
-              className="text"
-              min={1}
-              max={3650}
-              step={1}
-              placeholder={t("Siempre")}
-              disabled={!isAdmin}
-              {...register("extra.retention_days", {
-                // Empty keeps them: null removes the setting.
-                setValueAs: (value) =>
-                  value === "" || value == null ? null : Number(value),
-                validate: (value) =>
-                  value == null ||
-                  (Number.isInteger(value) && value >= 1 && value <= 3650) ||
-                  t("Entre 1 y 3650 días"),
-              })}
-            />
-            {retentionError ? (
-              <FieldError error={retentionError} />
-            ) : (
-              <p className="hint">
-                {t(
-                  "Pasados estos días se borran los mensajes, sus archivos, las conversaciones que quedan vacías y los registros.",
-                )}
-              </p>
-            )}
-          </label>
         </form>
       </SectionBody>
 
