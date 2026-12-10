@@ -626,8 +626,8 @@
   "Facturación": "Malipo",
   "Meta cobra las plantillas a la cuenta de WhatsApp Business: sin un método de pago no se envían.": "Meta hutoza violezo kwa akaunti ya WhatsApp Business: bila njia ya malipo havitumwi.",
   "Método de pago en Meta": "Njia ya malipo kwenye Meta",
-  "Retención de mensajes (días)": "Muda wa kuhifadhi ujumbe (siku)",
+  "Retención de datos (días)": "Muda wa kuhifadhi data (siku)",
   "Siempre": "Daima",
   "Entre 1 y 3650 días": "Kati ya siku 1 na 3650",
-  "Los mensajes y registros más antiguos se borran, con sus archivos. Vacío los conserva siempre. Solo el propietario lo cambia.": "Ujumbe na kumbukumbu za zamani zaidi hufutwa, pamoja na faili zake. Ikiachwa tupu, huhifadhiwa daima. Mmiliki pekee ndiye anayeweza kuibadilisha."
+  "Pasados estos días se borran los mensajes, sus archivos, las conversaciones que quedan vacías y los registros.": "Baada ya siku hizi, ujumbe, faili zake, mazungumzo yaliyobaki matupu na kumbukumbu hufutwa."
 }

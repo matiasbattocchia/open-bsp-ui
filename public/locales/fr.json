@@ -626,8 +626,8 @@
   "Facturación": "Facturation",
   "Meta cobra las plantillas a la cuenta de WhatsApp Business: sin un método de pago no se envían.": "Meta facture les modèles au compte WhatsApp Business : sans moyen de paiement, ils ne sont pas envoyés.",
   "Método de pago en Meta": "Moyen de paiement chez Meta",
-  "Retención de mensajes (días)": "Conservation des messages (jours)",
+  "Retención de datos (días)": "Conservation des données (jours)",
   "Siempre": "Toujours",
   "Entre 1 y 3650 días": "Entre 1 et 3650 jours",
-  "Los mensajes y registros más antiguos se borran, con sus archivos. Vacío los conserva siempre. Solo el propietario lo cambia.": "Les messages et journaux plus anciens sont supprimés, avec leurs fichiers. Vide, ils sont conservés pour toujours. Seul le propriétaire peut le modifier."
+  "Pasados estos días se borran los mensajes, sus archivos, las conversaciones que quedan vacías y los registros.": "Passé ce nombre de jours, les messages, leurs fichiers, les conversations restées vides et les journaux sont supprimés."
 }

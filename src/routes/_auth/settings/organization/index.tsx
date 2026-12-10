@@ -146,7 +146,7 @@ function EditOrganization() {
           />
 
           <label>
-            <div className="label">{t("Retención de mensajes (días)")}</div>
+            <div className="label">{t("Retención de datos (días)")}</div>
             <input
               type="number"
               className="text"
@@ -154,7 +154,7 @@ function EditOrganization() {
               max={3650}
               step={1}
               placeholder={t("Siempre")}
-              disabled={!isOwner}
+              disabled={!isAdmin}
               {...register("extra.retention_days", {
                 // Empty keeps them: null removes the setting.
                 setValueAs: (value) =>
@@ -170,7 +170,7 @@ function EditOrganization() {
             ) : (
               <p className="hint">
                 {t(
-                  "Los mensajes y registros más antiguos se borran, con sus archivos. Vacío los conserva siempre. Solo el propietario lo cambia.",
+                  "Pasados estos días se borran los mensajes, sus archivos, las conversaciones que quedan vacías y los registros.",
                 )}
               </p>
             )}
