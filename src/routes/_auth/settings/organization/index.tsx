@@ -77,7 +77,12 @@ function EditOrganization() {
     control,
     getFieldState,
     formState: { isValid, isDirty, errors },
-  } = useForm<OrganizationUpdate>({ values: normalizedOrg });
+  } = useForm<OrganizationUpdate>({
+    values: normalizedOrg,
+    // The submit button is off while the form is invalid, so a field says
+    // what is wrong as soon as it is left.
+    mode: "onTouched",
+  });
   const retentionError = getFieldState("extra.retention_days").error;
 
   return (
