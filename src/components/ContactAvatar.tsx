@@ -1,3 +1,4 @@
+import { UserRound } from "lucide-react";
 import Avatar from "./Avatar";
 import ServiceIcon from "./ServiceIcon";
 import { useSeen } from "@/hooks/useSeen";
@@ -129,6 +130,8 @@ export function PersonAvatar({
   size?: 40 | 96;
 }) {
   const uri = contactPicture(row);
+  // A name being written shows as it goes; none yet, a person's outline.
+  const initials = nameInitials(name.trim().replace(/\s+/g, " "));
   const className =
     "bg-primary/10 text-primary border border-border " +
     (size === 96 ? "text-[32px]" : "text-[14px]");
@@ -144,7 +147,15 @@ export function PersonAvatar({
         />
       ) : (
         <Avatar
-          fallback={nameInitials(name || "?")}
+          fallback={
+            initials || (
+              <UserRound
+                className={
+                  size === 96 ? "w-[40px] h-[40px]" : "w-[18px] h-[18px]"
+                }
+              />
+            )
+          }
           size={size}
           className={className}
         />

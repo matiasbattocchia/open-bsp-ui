@@ -161,9 +161,7 @@ export default function ContactForm({
   return (
     <>
       <SectionBody>
-        {(contact || picture) && (
-          <PersonAvatar name={name} row={picture} size={96} />
-        )}
+        <PersonAvatar name={name} row={picture} size={96} />
         <form id="contact-form" onSubmit={(e) => void save(e)}>
           <label>
             <div className="label">{t("Nombre")}</div>
