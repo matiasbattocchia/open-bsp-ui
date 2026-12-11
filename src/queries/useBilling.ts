@@ -144,7 +144,7 @@ export function useSubscription() {
       await supabase
         .schema("billing")
         .from("subscriptions")
-        .select("*, tiers(*), plans(*)")
+        .select("*, cycle_start, cycle_end, tiers(*), plans(*)")
         .eq("organization_id", orgId!)
         // An organization can have none: billing does not apply to it.
         .maybeSingle()
@@ -155,7 +155,7 @@ export function useSubscription() {
 }
 
 /**
- * The plan change waiting for the 1st, or null. Plan changes carry what they
+ * The plan change waiting for the billing cycle to end, or null. Plan changes carry what they
  * charge, so only owners read them: for anyone else none waits.
  */
 export function useScheduledPlanChange() {
@@ -179,7 +179,8 @@ export function useScheduledPlanChange() {
 
 /**
  * Moves the organization to a plan, through the billing edge function: a
- * cheaper one on the next 1st; the current one cancels the change waiting.
+ * cheaper one when the billing cycle ends; the current one cancels the change
+ * waiting.
  * An upgrade is refused until there is checkout.
  */
 export function useChangePlan() {
@@ -300,20 +301,18 @@ export function isQuotaError(error: unknown) {
 /**
  * One quota per product the tier limits, with what the organization used in
  * the tier's interval, the plan's allowance and the tier's cap (null =
- * unlimited). Products without a tier row have no quota and are left out.
+ * unlimited), and for a cycle's quota the day it renews: when the billing
+ * cycle ends. Products without a tier row have no quota and are left out.
  */
 export function useQuotas() {
   const { data: products } = useProducts();
-  const { data: monthUsage } = useUsage("month");
+  const { data: subscription } = useSubscription();
+  const { data: cycleUsage } = useUsage("cycle");
   const { data: lifetimeUsage } = useUsage("lifetime");
   const { data: tierLimits } = useTierLimits();
   const { data: planProducts } = usePlanProducts();
 
-  if (!products || !tierLimits) return undefined;
-
-  // The month usage rows run back in time; only the current one counts toward
-  // the quota. Periods are UTC dates, like the database's current_date.
-  const currentMonth = new Date().toISOString().slice(0, 8) + "01";
+  if (!products || !subscription || !tierLimits) return undefined;
 
   return products.flatMap((product) => {
     const tier = tierLimits.find((tl) => tl.product_id === product.id);
@@ -322,8 +321,10 @@ export function useQuotas() {
     const row =
       tier.interval === "lifetime"
         ? lifetimeUsage?.find((u) => u.product_id === product.id)
-        : monthUsage?.find(
-            (u) => u.product_id === product.id && u.period === currentMonth,
+        : cycleUsage?.find(
+            (u) =>
+              u.product_id === product.id &&
+              u.period === subscription.cycle_start,
           );
 
     return {
@@ -337,6 +338,7 @@ export function useQuotas() {
         planProducts?.find((pp) => pp.product_id === product.id)?.included ??
         null,
       cap: tier.cap,
+      renews: tier.interval === "cycle" ? subscription.cycle_end : null,
     };
   });
 }

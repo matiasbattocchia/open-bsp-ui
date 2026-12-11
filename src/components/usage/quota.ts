@@ -169,7 +169,7 @@ export function quotaStatus({ kind, used, included, cap }: Quota): QuotaStatus {
  */
 export function quotaAmount(quota: Quota, t: Translate, withPeriod = false) {
   const { kind, unit, interval, used, included, cap } = quota;
-  const period = withPeriod && interval === "month" ? " " + t("por mes") : "";
+  const period = withPeriod && interval === "cycle" ? " " + t("por mes") : "";
 
   if (kind === "balance")
     return {

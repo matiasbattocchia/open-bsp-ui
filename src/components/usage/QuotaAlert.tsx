@@ -29,11 +29,9 @@ function consequence(productId: string, t: Translate) {
   }
 }
 
-/** When a monthly quota starts over: the first of next month, in UTC. */
-function renewal(language: string, t: Translate) {
-  const now = new Date();
-  const next = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1));
-  return `${t("Se renueva el")} ${next.toLocaleDateString(language, {
+/** When a cycle's quota starts over: the day the billing cycle ends, in UTC. */
+function renewal(day: string, language: string, t: Translate) {
+  return `${t("Se renueva el")} ${new Date(day).toLocaleDateString(language, {
     day: "numeric",
     month: "long",
     timeZone: "UTC",
@@ -43,7 +41,7 @@ function renewal(language: string, t: Translate) {
 /**
  * A warning card, shaped like the invitation card, for a quota about to meet
  * its cap or capped already. Near, it says how far along it is; capped, what
- * stopped working. A monthly quota also says when it starts over, and an
+ * stopped working. A cycle's quota also says when it starts over, and an
  * `onUpgrade` adds a link to the plans. Nothing for a quota with room to spare.
  */
 export default function QuotaAlert({
@@ -83,7 +81,7 @@ export default function QuotaAlert({
           ? consequence(quota.id, t)
           : amount.used + amount.rest}
       </p>
-      {quota.interval === "month" && <p>{renewal(currentLanguage, t)}</p>}
+      {quota.renews && <p>{renewal(quota.renews, currentLanguage, t)}</p>}
     </NoticeCard>
   );
 }

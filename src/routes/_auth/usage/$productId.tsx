@@ -21,7 +21,12 @@ import {
   type Range,
 } from "@/components/usage/series";
 import { useTranslation } from "@/hooks/useTranslation";
-import { useQuotas, useUsage, type Quota } from "@/queries/useBilling";
+import {
+  useQuotas,
+  useSubscription,
+  useUsage,
+  type Quota,
+} from "@/queries/useBilling";
 
 export const Route = createFileRoute("/_auth/usage/$productId")({
   component: ProductUsage,
@@ -29,7 +34,11 @@ export const Route = createFileRoute("/_auth/usage/$productId")({
 
 type View = "period" | "cumulative";
 
-function formatMonth(period: string, t: (s: string) => string) {
+/**
+ * A billing cycle by its first day: the month alone when cycles start on the
+ * 1st ("Dic"), the day and the month otherwise ("11 Dic").
+ */
+function formatCycle(period: string, t: (s: string) => string) {
   const names = [
     t("Ene"),
     t("Feb"),
@@ -45,7 +54,9 @@ function formatMonth(period: string, t: (s: string) => string) {
     t("Dic"),
   ];
   const m = parseInt(period.slice(5, 7), 10);
-  return names[m - 1] || period.slice(5, 7);
+  const month = names[m - 1] || period.slice(5, 7);
+  const day = parseInt(period.slice(8, 10), 10);
+  return day === 1 ? month : `${day} ${month}`;
 }
 
 /**
@@ -83,43 +94,46 @@ function ProductUsage() {
   const { productId } = Route.useParams();
   const navigate = useNavigate();
   const quota = useQuotas()?.find((q) => q.id === productId);
-  // The day rows any daily range can show: from the earlier of the month's
-  // first day and 30 days ago.
+  const { data: subscription } = useSubscription();
+  // The day rows any daily range can show: the last 31 days hold the last 30
+  // and the current billing cycle, a month long at most.
   const { data: dayUsage } = useUsage(
     "day",
-    [rangePeriods("month")[0], rangePeriods("30d")[0]].sort()[0],
+    new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10),
   );
-  const { data: monthUsage } = useUsage("month");
-  const [range, setRange] = useState<Range>("month");
+  const { data: cycleUsage } = useUsage("cycle");
+  const [range, setRange] = useState<Range>("cycle");
   const [selectedView, setSelectedView] = useState<View>("period");
 
-  if (!quota) {
+  if (!quota || !subscription) {
     return <SectionHeader title={t("Uso")} />;
   }
+
+  const anchor = subscription.cycle_anchor;
 
   const segments = quotaSegments(quota, t);
   const amount = quotaAmount(quota, t, true);
 
-  // A monthly counter is the one that adds up toward its quota. Over 12 months
-  // each bar already is a month's total, so there is nothing left to add.
-  const isMonthlyCounter =
-    quota.kind === "counter" && quota.interval === "month";
+  // A cycle's counter is the one that adds up toward its quota. Over 12
+  // cycles each bar already is a cycle's total, so there is nothing left to
+  // add.
+  const isCycleCounter = quota.kind === "counter" && quota.interval === "cycle";
   const view = range === "12m" ? "period" : selectedView;
 
   // A balance or gauge is a level (credit left, storage held), charted as
   // such; a counter is a flow, charted as what each period used.
   const isLevel = quota.kind === "balance" || quota.kind === "gauge";
-  const periods = rangePeriods(range);
-  const usage = range === "12m" ? monthUsage : dayUsage;
+  const periods = rangePeriods(range, anchor);
+  const usage = range === "12m" ? cycleUsage : dayUsage;
   const series = isLevel
     ? levelSeries(periods, usage, quota.id, quota.used)
     : fillSeries(periods, usage, quota.id);
 
   // Lines only where the values measure up to the quota: a level, a running
-  // total or a month's total; a single day's count would sit far below them.
+  // total or a cycle's total; a single day's count would sit far below them.
   const comparable =
     quota.kind === "gauge" ||
-    (isMonthlyCounter && (view === "cumulative" || range === "12m"));
+    (isCycleCounter && (view === "cumulative" || range === "12m"));
 
   return (
     <>
@@ -147,12 +161,12 @@ function ProductUsage() {
           <div className="flex flex-col gap-[16px]">
             <span className="text-[16px] text-foreground">{t("Uso")}</span>
             <UsageChart
-              data={view === "cumulative" ? accumulate(series) : series}
+              data={view === "cumulative" ? accumulate(series, anchor) : series}
               unit={quota.unit}
-              periodLabel={range === "12m" ? t("Mes") : t("Día")}
+              periodLabel={range === "12m" ? t("Período") : t("Día")}
               formatLabel={
                 range === "12m"
-                  ? (p) => formatMonth(p, t)
+                  ? (p) => formatCycle(p, t)
                   : (p) => p.slice(8, 10)
               }
               area={isLevel || view === "cumulative"}
@@ -165,12 +179,12 @@ function ProductUsage() {
                 value={range}
                 onChange={setRange}
                 options={[
-                  { value: "month", label: t("Este mes") },
+                  { value: "cycle", label: t("Este período") },
                   { value: "30d", label: t("30 días") },
                   { value: "12m", label: t("12 meses") },
                 ]}
               />
-              {isMonthlyCounter && (
+              {isCycleCounter && (
                 <PillToggle
                   value={view}
                   onChange={setSelectedView}
@@ -182,7 +196,7 @@ function ProductUsage() {
                       disabled: range === "12m",
                       title:
                         range === "12m"
-                          ? t("Cada mes ya muestra su total")
+                          ? t("Cada período ya muestra su total")
                           : undefined,
                     },
                   ]}

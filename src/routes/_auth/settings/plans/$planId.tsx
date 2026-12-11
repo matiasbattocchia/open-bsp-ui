@@ -9,7 +9,6 @@ import { ProductIcon } from "@/components/usage/QuotaItem";
 import { translateProductName } from "@/components/usage/quota";
 import {
   changeDay,
-  nextFirst,
   planName,
   planOffer,
   planPrice,
@@ -187,7 +186,7 @@ function PlanDetail() {
             loading={changePlan.isPending}
             disabled={!isOwner}
             disabledReason={t("Requiere permisos de propietario")}
-            confirm={`${t("¿Cambiar el")} ${changeDay(nextFirst())}?`}
+            confirm={`${t("¿Cambiar el")} ${changeDay(subscription.cycle_end!)}?`}
           >
             {`${t("Cambiar a")} ${name}`}
           </Button>

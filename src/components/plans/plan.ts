@@ -16,7 +16,7 @@ type Tier = { level: number; tiers_products: TierProduct[] };
 
 /**
  * The day a plan change takes effect, as a day and a month in the app's
- * language ("1 de enero", "January 1"). UTC, like the billing months.
+ * language ("1 de enero", "January 1"). UTC, like the billing cycles.
  */
 export function changeDay(at: string | Date) {
   return new Date(at).toLocaleDateString(useBoundStore.getState().ui.language, {
@@ -24,11 +24,6 @@ export function changeDay(at: string | Date) {
     month: "long",
     timeZone: "UTC",
   });
-}
-
-/** The 1st of next month (UTC): when a downgrade made now takes effect. */
-export function nextFirst(now = new Date()) {
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
 }
 
 /** Plans carry no display name: the id, capitalized, stands in for it. */
@@ -84,7 +79,7 @@ export function planOffer(
   const { kind, unit } = product;
   const lines: string[] = [];
   const perMonth = (interval: string | undefined) =>
-    interval === "month" ? " " + t("por mes") : "";
+    interval === "cycle" ? " " + t("por mes") : "";
 
   const included = planProduct?.included ?? null;
   if (included !== null && included > 0) {
