@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ArrowLeft, ChevronRight, Check } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
+import SearchBar from "./SearchBar";
 import {
   Controller,
   type Control,
@@ -21,6 +22,8 @@ interface BaseSelectProps {
   options: SelectOption[];
   disabled?: boolean;
   modalClassName?: string;
+  // A search box above the options, for a long list (countries).
+  searchable?: boolean;
 }
 
 // Single Select
@@ -73,8 +76,33 @@ export default function SelectField<T extends FieldValues>(
 ) {
   const { translate: t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
+  const [query, setQuery] = useState("");
 
-  const { label, placeholder, options, disabled, multiple } = props;
+  const { label, placeholder, options, disabled, multiple, searchable } = props;
+
+  const close = () => {
+    setIsOpen(false);
+    setQuery("");
+  };
+
+  // Accents and case aside: "peru" finds Perú. Names that start with the
+  // search come first: "uru" is Uruguay before Burundi.
+  const fold = (s: string) =>
+    s
+      .normalize("NFD")
+      .replace(/\p{Diacritic}/gu, "")
+      .toLowerCase();
+  const needle = fold(query.trim());
+  const shown =
+    searchable && needle
+      ? options
+          .filter((o) => fold(o.label).includes(needle))
+          .sort(
+            (a, b) =>
+              Number(!fold(a.label).startsWith(needle)) -
+              Number(!fold(b.label).startsWith(needle)),
+          )
+      : options;
 
   // Render the actual select UI
   // internally we treat value as string | string[] to share logic
@@ -135,16 +163,25 @@ export default function SelectField<T extends FieldValues>(
               <button
                 className="p-[8px] rounded-full hover:bg-muted mr-[8px] ml-[-8px]"
                 title={t("Volver")}
-                onClick={() => setIsOpen(false)}
+                onClick={close}
               >
                 <ArrowLeft className="w-[24px] h-[24px]" />
               </button>
               <div className="text-[16px]">{label}</div>
             </div>
 
+            {searchable && (
+              <SearchBar
+                value={query}
+                onChange={setQuery}
+                autoFocus
+                className="px-[10px] pb-[12px] flex"
+              />
+            )}
+
             {/* Options */}
             <div className="flex flex-col overflow-y-auto grow px-[10px]">
-              {options.map((option) => {
+              {shown.map((option) => {
                 const isSelected = multiple
                   ? Array.isArray(value) && value.includes(option.value)
                   : value === option.value;
@@ -164,7 +201,7 @@ export default function SelectField<T extends FieldValues>(
                         handleChange(newValue);
                       } else {
                         handleChange(option.value);
-                        setIsOpen(false);
+                        close();
                       }
                     }}
                   >

@@ -203,6 +203,89 @@ export function useChangePlan() {
   });
 }
 
+/**
+ * Who the organization's invoices are made out to, or null. An organization
+ * gets an account when it moves to a paid plan, and only its owners read it.
+ */
+export function useAccount() {
+  const orgId = useBoundStore((state) => state.ui.activeOrgId);
+  const { data: subscription } = useSubscription();
+  const accountId = subscription?.account_id;
+
+  return useQuery({
+    queryKey: queryKeys.billing.account(orgId),
+    queryFn: async () =>
+      await supabase
+        .schema("billing")
+        .from("accounts")
+        .select()
+        .eq("id", accountId!)
+        .maybeSingle()
+        .throwOnError(),
+    enabled: !!orgId && !!accountId,
+    select: (data) => data.data,
+  });
+}
+
+export type Account = NonNullable<ReturnType<typeof useAccount>["data"]>;
+
+/** What the owners write of an account: the rest is the system's. */
+export type AccountValues = Pick<
+  Account,
+  "name" | "email" | "tax_id" | "country"
+>;
+
+export function useUpdateAccount() {
+  const orgId = useBoundStore((state) => state.ui.activeOrgId);
+  const { data: account } = useAccount();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (values: AccountValues) => {
+      if (!account) throw new Error("No billing account");
+
+      await supabase
+        .schema("billing")
+        .from("accounts")
+        .update(values)
+        .eq("id", account.id)
+        .throwOnError();
+    },
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.billing.account(orgId),
+      }),
+  });
+}
+
+/**
+ * The organization's invoices, newest first, with their lines and payments.
+ * Only owners read them, and only once issued: a draft is still being
+ * reviewed.
+ */
+export function useInvoices() {
+  const orgId = useBoundStore((state) => state.ui.activeOrgId);
+
+  return useQuery({
+    queryKey: queryKeys.billing.invoices(orgId),
+    queryFn: async () =>
+      await supabase
+        .schema("billing")
+        .from("invoices")
+        .select("*, invoices_items(*), payments(*)")
+        .eq("organization_id", orgId!)
+        .order("issued_at", { ascending: false })
+        .order("number", { ascending: false })
+        .throwOnError(),
+    enabled: !!orgId,
+    select: (data) => data.data,
+  });
+}
+
+export type Invoice = NonNullable<
+  ReturnType<typeof useInvoices>["data"]
+>[number];
+
 export function useTierLimits() {
   const orgId = useBoundStore((state) => state.ui.activeOrgId);
   const { data: subscription } = useSubscription();

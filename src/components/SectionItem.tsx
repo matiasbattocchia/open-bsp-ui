@@ -42,7 +42,9 @@ export default function SectionItem({
       <div className="flex flex-col justify-center grow min-w-0 pr-[15px]">
         {/* Upper Row: Title */}
         <div className="flex justify-between items-baseline">
-          <div className="truncate text-foreground text-[16px]">{title}</div>
+          <div className="truncate grow text-foreground text-[16px]">
+            {title}
+          </div>
         </div>
 
         {/* Lower Row: Description */}

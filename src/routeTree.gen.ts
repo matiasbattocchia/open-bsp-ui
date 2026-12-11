@@ -37,6 +37,7 @@ import { Route as AuthSettingsWebhooksIndexRouteImport } from './routes/_auth/se
 import { Route as AuthSettingsPlansIndexRouteImport } from './routes/_auth/settings/plans/index'
 import { Route as AuthSettingsOrganizationIndexRouteImport } from './routes/_auth/settings/organization/index'
 import { Route as AuthSettingsMembersIndexRouteImport } from './routes/_auth/settings/members/index'
+import { Route as AuthSettingsBillingIndexRouteImport } from './routes/_auth/settings/billing/index'
 import { Route as AuthSettingsApiKeysIndexRouteImport } from './routes/_auth/settings/api-keys/index'
 import { Route as AuthIntegrationsWhatsappIndexRouteImport } from './routes/_auth/integrations/whatsapp/index'
 import { Route as AuthIntegrationsTiktokIndexRouteImport } from './routes/_auth/integrations/tiktok/index'
@@ -47,6 +48,8 @@ import { Route as AuthSettingsPlansPlanIdRouteImport } from './routes/_auth/sett
 import { Route as AuthSettingsOrganizationNewRouteImport } from './routes/_auth/settings/organization/new'
 import { Route as AuthSettingsMembersNewRouteImport } from './routes/_auth/settings/members/new'
 import { Route as AuthSettingsMembersMemberIdRouteImport } from './routes/_auth/settings/members/$memberId'
+import { Route as AuthSettingsBillingAccountRouteImport } from './routes/_auth/settings/billing/account'
+import { Route as AuthSettingsBillingInvoiceIdRouteImport } from './routes/_auth/settings/billing/$invoiceId'
 import { Route as AuthSettingsApiKeysNewRouteImport } from './routes/_auth/settings/api-keys/new'
 import { Route as AuthSettingsApiKeysApiKeyIdRouteImport } from './routes/_auth/settings/api-keys/$apiKeyId'
 import { Route as AuthIntegrationsWhatsappNewRouteImport } from './routes/_auth/integrations/whatsapp/new'
@@ -211,6 +214,12 @@ const AuthSettingsMembersIndexRoute =
     path: '/settings/members/',
     getParentRoute: () => AuthRoute,
   } as any)
+const AuthSettingsBillingIndexRoute =
+  AuthSettingsBillingIndexRouteImport.update({
+    id: '/settings/billing/',
+    path: '/settings/billing/',
+    getParentRoute: () => AuthRoute,
+  } as any)
 const AuthSettingsApiKeysIndexRoute =
   AuthSettingsApiKeysIndexRouteImport.update({
     id: '/settings/api-keys/',
@@ -266,6 +275,18 @@ const AuthSettingsMembersMemberIdRoute =
   AuthSettingsMembersMemberIdRouteImport.update({
     id: '/settings/members/$memberId',
     path: '/settings/members/$memberId',
+    getParentRoute: () => AuthRoute,
+  } as any)
+const AuthSettingsBillingAccountRoute =
+  AuthSettingsBillingAccountRouteImport.update({
+    id: '/settings/billing/account',
+    path: '/settings/billing/account',
+    getParentRoute: () => AuthRoute,
+  } as any)
+const AuthSettingsBillingInvoiceIdRoute =
+  AuthSettingsBillingInvoiceIdRouteImport.update({
+    id: '/settings/billing/$invoiceId',
+    path: '/settings/billing/$invoiceId',
     getParentRoute: () => AuthRoute,
   } as any)
 const AuthSettingsApiKeysNewRoute = AuthSettingsApiKeysNewRouteImport.update({
@@ -419,6 +440,8 @@ export interface FileRoutesByFullPath {
   '/integrations/whatsapp/new': typeof AuthIntegrationsWhatsappNewRoute
   '/settings/api-keys/$apiKeyId': typeof AuthSettingsApiKeysApiKeyIdRoute
   '/settings/api-keys/new': typeof AuthSettingsApiKeysNewRoute
+  '/settings/billing/$invoiceId': typeof AuthSettingsBillingInvoiceIdRoute
+  '/settings/billing/account': typeof AuthSettingsBillingAccountRoute
   '/settings/members/$memberId': typeof AuthSettingsMembersMemberIdRoute
   '/settings/members/new': typeof AuthSettingsMembersNewRoute
   '/settings/organization/new': typeof AuthSettingsOrganizationNewRoute
@@ -429,6 +452,7 @@ export interface FileRoutesByFullPath {
   '/integrations/tiktok': typeof AuthIntegrationsTiktokIndexRoute
   '/integrations/whatsapp': typeof AuthIntegrationsWhatsappIndexRoute
   '/settings/api-keys': typeof AuthSettingsApiKeysIndexRoute
+  '/settings/billing': typeof AuthSettingsBillingIndexRoute
   '/settings/members': typeof AuthSettingsMembersIndexRoute
   '/settings/organization': typeof AuthSettingsOrganizationIndexRoute
   '/settings/plans': typeof AuthSettingsPlansIndexRoute
@@ -478,6 +502,8 @@ export interface FileRoutesByTo {
   '/integrations/whatsapp/new': typeof AuthIntegrationsWhatsappNewRoute
   '/settings/api-keys/$apiKeyId': typeof AuthSettingsApiKeysApiKeyIdRoute
   '/settings/api-keys/new': typeof AuthSettingsApiKeysNewRoute
+  '/settings/billing/$invoiceId': typeof AuthSettingsBillingInvoiceIdRoute
+  '/settings/billing/account': typeof AuthSettingsBillingAccountRoute
   '/settings/members/$memberId': typeof AuthSettingsMembersMemberIdRoute
   '/settings/members/new': typeof AuthSettingsMembersNewRoute
   '/settings/organization/new': typeof AuthSettingsOrganizationNewRoute
@@ -488,6 +514,7 @@ export interface FileRoutesByTo {
   '/integrations/tiktok': typeof AuthIntegrationsTiktokIndexRoute
   '/integrations/whatsapp': typeof AuthIntegrationsWhatsappIndexRoute
   '/settings/api-keys': typeof AuthSettingsApiKeysIndexRoute
+  '/settings/billing': typeof AuthSettingsBillingIndexRoute
   '/settings/members': typeof AuthSettingsMembersIndexRoute
   '/settings/organization': typeof AuthSettingsOrganizationIndexRoute
   '/settings/plans': typeof AuthSettingsPlansIndexRoute
@@ -539,6 +566,8 @@ export interface FileRoutesById {
   '/_auth/integrations/whatsapp/new': typeof AuthIntegrationsWhatsappNewRoute
   '/_auth/settings/api-keys/$apiKeyId': typeof AuthSettingsApiKeysApiKeyIdRoute
   '/_auth/settings/api-keys/new': typeof AuthSettingsApiKeysNewRoute
+  '/_auth/settings/billing/$invoiceId': typeof AuthSettingsBillingInvoiceIdRoute
+  '/_auth/settings/billing/account': typeof AuthSettingsBillingAccountRoute
   '/_auth/settings/members/$memberId': typeof AuthSettingsMembersMemberIdRoute
   '/_auth/settings/members/new': typeof AuthSettingsMembersNewRoute
   '/_auth/settings/organization/new': typeof AuthSettingsOrganizationNewRoute
@@ -549,6 +578,7 @@ export interface FileRoutesById {
   '/_auth/integrations/tiktok/': typeof AuthIntegrationsTiktokIndexRoute
   '/_auth/integrations/whatsapp/': typeof AuthIntegrationsWhatsappIndexRoute
   '/_auth/settings/api-keys/': typeof AuthSettingsApiKeysIndexRoute
+  '/_auth/settings/billing/': typeof AuthSettingsBillingIndexRoute
   '/_auth/settings/members/': typeof AuthSettingsMembersIndexRoute
   '/_auth/settings/organization/': typeof AuthSettingsOrganizationIndexRoute
   '/_auth/settings/plans/': typeof AuthSettingsPlansIndexRoute
@@ -600,6 +630,8 @@ export interface FileRouteTypes {
     | '/integrations/whatsapp/new'
     | '/settings/api-keys/$apiKeyId'
     | '/settings/api-keys/new'
+    | '/settings/billing/$invoiceId'
+    | '/settings/billing/account'
     | '/settings/members/$memberId'
     | '/settings/members/new'
     | '/settings/organization/new'
@@ -610,6 +642,7 @@ export interface FileRouteTypes {
     | '/integrations/tiktok'
     | '/integrations/whatsapp'
     | '/settings/api-keys'
+    | '/settings/billing'
     | '/settings/members'
     | '/settings/organization'
     | '/settings/plans'
@@ -659,6 +692,8 @@ export interface FileRouteTypes {
     | '/integrations/whatsapp/new'
     | '/settings/api-keys/$apiKeyId'
     | '/settings/api-keys/new'
+    | '/settings/billing/$invoiceId'
+    | '/settings/billing/account'
     | '/settings/members/$memberId'
     | '/settings/members/new'
     | '/settings/organization/new'
@@ -669,6 +704,7 @@ export interface FileRouteTypes {
     | '/integrations/tiktok'
     | '/integrations/whatsapp'
     | '/settings/api-keys'
+    | '/settings/billing'
     | '/settings/members'
     | '/settings/organization'
     | '/settings/plans'
@@ -719,6 +755,8 @@ export interface FileRouteTypes {
     | '/_auth/integrations/whatsapp/new'
     | '/_auth/settings/api-keys/$apiKeyId'
     | '/_auth/settings/api-keys/new'
+    | '/_auth/settings/billing/$invoiceId'
+    | '/_auth/settings/billing/account'
     | '/_auth/settings/members/$memberId'
     | '/_auth/settings/members/new'
     | '/_auth/settings/organization/new'
@@ -729,6 +767,7 @@ export interface FileRouteTypes {
     | '/_auth/integrations/tiktok/'
     | '/_auth/integrations/whatsapp/'
     | '/_auth/settings/api-keys/'
+    | '/_auth/settings/billing/'
     | '/_auth/settings/members/'
     | '/_auth/settings/organization/'
     | '/_auth/settings/plans/'
@@ -958,6 +997,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthSettingsMembersIndexRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/_auth/settings/billing/': {
+      id: '/_auth/settings/billing/'
+      path: '/settings/billing'
+      fullPath: '/settings/billing'
+      preLoaderRoute: typeof AuthSettingsBillingIndexRouteImport
+      parentRoute: typeof AuthRoute
+    }
     '/_auth/settings/api-keys/': {
       id: '/_auth/settings/api-keys/'
       path: '/settings/api-keys'
@@ -1026,6 +1072,20 @@ declare module '@tanstack/react-router' {
       path: '/settings/members/$memberId'
       fullPath: '/settings/members/$memberId'
       preLoaderRoute: typeof AuthSettingsMembersMemberIdRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/settings/billing/account': {
+      id: '/_auth/settings/billing/account'
+      path: '/settings/billing/account'
+      fullPath: '/settings/billing/account'
+      preLoaderRoute: typeof AuthSettingsBillingAccountRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/settings/billing/$invoiceId': {
+      id: '/_auth/settings/billing/$invoiceId'
+      path: '/settings/billing/$invoiceId'
+      fullPath: '/settings/billing/$invoiceId'
+      preLoaderRoute: typeof AuthSettingsBillingInvoiceIdRouteImport
       parentRoute: typeof AuthRoute
     }
     '/_auth/settings/api-keys/new': {
@@ -1194,6 +1254,8 @@ interface AuthRouteChildren {
   AuthIntegrationsWhatsappNewRoute: typeof AuthIntegrationsWhatsappNewRoute
   AuthSettingsApiKeysApiKeyIdRoute: typeof AuthSettingsApiKeysApiKeyIdRoute
   AuthSettingsApiKeysNewRoute: typeof AuthSettingsApiKeysNewRoute
+  AuthSettingsBillingInvoiceIdRoute: typeof AuthSettingsBillingInvoiceIdRoute
+  AuthSettingsBillingAccountRoute: typeof AuthSettingsBillingAccountRoute
   AuthSettingsMembersMemberIdRoute: typeof AuthSettingsMembersMemberIdRoute
   AuthSettingsMembersNewRoute: typeof AuthSettingsMembersNewRoute
   AuthSettingsOrganizationNewRoute: typeof AuthSettingsOrganizationNewRoute
@@ -1204,6 +1266,7 @@ interface AuthRouteChildren {
   AuthIntegrationsTiktokIndexRoute: typeof AuthIntegrationsTiktokIndexRoute
   AuthIntegrationsWhatsappIndexRoute: typeof AuthIntegrationsWhatsappIndexRoute
   AuthSettingsApiKeysIndexRoute: typeof AuthSettingsApiKeysIndexRoute
+  AuthSettingsBillingIndexRoute: typeof AuthSettingsBillingIndexRoute
   AuthSettingsMembersIndexRoute: typeof AuthSettingsMembersIndexRoute
   AuthSettingsOrganizationIndexRoute: typeof AuthSettingsOrganizationIndexRoute
   AuthSettingsPlansIndexRoute: typeof AuthSettingsPlansIndexRoute
@@ -1247,6 +1310,8 @@ const AuthRouteChildren: AuthRouteChildren = {
   AuthIntegrationsWhatsappNewRoute: AuthIntegrationsWhatsappNewRoute,
   AuthSettingsApiKeysApiKeyIdRoute: AuthSettingsApiKeysApiKeyIdRoute,
   AuthSettingsApiKeysNewRoute: AuthSettingsApiKeysNewRoute,
+  AuthSettingsBillingInvoiceIdRoute: AuthSettingsBillingInvoiceIdRoute,
+  AuthSettingsBillingAccountRoute: AuthSettingsBillingAccountRoute,
   AuthSettingsMembersMemberIdRoute: AuthSettingsMembersMemberIdRoute,
   AuthSettingsMembersNewRoute: AuthSettingsMembersNewRoute,
   AuthSettingsOrganizationNewRoute: AuthSettingsOrganizationNewRoute,
@@ -1257,6 +1322,7 @@ const AuthRouteChildren: AuthRouteChildren = {
   AuthIntegrationsTiktokIndexRoute: AuthIntegrationsTiktokIndexRoute,
   AuthIntegrationsWhatsappIndexRoute: AuthIntegrationsWhatsappIndexRoute,
   AuthSettingsApiKeysIndexRoute: AuthSettingsApiKeysIndexRoute,
+  AuthSettingsBillingIndexRoute: AuthSettingsBillingIndexRoute,
   AuthSettingsMembersIndexRoute: AuthSettingsMembersIndexRoute,
   AuthSettingsOrganizationIndexRoute: AuthSettingsOrganizationIndexRoute,
   AuthSettingsPlansIndexRoute: AuthSettingsPlansIndexRoute,

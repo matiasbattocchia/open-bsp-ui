@@ -2,8 +2,16 @@ import SectionBody from "@/components/SectionBody";
 import SectionHeader from "@/components/SectionHeader";
 import SectionItem from "@/components/SectionItem";
 import { useTranslation } from "@/hooks/useTranslation";
+import { useAccount } from "@/queries/useBilling";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Building2, Users, Webhook, Key, CreditCard } from "lucide-react";
+import {
+  Building2,
+  Users,
+  Webhook,
+  Key,
+  CreditCard,
+  Receipt,
+} from "lucide-react";
 
 export const Route = createFileRoute("/_auth/settings/")({
   component: SettingsIndex,
@@ -12,6 +20,9 @@ export const Route = createFileRoute("/_auth/settings/")({
 function SettingsIndex() {
   const { translate: t } = useTranslation();
   const navigate = useNavigate();
+  // An organization has billing once it pays for a plan, and only its owners
+  // read it.
+  const { data: account } = useAccount();
 
   return (
     <>
@@ -61,6 +72,22 @@ function SettingsIndex() {
               })
             }
           />
+          {account && (
+            <SectionItem
+              title={t("Facturación")}
+              aside={
+                <div className="p-[8px]">
+                  <Receipt className="w-[24px] h-[24px] text-muted-foreground" />
+                </div>
+              }
+              onClick={() =>
+                navigate({
+                  to: "/settings/billing",
+                  hash: (prevHash) => prevHash!,
+                })
+              }
+            />
+          )}
           <SectionItem
             title={t("Webhooks")}
             aside={

@@ -1,0 +1,124 @@
+import type { Invoice } from "@/queries/useBilling";
+import { planName } from "@/components/plans/plan";
+import { formatNumber } from "@/i18n/numbers";
+import useBoundStore from "@/stores/useBoundStore";
+
+type Translate = (s: string) => string;
+type Item = Invoice["invoices_items"][number];
+type Payment = Invoice["payments"][number];
+
+/**
+ * An amount in its currency, to the cent: "$8.12" for dollars, as the plans
+ * show prices, and the ISO code after the figure for any other.
+ */
+export function money(amount: number, currency: string, maxDecimals = 2) {
+  const figure = formatNumber(amount, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: maxDecimals,
+  });
+  return currency === "USD" ? `$${figure}` : `${figure} ${currency}`;
+}
+
+/** A day of billing, UTC like the cycles: "1 nov 2026", or "1 nov". */
+export function billingDay(at: string, withYear = true) {
+  return new Date(at).toLocaleDateString(useBoundStore.getState().ui.language, {
+    day: "numeric",
+    month: "short",
+    year: withYear ? "numeric" : undefined,
+    timeZone: "UTC",
+  });
+}
+
+/**
+ * A period as its first and last day, the year once when both share it: the
+ * stored end is the day after it, the next period's first.
+ */
+export function billingPeriod(start: string, end: string) {
+  const last = new Date(`${end}T00:00:00Z`);
+  last.setUTCDate(last.getUTCDate() - 1);
+  const sameYear = start.slice(0, 4) === String(last.getUTCFullYear());
+  return `${billingDay(start, !sameYear)} – ${billingDay(last.toISOString())}`;
+}
+
+/** What the succeeded payments have not covered yet. */
+export function balanceDue(invoice: Invoice) {
+  const paid = invoice.payments
+    .filter((p) => p.status === "succeeded")
+    .reduce((sum, p) => sum + p.amount, 0);
+  return Math.max(0, Math.round((invoice.subtotal - paid) * 100) / 100);
+}
+
+export function invoiceStatus(invoice: Invoice, t: Translate) {
+  switch (invoice.status) {
+    case "paid":
+      return t("Pagada");
+    case "void":
+      return t("Anulada");
+    default:
+      return t("Pendiente de pago");
+  }
+}
+
+/** The plan first, then what was used past it. */
+export function sortedItems(invoice: Invoice) {
+  const order = ["plan", "overage", "credit"];
+  return [...invoice.invoices_items].sort(
+    (a, b) => order.indexOf(a.type) - order.indexOf(b.type),
+  );
+}
+
+export function itemTitle(item: Item, t: Translate) {
+  if (item.type === "plan") return `${t("Plan")} ${planName(item.plan_id!)}`;
+  if (item.type === "credit") return t("Crédito");
+  switch (item.product_id) {
+    case "messages":
+      return t("Mensajes adicionales");
+    case "storage":
+      return t("Almacenamiento adicional");
+    default:
+      return item.product_id ?? "";
+  }
+}
+
+/**
+ * How a line comes to its amount: what was used past the plan, at its price,
+ * then the period it pays for.
+ */
+export function itemDetail(item: Item, currency: string) {
+  const period =
+    item.period_start && item.period_end
+      ? billingPeriod(item.period_start, item.period_end)
+      : "";
+  if (item.type !== "overage") return period;
+
+  const unit = item.product_id === "storage" ? " GB" : "";
+  const quantity = formatNumber(item.quantity, { maximumFractionDigits: 3 });
+  const price = money(item.unit_price, currency, 4);
+  return [`${quantity}${unit} × ${price}`, period].filter(Boolean).join(" · ");
+}
+
+export function paymentMethod(method: string | null, t: Translate) {
+  switch (method) {
+    case "bank_transfer":
+      return t("Transferencia bancaria");
+    case "card":
+      return t("Tarjeta");
+    case "paddle":
+      return "Paddle";
+    default:
+      return method ?? t("Pago");
+  }
+}
+
+export function paymentStatus(payment: Payment, t: Translate) {
+  switch (payment.status) {
+    case "succeeded":
+      return t("Acreditado");
+    case "failed":
+      return t("Rechazado");
+    case "refunded":
+      return t("Reintegrado");
+    default:
+      return t("Pendiente");
+  }
+}
