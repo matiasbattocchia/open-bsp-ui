@@ -49,7 +49,6 @@ import { Route as AuthSettingsOrganizationNewRouteImport } from './routes/_auth/
 import { Route as AuthSettingsMembersNewRouteImport } from './routes/_auth/settings/members/new'
 import { Route as AuthSettingsMembersMemberIdRouteImport } from './routes/_auth/settings/members/$memberId'
 import { Route as AuthSettingsBillingAccountRouteImport } from './routes/_auth/settings/billing/account'
-import { Route as AuthSettingsBillingInvoiceIdRouteImport } from './routes/_auth/settings/billing/$invoiceId'
 import { Route as AuthSettingsApiKeysNewRouteImport } from './routes/_auth/settings/api-keys/new'
 import { Route as AuthSettingsApiKeysApiKeyIdRouteImport } from './routes/_auth/settings/api-keys/$apiKeyId'
 import { Route as AuthIntegrationsWhatsappNewRouteImport } from './routes/_auth/integrations/whatsapp/new'
@@ -57,10 +56,12 @@ import { Route as AuthIntegrationsWhatsappWebNewRouteImport } from './routes/_au
 import { Route as AuthIntegrationsTiktokNewRouteImport } from './routes/_auth/integrations/tiktok/new'
 import { Route as AuthIntegrationsInstagramNewRouteImport } from './routes/_auth/integrations/instagram/new'
 import { Route as AuthContactsPeopleContactIdRouteImport } from './routes/_auth/contacts/people/$contactId'
+import { Route as AuthSettingsBillingInvoiceIdIndexRouteImport } from './routes/_auth/settings/billing/$invoiceId/index'
 import { Route as AuthIntegrationsWhatsappOrgAddressIdIndexRouteImport } from './routes/_auth/integrations/whatsapp/$orgAddressId/index'
 import { Route as AuthIntegrationsWhatsappWebOrgAddressIdIndexRouteImport } from './routes/_auth/integrations/whatsapp-web/$orgAddressId/index'
 import { Route as AuthIntegrationsTiktokOrgAddressIdIndexRouteImport } from './routes/_auth/integrations/tiktok/$orgAddressId/index'
 import { Route as AuthIntegrationsInstagramOrgAddressIdIndexRouteImport } from './routes/_auth/integrations/instagram/$orgAddressId/index'
+import { Route as AuthSettingsBillingInvoiceIdPaymentIdRouteImport } from './routes/_auth/settings/billing/$invoiceId/$paymentId'
 import { Route as AuthIntegrationsWhatsappOnboardingNewRouteImport } from './routes/_auth/integrations/whatsapp/onboarding/new'
 import { Route as AuthIntegrationsWhatsappOnboardingTokenIdRouteImport } from './routes/_auth/integrations/whatsapp/onboarding/$tokenId'
 import { Route as AuthIntegrationsTiktokOnboardingNewRouteImport } from './routes/_auth/integrations/tiktok/onboarding/new'
@@ -283,12 +284,6 @@ const AuthSettingsBillingAccountRoute =
     path: '/settings/billing/account',
     getParentRoute: () => AuthRoute,
   } as any)
-const AuthSettingsBillingInvoiceIdRoute =
-  AuthSettingsBillingInvoiceIdRouteImport.update({
-    id: '/settings/billing/$invoiceId',
-    path: '/settings/billing/$invoiceId',
-    getParentRoute: () => AuthRoute,
-  } as any)
 const AuthSettingsApiKeysNewRoute = AuthSettingsApiKeysNewRouteImport.update({
   id: '/settings/api-keys/new',
   path: '/settings/api-keys/new',
@@ -330,6 +325,12 @@ const AuthContactsPeopleContactIdRoute =
     path: '/contacts/people/$contactId',
     getParentRoute: () => AuthRoute,
   } as any)
+const AuthSettingsBillingInvoiceIdIndexRoute =
+  AuthSettingsBillingInvoiceIdIndexRouteImport.update({
+    id: '/settings/billing/$invoiceId/',
+    path: '/settings/billing/$invoiceId/',
+    getParentRoute: () => AuthRoute,
+  } as any)
 const AuthIntegrationsWhatsappOrgAddressIdIndexRoute =
   AuthIntegrationsWhatsappOrgAddressIdIndexRouteImport.update({
     id: '/integrations/whatsapp/$orgAddressId/',
@@ -352,6 +353,12 @@ const AuthIntegrationsInstagramOrgAddressIdIndexRoute =
   AuthIntegrationsInstagramOrgAddressIdIndexRouteImport.update({
     id: '/integrations/instagram/$orgAddressId/',
     path: '/integrations/instagram/$orgAddressId/',
+    getParentRoute: () => AuthRoute,
+  } as any)
+const AuthSettingsBillingInvoiceIdPaymentIdRoute =
+  AuthSettingsBillingInvoiceIdPaymentIdRouteImport.update({
+    id: '/settings/billing/$invoiceId/$paymentId',
+    path: '/settings/billing/$invoiceId/$paymentId',
     getParentRoute: () => AuthRoute,
   } as any)
 const AuthIntegrationsWhatsappOnboardingNewRoute =
@@ -440,7 +447,6 @@ export interface FileRoutesByFullPath {
   '/integrations/whatsapp/new': typeof AuthIntegrationsWhatsappNewRoute
   '/settings/api-keys/$apiKeyId': typeof AuthSettingsApiKeysApiKeyIdRoute
   '/settings/api-keys/new': typeof AuthSettingsApiKeysNewRoute
-  '/settings/billing/$invoiceId': typeof AuthSettingsBillingInvoiceIdRoute
   '/settings/billing/account': typeof AuthSettingsBillingAccountRoute
   '/settings/members/$memberId': typeof AuthSettingsMembersMemberIdRoute
   '/settings/members/new': typeof AuthSettingsMembersNewRoute
@@ -463,10 +469,12 @@ export interface FileRoutesByFullPath {
   '/integrations/tiktok/onboarding/new': typeof AuthIntegrationsTiktokOnboardingNewRoute
   '/integrations/whatsapp/onboarding/$tokenId': typeof AuthIntegrationsWhatsappOnboardingTokenIdRoute
   '/integrations/whatsapp/onboarding/new': typeof AuthIntegrationsWhatsappOnboardingNewRoute
+  '/settings/billing/$invoiceId/$paymentId': typeof AuthSettingsBillingInvoiceIdPaymentIdRoute
   '/integrations/instagram/$orgAddressId': typeof AuthIntegrationsInstagramOrgAddressIdIndexRoute
   '/integrations/tiktok/$orgAddressId': typeof AuthIntegrationsTiktokOrgAddressIdIndexRoute
   '/integrations/whatsapp-web/$orgAddressId': typeof AuthIntegrationsWhatsappWebOrgAddressIdIndexRoute
   '/integrations/whatsapp/$orgAddressId': typeof AuthIntegrationsWhatsappOrgAddressIdIndexRoute
+  '/settings/billing/$invoiceId': typeof AuthSettingsBillingInvoiceIdIndexRoute
   '/integrations/whatsapp/$orgAddressId/templates/$templateId': typeof AuthIntegrationsWhatsappOrgAddressIdTemplatesTemplateIdRoute
   '/integrations/whatsapp/$orgAddressId/templates/new': typeof AuthIntegrationsWhatsappOrgAddressIdTemplatesNewRoute
   '/integrations/whatsapp/$orgAddressId/templates': typeof AuthIntegrationsWhatsappOrgAddressIdTemplatesIndexRoute
@@ -502,7 +510,6 @@ export interface FileRoutesByTo {
   '/integrations/whatsapp/new': typeof AuthIntegrationsWhatsappNewRoute
   '/settings/api-keys/$apiKeyId': typeof AuthSettingsApiKeysApiKeyIdRoute
   '/settings/api-keys/new': typeof AuthSettingsApiKeysNewRoute
-  '/settings/billing/$invoiceId': typeof AuthSettingsBillingInvoiceIdRoute
   '/settings/billing/account': typeof AuthSettingsBillingAccountRoute
   '/settings/members/$memberId': typeof AuthSettingsMembersMemberIdRoute
   '/settings/members/new': typeof AuthSettingsMembersNewRoute
@@ -525,10 +532,12 @@ export interface FileRoutesByTo {
   '/integrations/tiktok/onboarding/new': typeof AuthIntegrationsTiktokOnboardingNewRoute
   '/integrations/whatsapp/onboarding/$tokenId': typeof AuthIntegrationsWhatsappOnboardingTokenIdRoute
   '/integrations/whatsapp/onboarding/new': typeof AuthIntegrationsWhatsappOnboardingNewRoute
+  '/settings/billing/$invoiceId/$paymentId': typeof AuthSettingsBillingInvoiceIdPaymentIdRoute
   '/integrations/instagram/$orgAddressId': typeof AuthIntegrationsInstagramOrgAddressIdIndexRoute
   '/integrations/tiktok/$orgAddressId': typeof AuthIntegrationsTiktokOrgAddressIdIndexRoute
   '/integrations/whatsapp-web/$orgAddressId': typeof AuthIntegrationsWhatsappWebOrgAddressIdIndexRoute
   '/integrations/whatsapp/$orgAddressId': typeof AuthIntegrationsWhatsappOrgAddressIdIndexRoute
+  '/settings/billing/$invoiceId': typeof AuthSettingsBillingInvoiceIdIndexRoute
   '/integrations/whatsapp/$orgAddressId/templates/$templateId': typeof AuthIntegrationsWhatsappOrgAddressIdTemplatesTemplateIdRoute
   '/integrations/whatsapp/$orgAddressId/templates/new': typeof AuthIntegrationsWhatsappOrgAddressIdTemplatesNewRoute
   '/integrations/whatsapp/$orgAddressId/templates': typeof AuthIntegrationsWhatsappOrgAddressIdTemplatesIndexRoute
@@ -566,7 +575,6 @@ export interface FileRoutesById {
   '/_auth/integrations/whatsapp/new': typeof AuthIntegrationsWhatsappNewRoute
   '/_auth/settings/api-keys/$apiKeyId': typeof AuthSettingsApiKeysApiKeyIdRoute
   '/_auth/settings/api-keys/new': typeof AuthSettingsApiKeysNewRoute
-  '/_auth/settings/billing/$invoiceId': typeof AuthSettingsBillingInvoiceIdRoute
   '/_auth/settings/billing/account': typeof AuthSettingsBillingAccountRoute
   '/_auth/settings/members/$memberId': typeof AuthSettingsMembersMemberIdRoute
   '/_auth/settings/members/new': typeof AuthSettingsMembersNewRoute
@@ -589,10 +597,12 @@ export interface FileRoutesById {
   '/_auth/integrations/tiktok/onboarding/new': typeof AuthIntegrationsTiktokOnboardingNewRoute
   '/_auth/integrations/whatsapp/onboarding/$tokenId': typeof AuthIntegrationsWhatsappOnboardingTokenIdRoute
   '/_auth/integrations/whatsapp/onboarding/new': typeof AuthIntegrationsWhatsappOnboardingNewRoute
+  '/_auth/settings/billing/$invoiceId/$paymentId': typeof AuthSettingsBillingInvoiceIdPaymentIdRoute
   '/_auth/integrations/instagram/$orgAddressId/': typeof AuthIntegrationsInstagramOrgAddressIdIndexRoute
   '/_auth/integrations/tiktok/$orgAddressId/': typeof AuthIntegrationsTiktokOrgAddressIdIndexRoute
   '/_auth/integrations/whatsapp-web/$orgAddressId/': typeof AuthIntegrationsWhatsappWebOrgAddressIdIndexRoute
   '/_auth/integrations/whatsapp/$orgAddressId/': typeof AuthIntegrationsWhatsappOrgAddressIdIndexRoute
+  '/_auth/settings/billing/$invoiceId/': typeof AuthSettingsBillingInvoiceIdIndexRoute
   '/_auth/integrations/whatsapp/$orgAddressId/templates/$templateId': typeof AuthIntegrationsWhatsappOrgAddressIdTemplatesTemplateIdRoute
   '/_auth/integrations/whatsapp/$orgAddressId/templates/new': typeof AuthIntegrationsWhatsappOrgAddressIdTemplatesNewRoute
   '/_auth/integrations/whatsapp/$orgAddressId/templates/': typeof AuthIntegrationsWhatsappOrgAddressIdTemplatesIndexRoute
@@ -630,7 +640,6 @@ export interface FileRouteTypes {
     | '/integrations/whatsapp/new'
     | '/settings/api-keys/$apiKeyId'
     | '/settings/api-keys/new'
-    | '/settings/billing/$invoiceId'
     | '/settings/billing/account'
     | '/settings/members/$memberId'
     | '/settings/members/new'
@@ -653,10 +662,12 @@ export interface FileRouteTypes {
     | '/integrations/tiktok/onboarding/new'
     | '/integrations/whatsapp/onboarding/$tokenId'
     | '/integrations/whatsapp/onboarding/new'
+    | '/settings/billing/$invoiceId/$paymentId'
     | '/integrations/instagram/$orgAddressId'
     | '/integrations/tiktok/$orgAddressId'
     | '/integrations/whatsapp-web/$orgAddressId'
     | '/integrations/whatsapp/$orgAddressId'
+    | '/settings/billing/$invoiceId'
     | '/integrations/whatsapp/$orgAddressId/templates/$templateId'
     | '/integrations/whatsapp/$orgAddressId/templates/new'
     | '/integrations/whatsapp/$orgAddressId/templates'
@@ -692,7 +703,6 @@ export interface FileRouteTypes {
     | '/integrations/whatsapp/new'
     | '/settings/api-keys/$apiKeyId'
     | '/settings/api-keys/new'
-    | '/settings/billing/$invoiceId'
     | '/settings/billing/account'
     | '/settings/members/$memberId'
     | '/settings/members/new'
@@ -715,10 +725,12 @@ export interface FileRouteTypes {
     | '/integrations/tiktok/onboarding/new'
     | '/integrations/whatsapp/onboarding/$tokenId'
     | '/integrations/whatsapp/onboarding/new'
+    | '/settings/billing/$invoiceId/$paymentId'
     | '/integrations/instagram/$orgAddressId'
     | '/integrations/tiktok/$orgAddressId'
     | '/integrations/whatsapp-web/$orgAddressId'
     | '/integrations/whatsapp/$orgAddressId'
+    | '/settings/billing/$invoiceId'
     | '/integrations/whatsapp/$orgAddressId/templates/$templateId'
     | '/integrations/whatsapp/$orgAddressId/templates/new'
     | '/integrations/whatsapp/$orgAddressId/templates'
@@ -755,7 +767,6 @@ export interface FileRouteTypes {
     | '/_auth/integrations/whatsapp/new'
     | '/_auth/settings/api-keys/$apiKeyId'
     | '/_auth/settings/api-keys/new'
-    | '/_auth/settings/billing/$invoiceId'
     | '/_auth/settings/billing/account'
     | '/_auth/settings/members/$memberId'
     | '/_auth/settings/members/new'
@@ -778,10 +789,12 @@ export interface FileRouteTypes {
     | '/_auth/integrations/tiktok/onboarding/new'
     | '/_auth/integrations/whatsapp/onboarding/$tokenId'
     | '/_auth/integrations/whatsapp/onboarding/new'
+    | '/_auth/settings/billing/$invoiceId/$paymentId'
     | '/_auth/integrations/instagram/$orgAddressId/'
     | '/_auth/integrations/tiktok/$orgAddressId/'
     | '/_auth/integrations/whatsapp-web/$orgAddressId/'
     | '/_auth/integrations/whatsapp/$orgAddressId/'
+    | '/_auth/settings/billing/$invoiceId/'
     | '/_auth/integrations/whatsapp/$orgAddressId/templates/$templateId'
     | '/_auth/integrations/whatsapp/$orgAddressId/templates/new'
     | '/_auth/integrations/whatsapp/$orgAddressId/templates/'
@@ -1081,13 +1094,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthSettingsBillingAccountRouteImport
       parentRoute: typeof AuthRoute
     }
-    '/_auth/settings/billing/$invoiceId': {
-      id: '/_auth/settings/billing/$invoiceId'
-      path: '/settings/billing/$invoiceId'
-      fullPath: '/settings/billing/$invoiceId'
-      preLoaderRoute: typeof AuthSettingsBillingInvoiceIdRouteImport
-      parentRoute: typeof AuthRoute
-    }
     '/_auth/settings/api-keys/new': {
       id: '/_auth/settings/api-keys/new'
       path: '/settings/api-keys/new'
@@ -1137,6 +1143,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthContactsPeopleContactIdRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/_auth/settings/billing/$invoiceId/': {
+      id: '/_auth/settings/billing/$invoiceId/'
+      path: '/settings/billing/$invoiceId'
+      fullPath: '/settings/billing/$invoiceId'
+      preLoaderRoute: typeof AuthSettingsBillingInvoiceIdIndexRouteImport
+      parentRoute: typeof AuthRoute
+    }
     '/_auth/integrations/whatsapp/$orgAddressId/': {
       id: '/_auth/integrations/whatsapp/$orgAddressId/'
       path: '/integrations/whatsapp/$orgAddressId'
@@ -1163,6 +1176,13 @@ declare module '@tanstack/react-router' {
       path: '/integrations/instagram/$orgAddressId'
       fullPath: '/integrations/instagram/$orgAddressId'
       preLoaderRoute: typeof AuthIntegrationsInstagramOrgAddressIdIndexRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/settings/billing/$invoiceId/$paymentId': {
+      id: '/_auth/settings/billing/$invoiceId/$paymentId'
+      path: '/settings/billing/$invoiceId/$paymentId'
+      fullPath: '/settings/billing/$invoiceId/$paymentId'
+      preLoaderRoute: typeof AuthSettingsBillingInvoiceIdPaymentIdRouteImport
       parentRoute: typeof AuthRoute
     }
     '/_auth/integrations/whatsapp/onboarding/new': {
@@ -1254,7 +1274,6 @@ interface AuthRouteChildren {
   AuthIntegrationsWhatsappNewRoute: typeof AuthIntegrationsWhatsappNewRoute
   AuthSettingsApiKeysApiKeyIdRoute: typeof AuthSettingsApiKeysApiKeyIdRoute
   AuthSettingsApiKeysNewRoute: typeof AuthSettingsApiKeysNewRoute
-  AuthSettingsBillingInvoiceIdRoute: typeof AuthSettingsBillingInvoiceIdRoute
   AuthSettingsBillingAccountRoute: typeof AuthSettingsBillingAccountRoute
   AuthSettingsMembersMemberIdRoute: typeof AuthSettingsMembersMemberIdRoute
   AuthSettingsMembersNewRoute: typeof AuthSettingsMembersNewRoute
@@ -1277,10 +1296,12 @@ interface AuthRouteChildren {
   AuthIntegrationsTiktokOnboardingNewRoute: typeof AuthIntegrationsTiktokOnboardingNewRoute
   AuthIntegrationsWhatsappOnboardingTokenIdRoute: typeof AuthIntegrationsWhatsappOnboardingTokenIdRoute
   AuthIntegrationsWhatsappOnboardingNewRoute: typeof AuthIntegrationsWhatsappOnboardingNewRoute
+  AuthSettingsBillingInvoiceIdPaymentIdRoute: typeof AuthSettingsBillingInvoiceIdPaymentIdRoute
   AuthIntegrationsInstagramOrgAddressIdIndexRoute: typeof AuthIntegrationsInstagramOrgAddressIdIndexRoute
   AuthIntegrationsTiktokOrgAddressIdIndexRoute: typeof AuthIntegrationsTiktokOrgAddressIdIndexRoute
   AuthIntegrationsWhatsappWebOrgAddressIdIndexRoute: typeof AuthIntegrationsWhatsappWebOrgAddressIdIndexRoute
   AuthIntegrationsWhatsappOrgAddressIdIndexRoute: typeof AuthIntegrationsWhatsappOrgAddressIdIndexRoute
+  AuthSettingsBillingInvoiceIdIndexRoute: typeof AuthSettingsBillingInvoiceIdIndexRoute
   AuthIntegrationsWhatsappOrgAddressIdTemplatesTemplateIdRoute: typeof AuthIntegrationsWhatsappOrgAddressIdTemplatesTemplateIdRoute
   AuthIntegrationsWhatsappOrgAddressIdTemplatesNewRoute: typeof AuthIntegrationsWhatsappOrgAddressIdTemplatesNewRoute
   AuthIntegrationsWhatsappOrgAddressIdTemplatesIndexRoute: typeof AuthIntegrationsWhatsappOrgAddressIdTemplatesIndexRoute
@@ -1310,7 +1331,6 @@ const AuthRouteChildren: AuthRouteChildren = {
   AuthIntegrationsWhatsappNewRoute: AuthIntegrationsWhatsappNewRoute,
   AuthSettingsApiKeysApiKeyIdRoute: AuthSettingsApiKeysApiKeyIdRoute,
   AuthSettingsApiKeysNewRoute: AuthSettingsApiKeysNewRoute,
-  AuthSettingsBillingInvoiceIdRoute: AuthSettingsBillingInvoiceIdRoute,
   AuthSettingsBillingAccountRoute: AuthSettingsBillingAccountRoute,
   AuthSettingsMembersMemberIdRoute: AuthSettingsMembersMemberIdRoute,
   AuthSettingsMembersNewRoute: AuthSettingsMembersNewRoute,
@@ -1339,6 +1359,8 @@ const AuthRouteChildren: AuthRouteChildren = {
     AuthIntegrationsWhatsappOnboardingTokenIdRoute,
   AuthIntegrationsWhatsappOnboardingNewRoute:
     AuthIntegrationsWhatsappOnboardingNewRoute,
+  AuthSettingsBillingInvoiceIdPaymentIdRoute:
+    AuthSettingsBillingInvoiceIdPaymentIdRoute,
   AuthIntegrationsInstagramOrgAddressIdIndexRoute:
     AuthIntegrationsInstagramOrgAddressIdIndexRoute,
   AuthIntegrationsTiktokOrgAddressIdIndexRoute:
@@ -1347,6 +1369,8 @@ const AuthRouteChildren: AuthRouteChildren = {
     AuthIntegrationsWhatsappWebOrgAddressIdIndexRoute,
   AuthIntegrationsWhatsappOrgAddressIdIndexRoute:
     AuthIntegrationsWhatsappOrgAddressIdIndexRoute,
+  AuthSettingsBillingInvoiceIdIndexRoute:
+    AuthSettingsBillingInvoiceIdIndexRoute,
   AuthIntegrationsWhatsappOrgAddressIdTemplatesTemplateIdRoute:
     AuthIntegrationsWhatsappOrgAddressIdTemplatesTemplateIdRoute,
   AuthIntegrationsWhatsappOrgAddressIdTemplatesNewRoute:

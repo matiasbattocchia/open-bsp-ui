@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import Button from "@/components/Button";
 import FieldError from "@/components/FieldError";
@@ -8,13 +8,15 @@ import SectionBody from "@/components/SectionBody";
 import SectionFooter from "@/components/SectionFooter";
 import SectionHeader from "@/components/SectionHeader";
 import SelectField from "@/components/SelectField";
-import { countryOptions } from "@/components/billing/countries";
+import { countryOptions, phoneCountry } from "@/components/billing/countries";
 import { useTranslation } from "@/hooks/useTranslation";
 import {
   type AccountValues,
   useAccount,
   useUpdateAccount,
 } from "@/queries/useBilling";
+import { useOrganizationsAddresses } from "@/queries/useOrganizationsAddresses";
+import type { WhatsAppOrganizationAddressExtra } from "@/supabase/types/extra_types";
 import useBoundStore from "@/stores/useBoundStore";
 
 export const Route = createFileRoute("/_auth/settings/billing/account")({
@@ -34,8 +36,26 @@ function BillingAccount() {
   const { translate: t } = useTranslation();
   const language = useBoundStore((state) => state.ui.language);
   const { data: account } = useAccount();
+  const { data: addresses } = useOrganizationsAddresses();
   const updateAccount = useUpdateAccount();
   const countries = useMemo(() => countryOptions(language), [language]);
+
+  // Where the organization's connected WhatsApp number is from.
+  const whatsappCountry = useMemo(
+    () =>
+      addresses
+        ?.filter((a) => a.status === "connected")
+        .map((a) =>
+          a.service === "whatsapp"
+            ? (a.extra as WhatsAppOrganizationAddressExtra | null)?.phone_number
+            : a.service === "whatsapp-web"
+              ? a.address
+              : undefined,
+        )
+        .map((number) => number && phoneCountry(number))
+        .find(Boolean),
+    [addresses],
+  );
 
   const values = useMemo<AccountValues | undefined>(
     () =>
@@ -50,9 +70,23 @@ function BillingAccount() {
     [account],
   );
 
-  const { register, handleSubmit, control, getFieldState, formState } =
-    useForm<AccountValues>({ values, mode: "onTouched" });
+  const {
+    register,
+    handleSubmit,
+    control,
+    getFieldState,
+    formState,
+    setValue,
+  } = useForm<AccountValues>({ values, mode: "onTouched" });
   const { isValid, isDirty } = formState;
+  // An account without a country starts with the WhatsApp number's, to be
+  // saved like any change.
+  useEffect(() => {
+    if (account && !account.country && whatsappCountry) {
+      setValue("country", whatsappCountry, { shouldDirty: true });
+    }
+  }, [account, whatsappCountry, setValue]);
+
   const nameError = getFieldState("name", formState).error;
   const emailError = getFieldState("email", formState).error;
 

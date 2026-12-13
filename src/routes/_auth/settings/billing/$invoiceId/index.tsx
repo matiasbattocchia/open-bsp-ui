@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Banknote, CreditCard } from "lucide-react";
 import SectionBody from "@/components/SectionBody";
 import SectionHeader from "@/components/SectionHeader";
@@ -19,13 +19,14 @@ import { ProductIcon } from "@/components/usage/QuotaItem";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useInvoices } from "@/queries/useBilling";
 
-export const Route = createFileRoute("/_auth/settings/billing/$invoiceId")({
+export const Route = createFileRoute("/_auth/settings/billing/$invoiceId/")({
   component: InvoicePage,
 });
 
 /** An invoice's lines and the payments made to it, each a receipt. */
 function InvoicePage() {
   const { translate: t } = useTranslation();
+  const navigate = useNavigate();
   const { invoiceId } = Route.useParams();
   const { data: invoices } = useInvoices();
   const invoice = invoices?.find((i) => i.id === invoiceId);
@@ -118,6 +119,13 @@ function InvoicePage() {
                 <div className="p-[8px]">
                   <Banknote className="w-[24px] h-[24px] text-muted-foreground" />
                 </div>
+              }
+              onClick={() =>
+                navigate({
+                  to: "/settings/billing/$invoiceId/$paymentId",
+                  params: { invoiceId, paymentId: payment.id },
+                  hash: (prevHash) => prevHash!,
+                })
               }
             />
           ))}

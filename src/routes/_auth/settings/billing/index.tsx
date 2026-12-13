@@ -3,7 +3,6 @@ import { Building2, Receipt } from "lucide-react";
 import SectionBody from "@/components/SectionBody";
 import SectionHeader from "@/components/SectionHeader";
 import SectionItem from "@/components/SectionItem";
-import { countryName } from "@/components/billing/countries";
 import {
   balanceDue,
   billingDay,
@@ -12,7 +11,6 @@ import {
 } from "@/components/billing/invoice";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useAccount, useInvoices } from "@/queries/useBilling";
-import useBoundStore from "@/stores/useBoundStore";
 
 export const Route = createFileRoute("/_auth/settings/billing/")({
   component: Billing,
@@ -22,17 +20,8 @@ export const Route = createFileRoute("/_auth/settings/billing/")({
 function Billing() {
   const { translate: t } = useTranslation();
   const navigate = useNavigate();
-  const language = useBoundStore((state) => state.ui.language);
   const { data: account } = useAccount();
   const { data: invoices } = useInvoices();
-
-  const details = account
-    ? [
-        account.email,
-        account.tax_id,
-        account.country && countryName(account.country, language),
-      ].filter(Boolean)
-    : [];
 
   return (
     <>
@@ -42,9 +31,7 @@ function Billing() {
           <SectionItem
             title={account.name}
             description={
-              details.length
-                ? details.join(" · ")
-                : t("Completá los datos de facturación")
+              account.email ?? t("Completá los datos de facturación")
             }
             aside={
               <div className="p-[8px]">
@@ -69,19 +56,29 @@ function Billing() {
         )}
 
         {invoices?.map((invoice) => {
-          const due = invoice.status === "issued" && balanceDue(invoice) > 0;
+          const due = invoice.status === "issued" ? balanceDue(invoice) : 0;
 
           return (
             <SectionItem
               key={invoice.id}
               title={`${t("Factura")} ${invoice.number}`}
-              description={[
-                invoice.issued_at && billingDay(invoice.issued_at),
-                money(invoice.subtotal, invoice.currency),
-                invoiceStatus(invoice, t),
-              ]
-                .filter(Boolean)
-                .join(" · ")}
+              description={
+                <span className="truncate">
+                  {[
+                    invoice.issued_at && billingDay(invoice.issued_at),
+                    money(invoice.subtotal, invoice.currency),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                  {" · "}
+                  {/* What asks for the owner's action, in the primary color. */}
+                  <span className={due ? "text-primary" : undefined}>
+                    {due > 0 && due < invoice.subtotal
+                      ? `${t("Saldo pendiente")} ${money(due, invoice.currency)}`
+                      : invoiceStatus(invoice, t)}
+                  </span>
+                </span>
+              }
               aside={
                 <div
                   className={`p-[8px] rounded-full ${due ? "bg-primary/10" : ""}`}

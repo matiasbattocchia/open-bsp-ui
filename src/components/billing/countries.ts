@@ -1,4 +1,4 @@
-import { getCountries } from "libphonenumber-js";
+import { getCountries, parsePhoneNumberFromString } from "libphonenumber-js";
 
 /**
  * Every country by its ISO 3166-1 alpha-2 code, named in the app's language
@@ -15,4 +15,9 @@ export function countryOptions(language: string) {
 /** A country's name in the app's language, from its code. */
 export function countryName(code: string, language: string) {
   return new Intl.DisplayNames([language], { type: "region" }).of(code) ?? code;
+}
+
+/** The country a phone number belongs to by its international prefix. */
+export function phoneCountry(digits: string) {
+  return parsePhoneNumberFromString(`+${digits}`)?.country;
 }
