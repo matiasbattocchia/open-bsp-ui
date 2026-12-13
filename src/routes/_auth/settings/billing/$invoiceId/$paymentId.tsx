@@ -1,13 +1,9 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Receipt } from "lucide-react";
+import { createFileRoute } from "@tanstack/react-router";
 import SectionBody from "@/components/SectionBody";
 import SectionHeader from "@/components/SectionHeader";
-import SectionItem from "@/components/SectionItem";
 import { countryName } from "@/components/billing/countries";
 import {
-  balanceDue,
   billingDay,
-  invoiceStatus,
   money,
   paymentMethod,
   paymentStatus,
@@ -22,10 +18,9 @@ export const Route = createFileRoute(
   component: ReceiptPage,
 });
 
-/** A payment's receipt: what was paid, how, by whom, and for which invoice. */
+/** A payment's receipt: what was paid, how and by whom. */
 function ReceiptPage() {
   const { translate: t } = useTranslation();
-  const navigate = useNavigate();
   const language = useBoundStore((state) => state.ui.language);
   const { invoiceId, paymentId } = Route.useParams();
   const { data: invoices } = useInvoices();
@@ -40,7 +35,6 @@ function ReceiptPage() {
   // before goes unnamed.
   const payerId = payment.account_id ?? invoice.account_id;
   const payer = account && account.id === payerId ? account : null;
-  const due = invoice.status === "issued" ? balanceDue(invoice) : 0;
 
   const field = (
     label: string,
@@ -87,29 +81,6 @@ function ReceiptPage() {
                 .join(" · "),
             )}
         </div>
-
-        <SectionItem
-          title={`${t("Factura")} ${invoice.number}`}
-          description={
-            <span className={`truncate ${due ? "text-primary" : ""}`}>
-              {due > 0 && due < invoice.subtotal
-                ? `${t("Saldo pendiente")} ${money(due, invoice.currency)}`
-                : invoiceStatus(invoice, t)}
-            </span>
-          }
-          aside={
-            <div className="p-[8px]">
-              <Receipt className="w-[24px] h-[24px] text-muted-foreground" />
-            </div>
-          }
-          onClick={() =>
-            navigate({
-              to: "/settings/billing/$invoiceId",
-              params: { invoiceId },
-              hash: (prevHash) => prevHash!,
-            })
-          }
-        />
       </SectionBody>
     </>
   );
