@@ -6,6 +6,11 @@ import useBoundStore from "@/stores/useBoundStore";
 import { redirect } from "@tanstack/react-router";
 import { supabase } from "@/supabase/client";
 import { useSetActiveOrg } from "@/hooks/useSetActiveOrg";
+import { TT_REDIRECT_PATH } from "@/hooks/useTikTokConnect";
+
+// Pages that open without a session: an onboarding link's, and the OAuth
+// return page it comes back to.
+const PUBLIC_PATHS = ["/login", "/onboard", TT_REDIRECT_PATH];
 
 function RootLayout() {
   useAuth();
@@ -36,8 +41,7 @@ export const Route = createRootRoute({
 
     if (
       !user &&
-      !location.pathname.startsWith("/login") &&
-      !location.pathname.startsWith("/onboard")
+      !PUBLIC_PATHS.some((path) => location.pathname.startsWith(path))
     ) {
       throw redirect({
         to: "/login",
