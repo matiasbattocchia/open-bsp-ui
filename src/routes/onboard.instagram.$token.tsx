@@ -7,14 +7,14 @@ import OnboardLayout, {
   rememberOnboardOrganization,
 } from "@/components/OnboardLayout";
 import { getInstagramAuthorizeUrl } from "@/queries/useInstagramSignup";
+import {
+  IG_ONBOARD_STATE_PREFIX,
+  IG_REDIRECT_PATH,
+} from "@/hooks/useInstagramConnect";
 
 export const Route = createFileRoute("/onboard/instagram/$token")({
   component: OnboardInstagram,
 });
-
-// Fixed public callback (must be registered in the Meta app dashboard); the
-// onboarding token rides in `state`, not the path.
-export const IG_ONBOARD_REDIRECT_PATH = "/onboard/instagram/callback";
 
 type TokenValidation =
   | { status: "loading" }
@@ -66,8 +66,14 @@ function OnboardInstagram() {
       rememberOnboardOrganization(token, state.organization_name);
     }
     try {
-      const redirect_uri = `${window.location.origin}${IG_ONBOARD_REDIRECT_PATH}`;
-      const url = await getInstagramAuthorizeUrl(redirect_uri, token);
+      // Instagram comes back to the app's one redirect URI; the onboarding
+      // token rides in `state`, which tells that page this is an onboarding
+      // link.
+      const redirect_uri = `${window.location.origin}${IG_REDIRECT_PATH}`;
+      const url = await getInstagramAuthorizeUrl(
+        redirect_uri,
+        `${IG_ONBOARD_STATE_PREFIX}${token}`,
+      );
       window.location.assign(url);
     } catch {
       setLoading(false);

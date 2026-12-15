@@ -24,7 +24,6 @@ import { Route as AuthContactsIndexRouteImport } from './routes/_auth/contacts/i
 import { Route as AuthAgentsIndexRouteImport } from './routes/_auth/agents/index'
 import { Route as OnboardWhatsappTokenRouteImport } from './routes/onboard.whatsapp.$token'
 import { Route as OnboardTiktokTokenRouteImport } from './routes/onboard.tiktok.$token'
-import { Route as OnboardInstagramCallbackRouteImport } from './routes/onboard.instagram.callback'
 import { Route as OnboardInstagramTokenRouteImport } from './routes/onboard.instagram.$token'
 import { Route as AuthUsageProductIdRouteImport } from './routes/_auth/usage/$productId'
 import { Route as AuthIntegrationsNewRouteImport } from './routes/_auth/integrations/new'
@@ -143,12 +142,6 @@ const OnboardTiktokTokenRoute = OnboardTiktokTokenRouteImport.update({
   path: '/onboard/tiktok/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
-const OnboardInstagramCallbackRoute =
-  OnboardInstagramCallbackRouteImport.update({
-    id: '/onboard/instagram/callback',
-    path: '/onboard/instagram/callback',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 const OnboardInstagramTokenRoute = OnboardInstagramTokenRouteImport.update({
   id: '/onboard/instagram/$token',
   path: '/onboard/instagram/$token',
@@ -411,7 +404,6 @@ export interface FileRoutesByFullPath {
   '/integrations/new': typeof AuthIntegrationsNewRoute
   '/usage/$productId': typeof AuthUsageProductIdRoute
   '/onboard/instagram/$token': typeof OnboardInstagramTokenRoute
-  '/onboard/instagram/callback': typeof OnboardInstagramCallbackRoute
   '/onboard/tiktok/$token': typeof OnboardTiktokTokenRoute
   '/onboard/whatsapp/$token': typeof OnboardWhatsappTokenRoute
   '/agents': typeof AuthAgentsIndexRoute
@@ -471,7 +463,6 @@ export interface FileRoutesByTo {
   '/integrations/new': typeof AuthIntegrationsNewRoute
   '/usage/$productId': typeof AuthUsageProductIdRoute
   '/onboard/instagram/$token': typeof OnboardInstagramTokenRoute
-  '/onboard/instagram/callback': typeof OnboardInstagramCallbackRoute
   '/onboard/tiktok/$token': typeof OnboardTiktokTokenRoute
   '/onboard/whatsapp/$token': typeof OnboardWhatsappTokenRoute
   '/agents': typeof AuthAgentsIndexRoute
@@ -533,7 +524,6 @@ export interface FileRoutesById {
   '/_auth/integrations/new': typeof AuthIntegrationsNewRoute
   '/_auth/usage/$productId': typeof AuthUsageProductIdRoute
   '/onboard/instagram/$token': typeof OnboardInstagramTokenRoute
-  '/onboard/instagram/callback': typeof OnboardInstagramCallbackRoute
   '/onboard/tiktok/$token': typeof OnboardTiktokTokenRoute
   '/onboard/whatsapp/$token': typeof OnboardWhatsappTokenRoute
   '/_auth/agents/': typeof AuthAgentsIndexRoute
@@ -595,7 +585,6 @@ export interface FileRouteTypes {
     | '/integrations/new'
     | '/usage/$productId'
     | '/onboard/instagram/$token'
-    | '/onboard/instagram/callback'
     | '/onboard/tiktok/$token'
     | '/onboard/whatsapp/$token'
     | '/agents'
@@ -655,7 +644,6 @@ export interface FileRouteTypes {
     | '/integrations/new'
     | '/usage/$productId'
     | '/onboard/instagram/$token'
-    | '/onboard/instagram/callback'
     | '/onboard/tiktok/$token'
     | '/onboard/whatsapp/$token'
     | '/agents'
@@ -716,7 +704,6 @@ export interface FileRouteTypes {
     | '/_auth/integrations/new'
     | '/_auth/usage/$productId'
     | '/onboard/instagram/$token'
-    | '/onboard/instagram/callback'
     | '/onboard/tiktok/$token'
     | '/onboard/whatsapp/$token'
     | '/_auth/agents/'
@@ -769,7 +756,6 @@ export interface RootRouteChildren {
   OauthInstagramRoute: typeof OauthInstagramRoute
   OauthTiktokRoute: typeof OauthTiktokRoute
   OnboardInstagramTokenRoute: typeof OnboardInstagramTokenRoute
-  OnboardInstagramCallbackRoute: typeof OnboardInstagramCallbackRoute
   OnboardTiktokTokenRoute: typeof OnboardTiktokTokenRoute
   OnboardWhatsappTokenRoute: typeof OnboardWhatsappTokenRoute
 }
@@ -879,13 +865,6 @@ declare module '@tanstack/react-router' {
       path: '/onboard/tiktok/$token'
       fullPath: '/onboard/tiktok/$token'
       preLoaderRoute: typeof OnboardTiktokTokenRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/onboard/instagram/callback': {
-      id: '/onboard/instagram/callback'
-      path: '/onboard/instagram/callback'
-      fullPath: '/onboard/instagram/callback'
-      preLoaderRoute: typeof OnboardInstagramCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/onboard/instagram/$token': {
@@ -1320,7 +1299,6 @@ const rootRouteChildren: RootRouteChildren = {
   OauthInstagramRoute: OauthInstagramRoute,
   OauthTiktokRoute: OauthTiktokRoute,
   OnboardInstagramTokenRoute: OnboardInstagramTokenRoute,
-  OnboardInstagramCallbackRoute: OnboardInstagramCallbackRoute,
   OnboardTiktokTokenRoute: OnboardTiktokTokenRoute,
   OnboardWhatsappTokenRoute: OnboardWhatsappTokenRoute,
 }
