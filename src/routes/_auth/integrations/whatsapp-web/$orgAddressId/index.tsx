@@ -33,7 +33,11 @@ function WhatsAppWebDetails() {
   const { translate: t } = useTranslation();
   const navigate = useNavigate();
   const { data: integration } = useOrganizationAddress(orgAddressId);
-  const { data: health } = useWhatsAppWebHealth(orgAddressId);
+  // Live health exists only for a working number: a disconnected one has
+  // no session on the bridge to ask.
+  const { data: health } = useWhatsAppWebHealth(
+    integration && isWorking(integration) ? integration.address : null,
+  );
   const disconnect = useDisconnectWhatsAppWeb();
   const { data: agent } = useCurrentAgent();
   // The account's number, typed back to delete it, by its digits.

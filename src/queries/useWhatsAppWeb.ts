@@ -92,6 +92,8 @@ export function usePendingWhatsAppWebSession(
 }
 
 // 3.3 Live socket state from the bridge for a connected channel (any member).
+// Callers pass no address for a number that isn't connected: the bridge has
+// no session for it. The next poll is the retry.
 export function useWhatsAppWebHealth(address: string | null | undefined) {
   const orgId = useBoundStore((state) => state.ui.activeOrgId);
 
@@ -101,6 +103,7 @@ export function useWhatsAppWebHealth(address: string | null | undefined) {
       invoke<WebHealth>(`sessions/${address}?organization_id=${orgId}`, "GET"),
     enabled: !!orgId && !!address,
     refetchInterval: 15000,
+    retry: false,
   });
 }
 
