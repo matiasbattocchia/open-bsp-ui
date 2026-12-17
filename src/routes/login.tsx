@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { supabase } from "@/supabase/client";
+import { returnPath, supabase } from "@/supabase/client";
 import { useTranslation } from "@/hooks/useTranslation";
 import { GoogleOutlined, GithubOutlined } from "@ant-design/icons";
 
@@ -26,7 +26,7 @@ function Login() {
     await supabase.auth.signInWithOAuth({
       provider,
       options: {
-        redirectTo: window.location.origin + (redirect || "/"),
+        redirectTo: window.location.origin + returnPath(redirect || "/"),
       },
     });
   }

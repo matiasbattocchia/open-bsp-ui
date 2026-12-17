@@ -4,7 +4,7 @@ import { useRealtimeSubscription } from "@/hooks/useRealtimeSubscription";
 import { useInitialDataFetch } from "@/hooks/useInitalDataFetch";
 import useBoundStore from "@/stores/useBoundStore";
 import { redirect } from "@tanstack/react-router";
-import { supabase } from "@/supabase/client";
+import { returnPath, supabase } from "@/supabase/client";
 import { useSetActiveOrg } from "@/hooks/useSetActiveOrg";
 import { IG_REDIRECT_PATH } from "@/hooks/useInstagramConnect";
 import { TT_REDIRECT_PATH } from "@/hooks/useTikTokConnect";
@@ -47,7 +47,7 @@ export const Route = createRootRoute({
       throw redirect({
         to: "/login",
         search: {
-          redirect: location.href,
+          redirect: returnPath(location.href),
         },
       });
     }

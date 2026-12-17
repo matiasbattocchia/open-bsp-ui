@@ -37,6 +37,21 @@ export const supabase = createClient<Database>(
   },
 );
 
+/**
+ * Where to come back to after signing in: the path and query of `href`,
+ * without what an OAuth return leaves in the URL (the PKCE `code`, an `error`)
+ * and without the fragment. A return URL that kept a failed attempt's `error`
+ * fails every later sign-in: the client reads the error and never exchanges
+ * the new code.
+ */
+export function returnPath(href: string): string {
+  const url = new URL(href, window.location.origin);
+  for (const key of ["code", "error", "error_code", "error_description"]) {
+    url.searchParams.delete(key);
+  }
+  return url.pathname + url.search;
+}
+
 supabase.realtime.reconnectAfterMs = (attempt: number) => {
   return Math.min(10 * 1000, attempt * 1000);
 };
