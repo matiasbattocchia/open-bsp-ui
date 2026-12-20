@@ -9,7 +9,7 @@ import {
   paymentStatus,
 } from "@/components/billing/invoice";
 import { useTranslation } from "@/hooks/useTranslation";
-import { useAccount, useInvoices } from "@/queries/useBilling";
+import { useInvoices } from "@/queries/useBilling";
 import useBoundStore from "@/stores/useBoundStore";
 
 export const Route = createFileRoute(
@@ -24,17 +24,10 @@ function ReceiptPage() {
   const language = useBoundStore((state) => state.ui.language);
   const { invoiceId, paymentId } = Route.useParams();
   const { data: invoices } = useInvoices();
-  const { data: account } = useAccount();
   const invoice = invoices?.find((i) => i.id === invoiceId);
   const payment = invoice?.payments.find((p) => p.id === paymentId);
 
   if (!invoice || !payment) return <SectionHeader title={t("Recibo")} />;
-
-  // Who paid: the payment's account, or else who the invoice is made out to.
-  // The organization reads only the account it pays with now: one that paid
-  // before goes unnamed.
-  const payerId = payment.account_id ?? invoice.account_id;
-  const payer = account && account.id === payerId ? account : null;
 
   const field = (
     label: string,
@@ -69,17 +62,18 @@ function ReceiptPage() {
         <div className="px-[10px] pb-[16px] flex flex-col gap-[16px]">
           {field(t("Medio de pago"), paymentMethod(payment.method, t))}
           {field(t("Referencia"), payment.external_id)}
-          {payer &&
-            field(
-              t("Recibido de"),
-              payer.name,
-              [
-                payer.tax_id,
-                payer.country && countryName(payer.country, language),
-              ]
-                .filter(Boolean)
-                .join(" · "),
-            )}
+          {/* Whom the invoice it pays was made out to. */}
+          {field(
+            t("Recibido de"),
+            invoice.bill_to_name,
+            [
+              invoice.bill_to_tax_id,
+              invoice.bill_to_country &&
+                countryName(invoice.bill_to_country, language),
+            ]
+              .filter(Boolean)
+              .join(" · "),
+          )}
         </div>
       </SectionBody>
     </>

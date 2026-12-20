@@ -204,13 +204,12 @@ export function useChangePlan() {
 }
 
 /**
- * Who the organization's invoices are made out to, or null. An organization
- * gets an account when it moves to a paid plan, and only its owners read it.
+ * Who the organization's invoices are made out to, or null until it moves to
+ * a paid plan: every member reads it, its owners write it. Issuing an invoice
+ * copies it, so an edit reaches only the invoices issued after.
  */
 export function useAccount() {
   const orgId = useBoundStore((state) => state.ui.activeOrgId);
-  const { data: subscription } = useSubscription();
-  const accountId = subscription?.account_id;
 
   return useQuery({
     queryKey: queryKeys.billing.account(orgId),
@@ -219,10 +218,10 @@ export function useAccount() {
         .schema("billing")
         .from("accounts")
         .select()
-        .eq("id", accountId!)
+        .eq("organization_id", orgId!)
         .maybeSingle()
         .throwOnError(),
-    enabled: !!orgId && !!accountId,
+    enabled: !!orgId,
     select: (data) => data.data,
   });
 }
@@ -235,20 +234,20 @@ export type AccountValues = Pick<
   "name" | "email" | "tax_id" | "country"
 >;
 
+/** Saves what the owners write of the organization's account. */
 export function useUpdateAccount() {
   const orgId = useBoundStore((state) => state.ui.activeOrgId);
-  const { data: account } = useAccount();
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async (values: AccountValues) => {
-      if (!account) throw new Error("No billing account");
+      if (!orgId) throw new Error("No active organization");
 
       await supabase
         .schema("billing")
         .from("accounts")
         .update(values)
-        .eq("id", account.id)
+        .eq("organization_id", orgId)
         .throwOnError();
     },
     onSuccess: () =>
@@ -260,8 +259,7 @@ export function useUpdateAccount() {
 
 /**
  * The organization's invoices, newest first, with their lines and payments.
- * Only owners read them, and only once issued: a draft is still being
- * reviewed.
+ * Every member reads them, once issued: a draft is still being reviewed.
  */
 export function useInvoices() {
   const orgId = useBoundStore((state) => state.ui.activeOrgId);
@@ -285,6 +283,30 @@ export function useInvoices() {
 export type Invoice = NonNullable<
   ReturnType<typeof useInvoices>["data"]
 >[number];
+
+/**
+ * Reissues an unpaid invoice to the account as it is now: the invoice is
+ * voided and points to its replacement, whose id this returns. Owners only.
+ */
+export function useReissueInvoice() {
+  const orgId = useBoundStore((state) => state.ui.activeOrgId);
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (invoiceId: string) => {
+      const { data } = await supabase
+        .schema("billing")
+        .rpc("reissue_invoice", { _invoice_id: invoiceId })
+        .throwOnError();
+
+      return data;
+    },
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.billing.invoices(orgId),
+      }),
+  });
+}
 
 export function useTierLimits() {
   const orgId = useBoundStore((state) => state.ui.activeOrgId);

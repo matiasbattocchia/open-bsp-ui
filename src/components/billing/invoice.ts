@@ -1,4 +1,5 @@
 import type { Invoice } from "@/queries/useBilling";
+import { countryName } from "@/components/billing/countries";
 import { planName } from "@/components/plans/plan";
 import { formatNumber } from "@/i18n/numbers";
 import useBoundStore from "@/stores/useBoundStore";
@@ -38,6 +39,20 @@ export function billingPeriod(start: string, end: string) {
   last.setUTCDate(last.getUTCDate() - 1);
   const sameYear = start.slice(0, 4) === String(last.getUTCFullYear());
   return `${billingDay(start, !sameYear)} – ${billingDay(last.toISOString())}`;
+}
+
+/**
+ * Who an invoice is made out to, as it was when issued: its name, tax ID and
+ * country in a line.
+ */
+export function billedTo(invoice: Invoice, language: string) {
+  return [
+    invoice.bill_to_name,
+    invoice.bill_to_tax_id,
+    invoice.bill_to_country && countryName(invoice.bill_to_country, language),
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 /** What the succeeded payments have not covered yet. */

@@ -20,8 +20,7 @@ export const Route = createFileRoute("/_auth/settings/")({
 function SettingsIndex() {
   const { translate: t } = useTranslation();
   const navigate = useNavigate();
-  // An organization has billing once it pays for a plan, and only its owners
-  // read it.
+  // An organization has billing once it pays for a plan.
   const { data: account } = useAccount();
 
   return (
