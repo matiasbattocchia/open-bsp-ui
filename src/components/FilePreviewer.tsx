@@ -23,9 +23,11 @@ import { moveCursorToEnd } from "@/utils/UtilityFunctions";
 import { htmlToMarkdown } from "@/utils/htmlToMarkdown";
 import { replyRef } from "@/utils/ReplyUtils";
 import { useReplyTo } from "@/hooks/useReplyTo";
+import SchedulePicker from "./SchedulePicker";
+import dayjs from "dayjs";
 
 const FilePreviewer = () => {
-  const { translate: t } = useTranslation();
+  const { translate: t, currentLanguage } = useTranslation();
   const { data: agent } = useCurrentAgent();
   const agentId = agent?.id;
   const activeConvId = useBoundStore((store) => store.ui.activeConvId);
@@ -51,6 +53,13 @@ const FilePreviewer = () => {
     store.chat.membershipExtras.get(store.ui.activeConvId || ""),
   )?.draft;
   const setMediaLoad = useBoundStore((store) => store.chat.setMediaLoad);
+  // The time the composer schedules its next message for: the files go then.
+  const at = useBoundStore(
+    (store) => store.chat.scheduleDrafts.get(store.ui.activeConvId || "")?.at,
+  );
+  const setScheduleDraft = useBoundStore(
+    (store) => store.chat.setConversationScheduleDraft,
+  );
   const { replyTo, clear: clearReply } = useReplyTo(activeConvId);
 
   const [previewIndex, setPreviewIndex] = useState(0);
@@ -205,9 +214,11 @@ const FilePreviewer = () => {
         blob: draft.file,
       });
 
-      pushMessageToStore(record);
+      pushMessageToStore(at ? { ...record, timestamp: at } : record);
       re_message_id = undefined;
     }
+
+    setScheduleDraft(activeConvId);
 
     if (replyTo && replyTo.message.content.kind !== "comment") clearReply();
 
@@ -385,8 +396,14 @@ const FilePreviewer = () => {
             </div>
           </div>
 
-          {/* Send button */}
-          <div className="mx-4 mt-1">
+          {/* When they go, and the send button */}
+          <div className="mx-4 mt-1 flex items-center gap-[8px]">
+            {conv && conv.service !== "local" && activeConvId && (
+              <SchedulePicker
+                at={at}
+                onChange={(at) => setScheduleDraft(activeConvId, { at })}
+              />
+            )}
             <button
               onClick={sendMediaMessages}
               disabled={captionsOver}
@@ -397,7 +414,11 @@ const FilePreviewer = () => {
               title={
                 captionsOver
                   ? t("Demasiado largo: divídelo en varios mensajes")
-                  : undefined
+                  : at
+                    ? `${t("Programado para")} ${dayjs(at)
+                        .locale(currentLanguage)
+                        .format("ddd D MMM, HH:mm")}`
+                    : undefined
               }
             >
               <svg className="mb-[1px] ml-[4px] w-[24px] h-[24px] text-primary-foreground transition">

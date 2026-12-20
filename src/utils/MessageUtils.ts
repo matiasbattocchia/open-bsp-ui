@@ -72,10 +72,11 @@ export function pushMessageToStore(record: MessageInsert): MessageRow {
   // We do not trust the client's time for setting the `timestamp` and `updated_at` fields. That's why.
   const now = new Date().toISOString();
 
-  // Create the optimistic record with temporary values
+  // Create the optimistic record with temporary values; a scheduled one keeps
+  // its time, ahead of updated_at, which files it among the scheduled.
   const optimisticRecord = {
     ...record,
-    timestamp: now,
+    timestamp: record.timestamp ?? now,
     created_at: now,
     updated_at: now, // important because of timestamp <= updated_at filter in chatSlice.ts
     status: { pending: now },
@@ -142,4 +143,60 @@ export async function retrySend(messageId: string) {
 
   restatus(message, { pending: new Date().toISOString() });
   await pushMessageToDb(record).catch(console.error);
+}
+
+/**
+ * Cancels a scheduled message by deleting it, which the database allows only
+ * before its time. False when that had passed: it went out, or is going.
+ */
+export async function cancelScheduled(message: MessageRow): Promise<boolean> {
+  const { data } = await supabase
+    .from("messages")
+    .delete()
+    .eq("id", message.id)
+    .select("id")
+    .throwOnError();
+
+  if (!data.length) return false;
+
+  useBoundStore.getState().chat.removeMessage(message.id);
+  return true;
+}
+
+/**
+ * Opens a scheduled message in the conversation's composer to change it: its
+ * time, and its text or caption. A template's values the composer fills in
+ * from its template; whatever else it is goes again as it was. Sending
+ * cancels it and writes the new one (see ScheduleDraft).
+ */
+export function editScheduled(convId: string, message: MessageRow) {
+  const chat = useBoundStore.getState().chat;
+  const { content } = message;
+
+  chat.setConversationScheduleDraft(convId, {
+    at: message.timestamp,
+    replaces: message,
+  });
+  chat.setConversationTextDraft(
+    convId,
+    "text" in content && typeof content.text === "string" ? content.text : "",
+  );
+  chat.setConversationReplyDraft(convId);
+}
+
+/** A scheduled message's content with the composer's text: a text's, a
+ * caption or a comment's; the rest as it was. The account wrote it, so it is
+ * outgoing. */
+export function rewritten(
+  content: MessageRow["content"],
+  text: string,
+): OutgoingMessage {
+  if (content.type === "text") return { ...content, text } as OutgoingMessage;
+  if (content.type === "file") {
+    return { ...content, text: text || undefined } as OutgoingMessage;
+  }
+  if (content.type === "data" && content.kind === "comment") {
+    return { ...content, text } as OutgoingMessage;
+  }
+  return content as OutgoingMessage;
 }

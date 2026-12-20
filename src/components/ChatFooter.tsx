@@ -1,15 +1,23 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { Plus, X } from "lucide-react";
+import { CalendarClock, Plus, X } from "lucide-react";
+import dayjs from "dayjs";
 import {
+  cancelScheduled,
   newMessage,
   pushMessageToDb,
   pushMessageToStore,
+  rewritten,
 } from "@/utils/MessageUtils";
 import useBoundStore from "@/stores/useBoundStore";
 import { pushConversationToDb, saveDraft } from "@/utils/ConversationUtils";
 import { type FileDraft } from "@/stores/chatSlice";
-import { type Draft, type TemplateMessage } from "@/supabase/client";
+import {
+  type Draft,
+  type MessageInsert,
+  type MessageRow,
+  type TemplateMessage,
+} from "@/supabase/client";
 import { TickContext } from "@/contexts/useTick";
 import "dayjs/locale/es";
 import "dayjs/locale/pt";
@@ -33,6 +41,8 @@ import {
   templateVariables,
 } from "@/utils/TemplateVariables";
 import Quote from "./Message/Quote";
+import SchedulePicker from "./SchedulePicker";
+import { useStoredTemplate } from "@/queries/useTemplates";
 
 function TemplateVarInput({
   placeholder,
@@ -131,11 +141,28 @@ export default function ChatFooter() {
 
   const serviceWindow = useServiceWindow(activeConvId);
 
+  // When the next message goes out, if not now, and the scheduled message it
+  // replaces while one is being edited (see ScheduleDraft).
+  const schedule = useBoundStore((store) =>
+    store.chat.scheduleDrafts.get(store.ui.activeConvId || ""),
+  );
+  const setScheduleDraft = useBoundStore(
+    (store) => store.chat.setConversationScheduleDraft,
+  );
+  const at = schedule?.at;
+  const editing = schedule?.replaces;
+  // The chat where an edit came too late: the message had gone, and what was
+  // written goes as a new one.
+  const [lateIn, setLateIn] = useState<string>();
+  const late = lateIn === activeConvId && !editing;
+
   const {
-    replyTo,
+    replyTo: proposed,
     clear: clearReply,
     close: closeReply,
   } = useReplyTo(activeConvId);
+  // An edited message answers what it answered.
+  const replyTo = editing ? undefined : proposed;
   // A comment is answered in public, under it, whatever the window. In a
   // publication, anything written is a comment: on the post, or under one.
   const comment =
@@ -144,11 +171,24 @@ export default function ChatFooter() {
       ? { ...replyTo.message, content: replyTo.message.content }
       : undefined;
   const inPublication = conv?.type === "publication";
+  const publicly = !!comment || editing?.content.kind === "comment";
+  // Written for later, the window counts at that time.
+  const windowOpen = at
+    ? serviceWindow.hours === undefined || dayjs(at).isBefore(serviceWindow.end)
+    : serviceWindow.open;
   // Anything else, with the window closed, is the one DM an Instagram comment
   // opens it for.
-  const privately = comment ? undefined : serviceWindow.privately;
+  const privately =
+    publicly ||
+    (at &&
+      serviceWindow.privately &&
+      !dayjs(at).isBefore(serviceWindow.privately.end))
+      ? undefined
+      : serviceWindow.privately;
 
-  const inCSWindow = !!comment || serviceWindow.open || !!privately;
+  const inCSWindow = publicly || windowOpen || !!privately;
+  // A file being edited keeps going without a caption.
+  const captionOnly = editing?.content.type === "file";
 
   // Templates count too: at the messages cap nothing more goes out, whatever
   // the window.
@@ -159,7 +199,11 @@ export default function ChatFooter() {
   // out as several.
   const text = useTextLength(
     conv?.service,
-    comment || inPublication ? "comment" : "text",
+    publicly || inPublication
+      ? "comment"
+      : editing?.content.type === "file"
+        ? "file"
+        : "text",
     message,
   );
   const navigate = useNavigate();
@@ -254,7 +298,78 @@ export default function ChatFooter() {
     }
 
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeConvId, fileDrafts, canSend]);
+  }, [activeConvId, fileDrafts, canSend, editing?.id]);
+
+  // Editing a scheduled template, its values go back into it, once its
+  // template is read.
+  const sent =
+    editing?.content.type === "data" && editing.content.kind === "template"
+      ? (editing.content.data as TemplateMessage["template"])
+      : undefined;
+  const { data: template } = useStoredTemplate(sent?.name, sent?.language.code);
+  useEffect(() => {
+    if (!activeConvId || !sent || !template) return;
+
+    // A named variable's value is found by its name, a numbered one's by
+    // its place.
+    const valuesOf = (type: "HEADER" | "BODY") => {
+      const component = template.components.find((c) => c.type === type);
+      const { names, named } = templateVariables(
+        component && "text" in component ? component.text : undefined,
+      );
+      const parameters =
+        sent.components?.find(
+          (component) => component.type === type.toLowerCase(),
+        )?.parameters ?? [];
+      return names.map((name, i) => {
+        const parameter = named
+          ? parameters.find(
+              (p) => "parameter_name" in p && p.parameter_name === name,
+            )
+          : parameters[i];
+        return parameter && "text" in parameter ? parameter.text : "";
+      });
+    };
+
+    setTemplateDraft(activeConvId, {
+      template,
+      bodyVarValues: valuesOf("BODY"),
+      headVarValues: valuesOf("HEADER"),
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editing?.id, template]);
+
+  // The next message's time, if it is scheduled.
+  const scheduled = (record: MessageInsert): MessageInsert =>
+    at ? { ...record, timestamp: at } : record;
+
+  // Sending an edit cancels the scheduled message first; from then on what is
+  // written is a new message, one a refused insert leaves to send again. One
+  // already gone leaves what was written to go as a new message too, at the
+  // time chosen if it is still ahead.
+  const replaced = async (old: MessageRow) => {
+    if (await cancelScheduled(old)) {
+      setScheduleDraft(activeConvId!, at ? { at } : undefined);
+      return true;
+    }
+    setScheduleDraft(
+      activeConvId!,
+      at && dayjs(at).isAfter(dayjs()) ? { at } : undefined,
+    );
+    setLateIn(activeConvId!);
+    return false;
+  };
+
+  // Drops the edit: the scheduled message stays as it was.
+  const stopEditing = () => {
+    if (!activeConvId) return;
+    setScheduleDraft(activeConvId);
+    setMessage("");
+    if (editableDiv.current) editableDiv.current.textContent = "";
+    if (editing?.content.kind === "template") {
+      setTemplateDraft(activeConvId, null);
+    }
+  };
 
   // Load the stored draft
   useEffect(() => {
@@ -296,7 +411,7 @@ export default function ChatFooter() {
   }, [replyTo?.message.id]);
 
   const sendTextMessage = async () => {
-    if (!activeConvId || !conv || !message || text.over) {
+    if (!activeConvId || !conv || (!message && !captionOnly) || text.over) {
       return;
     }
 
@@ -305,38 +420,49 @@ export default function ChatFooter() {
     // If the conv has the `updated_at` unset, it means it has not been pushed to the DB yet.
     !conv.updated_at && (await pushConversationToDb(conv));
 
+    if (editing && !(await replaced(editing))) return;
+    setLateIn(undefined);
+
+    const written = message || "";
+
     const re_message_id = replyTo && replyRef(replyTo.message);
 
-    // A comment is answered with a comment under it, filed with it in its
-    // post's publication; in a publication, the rest is a comment on the post.
-    // Anything else is a text naming what it answers.
+    // An edited message stays where it was. A comment is answered with a
+    // comment under it, filed with it in its post's publication; in a
+    // publication, the rest is a comment on the post. Anything else is a
+    // text naming what it answers.
     const filedIn =
-      (comment && conversations.get(comment.conversation_id)) || conv;
+      (editing && conversations.get(editing.conversation_id)) ||
+      (comment && conversations.get(comment.conversation_id)) ||
+      conv;
     const record = newMessage(
       filedIn,
-      comment || inPublication
-        ? {
-            version: "1",
-            type: "data",
-            kind: "comment",
-            data: {},
-            text: message,
-            ...(re_message_id && { re_message_id }),
-          }
-        : {
-            version: "1",
-            type: "text",
-            kind: "text",
-            text: message,
-            ...(re_message_id && { re_message_id }),
-          },
+      editing
+        ? rewritten(editing.content, written)
+        : comment || inPublication
+          ? {
+              version: "1",
+              type: "data",
+              kind: "comment",
+              data: {},
+              text: written,
+              ...(re_message_id && { re_message_id }),
+            }
+          : {
+              version: "1",
+              type: "text",
+              kind: "text",
+              text: written,
+              ...(re_message_id && { re_message_id }),
+            },
       agentId,
     );
 
-    pushMessageToStore({ ...record, conversation_id: filedIn.id });
-    await pushMessageToDb(record);
+    pushMessageToStore({ ...scheduled(record), conversation_id: filedIn.id });
+    await pushMessageToDb(scheduled(record));
 
     clearReply();
+    setScheduleDraft(activeConvId);
     setMessage("");
     // TODO: optimization: combine with the updateConvExtra call - cabra 2025-01-16
     draft && saveDraft(conv, "").catch(console.error);
@@ -353,6 +479,9 @@ export default function ChatFooter() {
 
     // If the conv has the `updated_at` unset, it means it has not been pushed to the DB yet.
     !conv.updated_at && (await pushConversationToDb(conv));
+
+    if (editing && !(await replaced(editing))) return;
+    setLateIn(undefined);
 
     // What Meta needs: the values. The database fills in the template as the
     // contact sees it.
@@ -421,10 +550,11 @@ export default function ChatFooter() {
       agentId,
     );
 
-    pushMessageToStore(record);
-    await pushMessageToDb(record);
+    pushMessageToStore(scheduled(record));
+    await pushMessageToDb(scheduled(record));
 
     setTemplateDraft(activeConvId, null);
+    setScheduleDraft(activeConvId);
   };
 
   function debounce(fn: () => void, ms: number) {
@@ -514,8 +644,9 @@ export default function ChatFooter() {
         <div
           className={
             "text-foreground p-[5px] shadow-[0_0_4px_0px_rgba(0,0,0,0.1)]" +
-            // Replying, the top corners are a bubble's: they wrap the quote.
-            (replyTo && !templateDraft
+            // Replying, editing or scheduling, the top corners are a
+            // bubble's: they wrap what heads the composer.
+            ((replyTo && !templateDraft) || editing || at || late
               ? " rounded-t-lg rounded-b-[24px]"
               : " rounded-[24px]") +
             (templateDraft
@@ -528,6 +659,37 @@ export default function ChatFooter() {
           {replyTo && !templateDraft && (
             <div className="mb-[4px]">
               <Quote message={replyTo.message} onClose={closeReply} />
+            </div>
+          )}
+          {editing && (
+            <div className="mb-[4px]">
+              <Quote message={editing} onClose={stopEditing} />
+            </div>
+          )}
+          {(at || late) && (
+            <div className="flex items-center gap-[6px] px-[8px] pt-[2px] pb-[4px] text-[13px] text-muted-foreground">
+              <CalendarClock className="w-[14px] h-[14px] text-primary shrink-0" />
+              <span className="truncate">
+                {late
+                  ? t(
+                      "Ya se había enviado: lo que escribiste va como un mensaje nuevo.",
+                    )
+                  : `${t(editing ? "Editando, programado para" : "Programado para")} ${dayjs(
+                      at,
+                    )
+                      .locale(currentLanguage)
+                      .format("ddd D MMM, HH:mm")}`}
+              </span>
+              {at && !editing && (
+                <button
+                  type="button"
+                  title={t("Enviar ahora")}
+                  className="cursor-pointer hover:text-foreground"
+                  onClick={() => setScheduleDraft(activeConvId)}
+                >
+                  <X className="w-[14px] h-[14px]" />
+                </button>
+              )}
             </div>
           )}
           <div className="flex items-end">
@@ -543,11 +705,11 @@ export default function ChatFooter() {
               ) : (
                 <button
                   // A comment is answered with text only, and the DM a comment
-                  // opens the window for is one.
-                  disabled={!canSend || !!comment || !!privately}
+                  // opens the window for is one. An edit keeps its files.
+                  disabled={!canSend || publicly || !!privately || !!editing}
                   className={
                     "p-[8px] rounded-full" +
-                    (comment || privately
+                    (publicly || privately || editing
                       ? " opacity-50"
                       : !canSend
                         ? ""
@@ -673,6 +835,22 @@ export default function ChatFooter() {
                             )}
                           </span>
                         </>
+                      ) : !inCSWindow && at && serviceWindow.open ? (
+                        // Open now, closed by the time chosen.
+                        conv.service === "whatsapp" ? (
+                          <>
+                            <span className="lg:hidden">
+                              {t("Cerrada a esa hora")}
+                            </span>
+                            <span className="hidden lg:inline">
+                              {t(
+                                "A esa hora la conversación estará cerrada: usa una plantilla",
+                              )}
+                            </span>
+                          </>
+                        ) : (
+                          <span>{t("Cerrada a esa hora")}</span>
+                        )
                       ) : !inCSWindow ? (
                         conv.service === "whatsapp" ? (
                           <>
@@ -732,6 +910,16 @@ export default function ChatFooter() {
               </span>
             )}
 
+            {/* When it goes: anywhere a service sends it later. */}
+            {conv.service !== "local" && !quotaReached && (
+              <SchedulePicker
+                at={at}
+                onChange={(at) =>
+                  setScheduleDraft(activeConvId, { ...schedule, at })
+                }
+              />
+            )}
+
             {/* Send button */}
             <button
               disabled={
@@ -755,18 +943,20 @@ export default function ChatFooter() {
                   return;
                 } else if (templateDraft) {
                   allVarsFilled && sendTemplateMessage().catch(onSendError);
-                } else if (message) {
+                } else if (message || captionOnly) {
                   sendTextMessage().catch(onSendError);
                 }
               }}
               title={
-                templateDraft
-                  ? t("Enviar plantilla")
-                  : text.over
-                    ? comment
-                      ? t("Demasiado largo para un comentario")
-                      : t("Demasiado largo: divídelo en varios mensajes")
-                    : t("Enviar mensaje")
+                at
+                  ? t("Programar")
+                  : templateDraft
+                    ? t("Enviar plantilla")
+                    : text.over
+                      ? comment
+                        ? t("Demasiado largo para un comentario")
+                        : t("Demasiado largo: divídelo en varios mensajes")
+                      : t("Enviar mensaje")
               }
             >
               <svg className="w-[24px] h-[24px] transition text-primary-foreground">

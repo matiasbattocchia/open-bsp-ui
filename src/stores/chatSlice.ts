@@ -127,6 +127,13 @@ export type FileDraft = {
 /** The message a conversation's next message answers, chosen with Reply. */
 export type ReplyDraft = { message: MessageRow };
 
+/**
+ * When the composer's next message goes out, and the scheduled message it
+ * replaces, when it was opened to edit one: sending deletes that one, which
+ * is how a scheduled message changes (members never update messages).
+ */
+export type ScheduleDraft = { at: string; replaces?: MessageRow };
+
 type MediaLoad = {
   blob?: Blob;
   type: "upload" | "download";
@@ -148,6 +155,7 @@ export type ChatState = {
   textDrafts: Map<string, string>;
   fileDrafts: Map<string, FileDraft[]>;
   replyDrafts: Map<string, ReplyDraft>;
+  scheduleDrafts: Map<string, ScheduleDraft>;
   // Per conversation, the comment the composer proposed answering and the
   // member closed (see useReplyTo): it is not proposed again.
   dismissedReplies: Map<string, string>;
@@ -169,6 +177,9 @@ export type ChatActions = {
   setConversationTextDraft: (convId: string, textDraft: string) => void;
   setConversationFileDrafts: (convId: string, drafts: FileDraft[]) => void;
   setConversationReplyDraft: (convId: string, draft?: ReplyDraft) => void;
+  setConversationScheduleDraft: (convId: string, draft?: ScheduleDraft) => void;
+  // A scheduled message cancelled from here (realtime sends no deletes).
+  removeMessage: (messageId: string) => void;
   dismissReply: (convId: string, messageId: string) => void;
   setConversationFileDraftCaption: (
     convId: string,
@@ -197,6 +208,7 @@ export const createChatSlice: StateCreator<Partial<AppState>> = (
   textDrafts: new Map(),
   fileDrafts: new Map(),
   replyDrafts: new Map(),
+  scheduleDrafts: new Map(),
   dismissedReplies: new Map(),
   mediaLoads: new Map(),
   setOwnAgentId: (agentId: string | null) =>
@@ -409,6 +421,44 @@ export const createChatSlice: StateCreator<Partial<AppState>> = (
       }
 
       return { chat: { ...state.chat, replyDrafts } };
+    });
+  },
+  setConversationScheduleDraft: (convId: string, draft?: ScheduleDraft) => {
+    set((state) => {
+      const scheduleDrafts = new Map(state.chat.scheduleDrafts);
+
+      if (draft) {
+        scheduleDrafts.set(convId, draft);
+      } else {
+        scheduleDrafts.delete(convId);
+      }
+
+      return { chat: { ...state.chat, scheduleDrafts } };
+    });
+  },
+  removeMessage: (messageId: string) => {
+    set((state) => {
+      // Only the maps that held it are copied.
+      const without = (maps: Map<string, Map<string, MessageRow>>) => {
+        let copy: typeof maps | undefined;
+        for (const [convId, byId] of maps) {
+          if (!byId.has(messageId)) continue;
+          copy ??= new Map(maps);
+          const rest = new Map(byId);
+          rest.delete(messageId);
+          if (rest.size) copy.set(convId, rest);
+          else copy.delete(convId);
+        }
+        return copy ?? maps;
+      };
+
+      return {
+        chat: {
+          ...state.chat,
+          messages: without(state.chat.messages),
+          scheduled: without(state.chat.scheduled),
+        },
+      };
     });
   },
   dismissReply: (convId: string, messageId: string) => {

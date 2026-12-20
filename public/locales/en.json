@@ -675,5 +675,18 @@
   "Desde": "From",
   "Número nuevo": "New number",
   "Escribí el número con su código de país.": "Write the number with its country code.",
-  "Para escribir primero hace falta un número de WhatsApp conectado: Instagram y TikTok solo responden a quien les escribe.": "Writing first needs a connected WhatsApp number: Instagram and TikTok only answer whoever writes to them."
+  "Para escribir primero hace falta un número de WhatsApp conectado: Instagram y TikTok solo responden a quien les escribe.": "Writing first needs a connected WhatsApp number: Instagram and TikTok only answer whoever writes to them.",
+  "Programar envío": "Schedule message",
+  "En 1 hora": "In 1 hour",
+  "Mañana a las 9": "Tomorrow at 9",
+  "El lunes a las 9": "Monday at 9",
+  "Programar": "Schedule",
+  "Editando, programado para": "Editing, scheduled for",
+  "Cerrada a esa hora": "Closed by then",
+  "A esa hora la conversación estará cerrada: usa una plantilla": "The conversation will be closed by then: use a template",
+  "Ya se había enviado: lo que escribiste va como un mensaje nuevo.": "It had already been sent: what you wrote goes as a new message.",
+  "Enviar ahora": "Send now",
+  "Editar": "Edit",
+  "Cancelar envío": "Cancel sending",
+  "¿Cancelar envío?": "Cancel sending?"
 }

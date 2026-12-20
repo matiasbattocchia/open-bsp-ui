@@ -50,6 +50,8 @@ import {
   reactRef,
 } from "@/utils/ReactionUtils";
 import { ReactButton, ReactionPill } from "./Reactions";
+import ScheduledActions from "./ScheduledActions";
+import { isScheduled } from "@/stores/chatSlice";
 import type { MessageRow as PostRow } from "@/supabase/client";
 import {
   POST_KINDS,
@@ -394,15 +396,17 @@ const msgTailClasses = "w-[8px] h-[13px] absolute top-0";
 function MessageActions({
   onReply,
   react,
+  manage,
   side,
 }: {
   onReply?: () => void;
   react?: ReactNode;
+  manage?: ReactNode;
   side: "left" | "right";
 }) {
   const { translate: t } = useTranslation();
 
-  if (!onReply && !react) return null;
+  if (!onReply && !react && !manage) return null;
 
   return (
     <div
@@ -413,6 +417,7 @@ function MessageActions({
           : " right-full mr-[8px] flex-row-reverse")
       }
     >
+      {manage}
       {react}
       {onReply && (
         <button
@@ -471,6 +476,8 @@ function QuoteSlot({ quote, text }: { quote: ReactNode; text?: boolean }) {
 type BubbleExtras = {
   react?: ReactNode;
   reactionPill?: ReactNode;
+  // What the message's own side can do to it: a scheduled one's edit and cancel.
+  manage?: ReactNode;
 };
 
 // The space under a bubble: more after the last of a run, and room for its
@@ -550,6 +557,7 @@ export function OutMessage({
   onReply,
   react,
   reactionPill,
+  manage,
 }: PropsWithChildren<UIMessage & BubbleExtras>) {
   return (
     <div
@@ -589,7 +597,12 @@ export function OutMessage({
         {!!avatar && first && <Avatar {...avatar} display="name" />}
         {quote && <QuoteSlot quote={quote} text={text} />}
         {children}
-        <MessageActions onReply={onReply} react={react} side="left" />
+        <MessageActions
+          onReply={onReply}
+          react={react}
+          manage={manage}
+          side="left"
+        />
         {reactionPill}
       </div>
     </div>
@@ -760,7 +773,16 @@ function MessageContent(
       side={direction === "incoming" ? "left" : "right"}
     />
   );
-  const extras = { react, reactionPill };
+  // A scheduled message the account wrote can be changed or cancelled until
+  // its time; a post is cancelled with its publication, and `local` never
+  // waits.
+  const manage = isScheduled(props.message) &&
+    props.message.sender_address === null &&
+    props.message.service !== "local" &&
+    conversation?.type !== "publication" && (
+      <ScheduledActions message={props.message} />
+    );
+  const extras = { react, reactionPill, manage };
 
   let content;
   let text = false;

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { invokeFunction, type TemplateData } from "@/supabase/client";
+import { invokeFunction, supabase, type TemplateData } from "@/supabase/client";
 import useBoundStore from "@/stores/useBoundStore";
 
 export function useTemplates(organizationAddress?: string) {
@@ -112,5 +112,33 @@ export function useDeleteTemplate() {
         queryKey: ["templates", activeOrgId, variables.organizationAddress],
       });
     },
+  });
+}
+
+/**
+ * A template as the database keeps it (whatsapp_templates): the copy a
+ * message was checked against when it was written, which an edit fills in
+ * again without asking Meta.
+ */
+export function useStoredTemplate(name?: string, language?: string) {
+  const activeOrgId = useBoundStore((state) => state.ui.activeOrgId);
+
+  return useQuery({
+    queryKey: ["stored_template", activeOrgId, name, language],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("whatsapp_templates")
+        .select()
+        .eq("organization_id", activeOrgId!)
+        .eq("name", name!)
+        .eq("language", language!)
+        .order("updated_at", { ascending: false })
+        .limit(1)
+        .maybeSingle()
+        .throwOnError();
+
+      return data && ({ ...data } as unknown as TemplateData);
+    },
+    enabled: !!activeOrgId && !!name && !!language,
   });
 }
