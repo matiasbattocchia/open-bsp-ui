@@ -8,6 +8,7 @@ import {
   supabase,
 } from "@/supabase/client";
 import useBoundStore from "@/stores/useBoundStore";
+import { POST_KINDS } from "@/supabase/types/message_types";
 
 /**
  * Where a file is stored to be sent: named by the SHA-256 of its bytes
@@ -27,6 +28,33 @@ export async function attachmentUri(
     .replace(/=+$/, "");
 
   return `internal://media/organizations/${organizationId}/attachments/${name}`;
+}
+
+/**
+ * Stores a file to send and returns its uri (attachmentUri): uploaded unless
+ * it is there already, as the same bytes are the same path. A post's media go
+ * up before its row, all of them in one message.
+ */
+export async function uploadAttachment(
+  organizationId: string,
+  file: File,
+): Promise<string> {
+  const uri = await attachmentUri(organizationId, file);
+  const path = uri.replace("internal://media/", "");
+  const media = supabase.storage.from("media");
+
+  const { data: stored } = await media.exists(path);
+  if (!stored) {
+    const { error } = await media.upload(path, file, {
+      contentType: file.type,
+    });
+    // Another upload of the same file got there first.
+    if (error && (error as { statusCode?: string }).statusCode !== "409") {
+      throw error;
+    }
+  }
+
+  return uri;
 }
 
 export function newMessage(
@@ -51,10 +79,12 @@ export function newMessage(
     organization_id: conv.organization_id,
     // A conversation that never hit the DB (no updated_at) cannot be named on
     // an external service — its row is minted by this very message's insert
-    // trigger from the addressing below. `local` conversations are inserted
-    // directly, so their id is valid.
+    // trigger from the addressing below. `local` conversations and
+    // publications are inserted directly, so their id is valid.
     conversation_id:
-      conv.updated_at || conv.service === "local" ? conv.id : undefined,
+      conv.updated_at || conv.service === "local" || conv.type === "publication"
+        ? conv.id
+        : undefined,
     service: conv.service,
     organization_address: conv.organization_address,
     // The peer the conversation is with — groups included. The UI only ever
@@ -198,5 +228,42 @@ export function rewritten(
   if (content.type === "data" && content.kind === "comment") {
     return { ...content, text } as OutgoingMessage;
   }
+  // A post of several media: its one caption.
+  if (content.type === "parts") {
+    return { ...content, text: text || undefined } as OutgoingMessage;
+  }
   return content as OutgoingMessage;
+}
+
+/** A publication's post: its first row, the account's, of a post's kind. */
+export function postOf(
+  messages: Iterable<MessageRow> | undefined,
+): MessageRow | undefined {
+  for (const m of messages ?? []) {
+    if (
+      m.sender_address === null &&
+      (POST_KINDS as readonly string[]).includes(m.content.kind)
+    ) {
+      return m;
+    }
+  }
+}
+
+/**
+ * Cancels a publication not published yet by deleting it, its post with it:
+ * what the database allows until the platform names the post. False when it
+ * had published.
+ */
+export async function cancelPublication(convId: string): Promise<boolean> {
+  const { data } = await supabase
+    .from("conversations")
+    .delete()
+    .eq("id", convId)
+    .select("id")
+    .throwOnError();
+
+  if (!data.length) return false;
+
+  useBoundStore.getState().chat.removeConversation(convId);
+  return true;
 }

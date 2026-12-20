@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { X, Plus } from "lucide-react";
+import PillToggle from "@/components/PillToggle";
+import PostOptionsPicker, { pick } from "@/components/PostOptionsPicker";
+import type {
+  OutgoingMessage,
+  PostKind,
+  PostOptions,
+} from "@/supabase/types/message_types";
 
 import useBoundStore from "@/stores/useBoundStore";
 import { type FileDraft } from "@/stores/chatSlice";
@@ -13,7 +20,9 @@ import {
 import {
   attachmentUri,
   newMessage,
+  pushMessageToDb,
   pushMessageToStore,
+  uploadAttachment,
 } from "@/utils/MessageUtils";
 import { saveDraft } from "@/utils/ConversationUtils";
 import { pushConversationToDb } from "@/utils/ConversationUtils";
@@ -25,6 +34,17 @@ import { replyRef } from "@/utils/ReplyUtils";
 import { useReplyTo } from "@/hooks/useReplyTo";
 import SchedulePicker from "./SchedulePicker";
 import dayjs from "dayjs";
+
+const isVideo = (type: string) => type.startsWith("video/");
+
+/**
+ * What a post's media may be, as each service's publishing API takes them:
+ * Instagram a JPEG image or a video, TikTok a JPEG or WebP photo or a video.
+ */
+export const POST_MEDIA: Record<string, string> = {
+  instagram: "image/jpeg,video/mp4,video/quicktime",
+  tiktok: "image/jpeg,image/webp,video/mp4,video/quicktime,video/webm",
+};
 
 const FilePreviewer = () => {
   const { translate: t, currentLanguage } = useTranslation();
@@ -63,6 +83,16 @@ const FilePreviewer = () => {
   const { replyTo, clear: clearReply } = useReplyTo(activeConvId);
 
   const [previewIndex, setPreviewIndex] = useState(0);
+  // In a publication the files are its post: one caption, the first file's,
+  // and an order, which dragging a thumbnail changes.
+  const posting = conv?.type === "publication";
+  const captionIndex = posting ? 0 : previewIndex;
+  const [chosenKind, setKind] = useState<PostKind>("post");
+  const [chosenOptions, setOptions] = useState<PostOptions>({});
+  const [dragged, setDragged] = useState<number>();
+  const [sending, setSending] = useState(false);
+  // Why the post didn't go: its media didn't upload, or the database refused it.
+  const [failed, setFailed] = useState<string>();
 
   const editableDiv = useRef<HTMLDivElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -76,10 +106,10 @@ const FilePreviewer = () => {
       return;
     }
 
-    editableDiv.current.textContent = drafts[previewIndex].caption || "";
+    editableDiv.current.textContent = drafts[captionIndex].caption || "";
     moveCursorToEnd(editableDiv.current);
     editableDiv.current.focus();
-  }, [drafts?.length, previewIndex]);
+  }, [drafts?.length, captionIndex]);
 
   const unloadDrafts = () => {
     if (!activeConvId || !drafts) {
@@ -164,9 +194,49 @@ const FilePreviewer = () => {
 
   const previewDraft = drafts && drafts[previewIndex];
 
+  // What the post is published as: one medium on Instagram picks among its
+  // kinds; several make a carousel (a TikTok photo post), a post.
+  const single = drafts?.length === 1;
+  const video = !!drafts?.some((draft) => isVideo(draft.file.type));
+  const kinds: PostKind[] =
+    conv?.service === "instagram" && single
+      ? video
+        ? ["reel", "story"]
+        : ["post", "story"]
+      : ["post"];
+  const kind = kinds.includes(chosenKind) ? chosenKind : kinds[0];
+  const options = pick(conv?.service ?? "", kind, video, chosenOptions);
+  const kindLabels: Record<PostKind, string> = {
+    post: t("Publicación"),
+    reel: t("Reel"),
+    story: t("Historia"),
+  };
+
+  // Dropped on another thumbnail, a file takes its place.
+  const move = (from: number, to: number) => {
+    if (!activeConvId || !drafts || from === to) return;
+    const reordered = Array.from(drafts);
+    const [file] = reordered.splice(from, 1);
+    reordered.splice(to, 0, file);
+    // The caption stays the post's, on whatever file is first.
+    const caption = drafts[0].caption;
+    setConversationFileDrafts(
+      activeConvId,
+      reordered.map((draft, i) => ({
+        ...draft,
+        caption: i === 0 ? caption : undefined,
+      })),
+    );
+    setPreviewIndex(to);
+  };
+
   // A caption past the service's limit is refused by the database, and so is
   // every file after it: none go out until each fits.
-  const caption = useTextLength(conv?.service, "file", previewDraft?.caption);
+  const caption = useTextLength(
+    conv?.service,
+    "file",
+    drafts?.[captionIndex]?.caption,
+  );
   const captionsOver =
     caption.limit != null &&
     !!drafts?.some((draft) => textLength(draft.caption) > caption.limit!);
@@ -227,6 +297,66 @@ const FilePreviewer = () => {
     resetFiles();
   };
 
+  // The post, one row: a medium of its kind, or several in a bundle. Its
+  // media go up first; the publication is written with it.
+  const sendPost = async () => {
+    if (!activeConvId || !conv || !drafts?.length || captionsOver || sending) {
+      return;
+    }
+
+    setSending(true);
+    setFailed(undefined);
+    try {
+      const uris = await Promise.all(
+        drafts.map((draft) =>
+          uploadAttachment(conv.organization_id, draft.file),
+        ),
+      );
+      const fileOf = (i: number) => ({
+        uri: uris[i],
+        mime_type: drafts[i].file.type,
+        name: drafts[i].file.name,
+        size: drafts[i].file.size,
+      });
+      const text = drafts[0].caption || undefined;
+      const data = Object.keys(options).length ? { options } : {};
+
+      const content = single
+        ? { version: "1", type: "file", kind, file: fileOf(0), text, data }
+        : {
+            version: "1",
+            type: "parts",
+            kind: "post",
+            text,
+            data,
+            parts: drafts.map((draft, i) => ({
+              type: "file",
+              kind: isVideo(draft.file.type) ? "video" : "image",
+              file: fileOf(i),
+            })),
+          };
+
+      !conv.updated_at && (await pushConversationToDb(conv));
+
+      const record = newMessage(conv, content as OutgoingMessage, agentId);
+      const stamped = at ? { ...record, timestamp: at } : record;
+      pushMessageToStore(stamped);
+      await pushMessageToDb(stamped);
+
+      setScheduleDraft(activeConvId);
+      setConversationTextDraft(activeConvId, "");
+      resetFiles();
+    } catch (error) {
+      setFailed(error instanceof Error ? error.message : String(error));
+      throw error;
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const send = () =>
+    (posting ? sendPost() : sendMediaMessages()).catch(console.error);
+
   /**
    * File Picker TODO
    *
@@ -252,8 +382,33 @@ const FilePreviewer = () => {
           </button>
 
           <div className="grow flex justify-center items-center mx-[16px] pr-[24px]">
-            <span className="text-[14px]">{previewDraft.file.name}</span>
+            {posting && kinds.length > 1 ? (
+              <PillToggle
+                options={kinds.map((value) => ({
+                  value,
+                  label: kindLabels[value],
+                }))}
+                value={kind}
+                onChange={setKind}
+              />
+            ) : posting && !single ? (
+              <span className="text-[14px]">
+                {t("Carrusel")} · {drafts.length}
+              </span>
+            ) : (
+              <span className="text-[14px]">{previewDraft.file.name}</span>
+            )}
           </div>
+
+          {posting && conv && (
+            <PostOptionsPicker
+              service={conv.service}
+              kind={kind}
+              video={video}
+              options={options}
+              onChange={setOptions}
+            />
+          )}
         </div>
 
         {/* Preview area */}
@@ -263,6 +418,12 @@ const FilePreviewer = () => {
               src={URL.createObjectURL(previewDraft.file)}
               className="max-h-[25vw] max-w-[25hw] shadow"
             /> // TODO: not to memoize URL.createObjectURL could be potentially *stupid* - cabra 30/05/2024
+          ) : isVideo(previewDraft.file.type) ? (
+            <video
+              src={URL.createObjectURL(previewDraft.file)}
+              className="max-h-[40vh] max-w-full shadow"
+              controls
+            />
           ) : (
             <>
               <img
@@ -296,26 +457,33 @@ const FilePreviewer = () => {
 
                 setConversationFileDraftCaption(
                   activeConvId,
-                  previewIndex,
+                  captionIndex,
                   htmlToMarkdown(event.currentTarget.innerHTML),
                 );
               }}
               onKeyDown={(event) => {
                 if (event.key === "Enter" && !event.shiftKey) {
                   event.preventDefault();
-                  sendMediaMessages().catch(console.error);
+                  void send();
                 }
               }}
             />
-            {!previewDraft.caption && (
+            {!drafts[captionIndex].caption && (
               <div
                 className="absolute top-[10px] left-[16px] text-[17px] leading-[24px] text-muted-foreground pointer-events-none"
                 onClick={() => editableDiv.current?.focus()}
               >
-                {t("Escribe un mensaje")}
+                {posting
+                  ? t("Escribe el texto de la publicación")
+                  : t("Escribe un mensaje")}
               </div>
             )}
           </div>
+          {failed && (
+            <span className="shrink-0 ml-[8px] text-[13px] text-destructive">
+              {t("No se pudo publicar")}: {failed}
+            </span>
+          )}
           {caption.near && (
             <span
               className={
@@ -346,6 +514,13 @@ const FilePreviewer = () => {
                     onClick={() => {
                       setPreviewIndex(index);
                     }}
+                    draggable={posting && !single}
+                    onDragStart={() => setDragged(index)}
+                    onDragOver={(event) => posting && event.preventDefault()}
+                    onDrop={() => {
+                      if (dragged !== undefined) move(dragged, index);
+                      setDragged(undefined);
+                    }}
                   >
                     <button
                       className="top-[1px] right-[1px] absolute z-10 hidden group-hover:block cursor-pointer"
@@ -361,6 +536,12 @@ const FilePreviewer = () => {
                       <img
                         src={URL.createObjectURL(draft.file)} // TODO: this is potentially *stupid* - cabra 30/05/2024
                         className="object-cover w-[50px] h-[50px] rounded-sm"
+                      />
+                    ) : isVideo(draft.file.type) ? (
+                      <video
+                        src={URL.createObjectURL(draft.file)}
+                        className="object-cover w-[50px] h-[50px] rounded-sm"
+                        muted
                       />
                     ) : (
                       <img
@@ -380,7 +561,9 @@ const FilePreviewer = () => {
                   ref={fileInput}
                   type="file"
                   multiple={true}
-                  accept="*/*"
+                  accept={
+                    (posting && conv && POST_MEDIA[conv.service]) || "*/*"
+                  }
                   className="hidden"
                   onChange={(event) => {
                     addFiles(event.target.files);
@@ -402,14 +585,15 @@ const FilePreviewer = () => {
               <SchedulePicker
                 at={at}
                 onChange={(at) => setScheduleDraft(activeConvId, { at })}
+                title={posting ? t("Programar publicación") : undefined}
               />
             )}
             <button
-              onClick={sendMediaMessages}
-              disabled={captionsOver}
+              onClick={() => void send()}
+              disabled={captionsOver || sending}
               className={
                 "h-[60px] w-[60px] bg-primary rounded-full flex justify-center items-center shadow-lg disabled:opacity-50" +
-                (captionsOver ? "" : " cursor-pointer")
+                (captionsOver || sending ? "" : " cursor-pointer")
               }
               title={
                 captionsOver
@@ -418,7 +602,9 @@ const FilePreviewer = () => {
                     ? `${t("Programado para")} ${dayjs(at)
                         .locale(currentLanguage)
                         .format("ddd D MMM, HH:mm")}`
-                    : undefined
+                    : posting
+                      ? t("Publicar")
+                      : undefined
               }
             >
               <svg className="mb-[1px] ml-[4px] w-[24px] h-[24px] text-primary-foreground transition">

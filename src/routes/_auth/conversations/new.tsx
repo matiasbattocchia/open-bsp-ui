@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { MessageCircle } from "lucide-react";
+import { ImagePlus, MessageCircle } from "lucide-react";
 import {
   type CountryCode,
   parsePhoneNumberFromString,
@@ -8,7 +8,7 @@ import {
 import useBoundStore from "@/stores/useBoundStore";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useDebounced } from "@/hooks/useDebounced";
-import { openConversation } from "@/utils/ConversationUtils";
+import { openConversation, startPublication } from "@/utils/ConversationUtils";
 import { formatPhoneNumber, isIncludedIn } from "@/utils/FormatUtils";
 import SectionHeader from "@/components/SectionHeader";
 import SectionBody from "@/components/SectionBody";
@@ -19,8 +19,8 @@ import AccountFilter, {
   keyTitle,
   useAccountsByKey,
 } from "@/components/AccountFilter";
-import { isWorking } from "@/components/ConnectionIssue";
-import { entryLabel } from "@/components/ContactForm";
+import { accountLabel, isWorking } from "@/components/ConnectionIssue";
+import { entryLabel, SERVICE_NAMES } from "@/components/ContactForm";
 import {
   ADDRESSES_LIMIT,
   contactHandle,
@@ -55,6 +55,9 @@ const WRITES_FIRST: OrganizationAddressRow["service"][] = [
   "whatsapp-web",
 ];
 
+/** The services an account publishes posts on. */
+const PUBLISHES: OrganizationAddressRow["service"][] = ["instagram", "tiktok"];
+
 /** Where the account's own number is from: a number written without its
  * country code is read as one from there. */
 function countryOf(
@@ -78,7 +81,8 @@ function typedNumber(
 /**
  * Who to write to, from one of the accounts that can write first: a contact,
  * an address the account has seen, or a number never written to. Opens the
- * chat there is, else a new one, which its first message starts.
+ * chat there is, else a new one, which its first message starts. Or a new
+ * publication, on an account that publishes, which its post starts.
  */
 function NewChat() {
   const { translate: t } = useTranslation();
@@ -108,6 +112,11 @@ function NewChat() {
     accounts[0] ??
     null;
   const accountRow = account ? byKey.get(account) : undefined;
+
+  // The connected accounts that publish, by name.
+  const publishing = [...byKey.values()]
+    .filter((row) => PUBLISHES.includes(row.service) && isWorking(row))
+    .sort((a, b) => accountLabel(a).localeCompare(accountLabel(b)));
 
   const { data: contacts = [] } = useContacts();
   const { data: rows = [] } = useContactsAddresses({
@@ -213,19 +222,40 @@ function NewChat() {
         autoFocus
       />
 
-      {accounts.length > 1 && (
-        <div className="px-[20px] pb-[5px] flex items-center gap-[8px] shrink-0 text-[14px] text-muted-foreground">
-          {t("Desde")}
-          <AccountFilter
-            accounts={accounts}
-            account={account}
-            onChange={setChosen}
-            all={false}
-          />
-        </div>
-      )}
-
       <SectionBody>
+        {!term &&
+          publishing.map((row) => (
+            <SectionItem
+              key={`${row.service}:${row.address}`}
+              title={t("Nueva publicación")}
+              description={`${SERVICE_NAMES[row.service]} · ${accountLabel(row)}`}
+              aside={
+                <div className="p-[8px] bg-primary/10 rounded-full">
+                  <ImagePlus className="w-[24px] h-[24px] text-primary" />
+                </div>
+              }
+              onClick={() =>
+                navigate({
+                  to: "/conversations",
+                  hash: startPublication(row),
+                })
+              }
+            />
+          ))}
+
+        {/* The account that writes, when there is more than one. */}
+        {accounts.length > 1 && (
+          <div className="px-[10px] py-[6px] flex items-center gap-[8px] text-[14px] text-muted-foreground">
+            {t("Desde")}
+            <AccountFilter
+              accounts={accounts}
+              account={account}
+              onChange={setChosen}
+              all={false}
+            />
+          </div>
+        )}
+
         {!accountRow && (
           <div className="instructions px-[10px] py-[8px]">
             <p>

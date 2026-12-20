@@ -180,6 +180,8 @@ export type ChatActions = {
   setConversationScheduleDraft: (convId: string, draft?: ScheduleDraft) => void;
   // A scheduled message cancelled from here (realtime sends no deletes).
   removeMessage: (messageId: string) => void;
+  // A publication cancelled from here, its post with it.
+  removeConversation: (convId: string) => void;
   dismissReply: (convId: string, messageId: string) => void;
   setConversationFileDraftCaption: (
     convId: string,
@@ -434,6 +436,20 @@ export const createChatSlice: StateCreator<Partial<AppState>> = (
       }
 
       return { chat: { ...state.chat, scheduleDrafts } };
+    });
+  },
+  removeConversation: (convId: string) => {
+    set((state) => {
+      const conversations = new Map(state.chat.conversations);
+      const messages = new Map(state.chat.messages);
+      const scheduled = new Map(state.chat.scheduled);
+      conversations.delete(convId);
+      messages.delete(convId);
+      scheduled.delete(convId);
+
+      return {
+        chat: { ...state.chat, conversations, messages, scheduled },
+      };
     });
   },
   removeMessage: (messageId: string) => {

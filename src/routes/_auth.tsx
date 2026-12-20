@@ -1,4 +1,5 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { postOf } from "@/utils/MessageUtils";
 import useBoundStore from "@/stores/useBoundStore";
 import Menu from "@/components/Menu";
 import Chat from "@/components/Chat";
@@ -38,10 +39,20 @@ function AppLayout() {
   const activeConvId = useBoundStore((state) => state.ui.activeConvId);
   const setActiveConv = useBoundStore((state) => state.ui.setActiveConv);
   // A post not published yet (scheduled, or failed) is on no platform: there
-  // is nothing to comment on.
+  // is nothing to comment on, while it isn't being edited. A publication with
+  // no post yet is where its post is written.
   const unpublished = useBoundStore((state) => {
-    const conv = state.chat.conversations.get(activeConvId || "");
-    return conv?.type === "publication" && !conv.external_id;
+    const id = activeConvId || "";
+    const conv = state.chat.conversations.get(id);
+    return (
+      conv?.type === "publication" &&
+      !conv.external_id &&
+      !state.chat.scheduleDrafts.get(id)?.replaces &&
+      !!postOf([
+        ...(state.chat.messages.get(id)?.values() ?? []),
+        ...(state.chat.scheduled.get(id)?.values() ?? []),
+      ])
+    );
   });
   const location = useLocation();
 
@@ -101,7 +112,10 @@ function AppLayout() {
           "flex-col min-w-0 relative overflow-hidden col-span-full md:col-span-1" +
           (activeConvId ? " flex bg-chat" : " hidden md:flex bg-muted")
         }
-        onDragEnter={() => setIsHoveringFiles(true)}
+        // Files dragged in from outside, not things dragged within the page.
+        onDragEnter={(event) =>
+          event.dataTransfer.types.includes("Files") && setIsHoveringFiles(true)
+        }
         onDrop={() => setIsHoveringFiles(false)}
       >
         {activeConvId ? (

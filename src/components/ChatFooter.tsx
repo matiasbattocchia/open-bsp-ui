@@ -3,14 +3,20 @@ import { useNavigate } from "@tanstack/react-router";
 import { CalendarClock, Plus, X } from "lucide-react";
 import dayjs from "dayjs";
 import {
+  cancelPublication,
   cancelScheduled,
   newMessage,
+  postOf,
   pushMessageToDb,
   pushMessageToStore,
   rewritten,
 } from "@/utils/MessageUtils";
 import useBoundStore from "@/stores/useBoundStore";
-import { pushConversationToDb, saveDraft } from "@/utils/ConversationUtils";
+import {
+  pushConversationToDb,
+  saveDraft,
+  startPublication,
+} from "@/utils/ConversationUtils";
 import { type FileDraft } from "@/stores/chatSlice";
 import {
   type Draft,
@@ -42,6 +48,7 @@ import {
 } from "@/utils/TemplateVariables";
 import Quote from "./Message/Quote";
 import SchedulePicker from "./SchedulePicker";
+import { POST_MEDIA } from "./FilePreviewer";
 import { useStoredTemplate } from "@/queries/useTemplates";
 
 function TemplateVarInput({
@@ -171,6 +178,20 @@ export default function ChatFooter() {
       ? { ...replyTo.message, content: replyTo.message.content }
       : undefined;
   const inPublication = conv?.type === "publication";
+  // A publication with no post yet is where its post is written: the text is
+  // its caption, and its media are attached. Its post, once there, is what an
+  // edit of it rewrites.
+  const hasPost = useBoundStore(
+    (store) =>
+      !!postOf([
+        ...(store.chat.messages.get(store.ui.activeConvId || "")?.values() ??
+          []),
+        ...(store.chat.scheduled.get(store.ui.activeConvId || "")?.values() ??
+          []),
+      ]),
+  );
+  const writingPost = inPublication && !hasPost;
+  const editingPost = inPublication && !!editing && !!postOf([editing]);
   const publicly = !!comment || editing?.content.kind === "comment";
   // Written for later, the window counts at that time.
   const windowOpen = at
@@ -187,8 +208,8 @@ export default function ChatFooter() {
       : serviceWindow.privately;
 
   const inCSWindow = publicly || windowOpen || !!privately;
-  // A file being edited keeps going without a caption.
-  const captionOnly = editing?.content.type === "file";
+  // A file or a post being edited keeps going without a caption.
+  const captionOnly = editing?.content.type === "file" || editingPost;
 
   // Templates count too: at the messages cap nothing more goes out, whatever
   // the window.
@@ -199,10 +220,10 @@ export default function ChatFooter() {
   // out as several.
   const text = useTextLength(
     conv?.service,
-    publicly || inPublication
-      ? "comment"
-      : editing?.content.type === "file"
-        ? "file"
+    writingPost || editingPost || editing?.content.type === "file"
+      ? "file"
+      : publicly || inPublication
+        ? "comment"
         : "text",
     message,
   );
@@ -360,6 +381,34 @@ export default function ChatFooter() {
     return false;
   };
 
+  // A post changes by cancelling its publication and writing a new one: the
+  // same media and options, the caption and time from here. One already
+  // published stays, and the edit is dropped.
+  const replacePost = async (old: MessageRow) => {
+    if (!activeConvId || !conv) return;
+    const account = {
+      organization_id: conv.organization_id,
+      service: conv.service,
+      address: conv.organization_address,
+    };
+    const content = rewritten(old.content, message || "");
+
+    if (!(await cancelPublication(conv.id))) {
+      stopEditing();
+      return;
+    }
+    setScheduleDraft(activeConvId);
+    setMessage("");
+
+    const id = startPublication(account);
+    const publication = useBoundStore.getState().chat.conversations.get(id)!;
+    await pushConversationToDb(publication);
+    const record = scheduled(newMessage(publication, content, agentId));
+    pushMessageToStore(record);
+    void navigate({ to: "/conversations", hash: id });
+    await pushMessageToDb(record);
+  };
+
   // Drops the edit: the scheduled message stays as it was.
   const stopEditing = () => {
     if (!activeConvId) return;
@@ -411,11 +460,23 @@ export default function ChatFooter() {
   }, [replyTo?.message.id]);
 
   const sendTextMessage = async () => {
-    if (!activeConvId || !conv || (!message && !captionOnly) || text.over) {
+    if (
+      !activeConvId ||
+      !conv ||
+      (!message && !captionOnly) ||
+      text.over ||
+      // A post goes with its media, from the file previewer.
+      writingPost
+    ) {
       return;
     }
 
     clearTimeout(timer);
+
+    if (editingPost) {
+      await replacePost(editing!);
+      return;
+    }
 
     // If the conv has the `updated_at` unset, it means it has not been pushed to the DB yet.
     !conv.updated_at && (await pushConversationToDb(conv));
@@ -705,11 +766,21 @@ export default function ChatFooter() {
               ) : (
                 <button
                   // A comment is answered with text only, and the DM a comment
-                  // opens the window for is one. An edit keeps its files.
-                  disabled={!canSend || publicly || !!privately || !!editing}
+                  // opens the window for is one; so is a comment on a post. An
+                  // edit keeps its files.
+                  disabled={
+                    !canSend ||
+                    publicly ||
+                    !!privately ||
+                    !!editing ||
+                    (inPublication && !writingPost)
+                  }
                   className={
                     "p-[8px] rounded-full" +
-                    (publicly || privately || editing
+                    (publicly ||
+                    privately ||
+                    editing ||
+                    (inPublication && !writingPost)
                       ? " opacity-50"
                       : !canSend
                         ? ""
@@ -729,9 +800,14 @@ export default function ChatFooter() {
               type="file"
               multiple={true}
               className="hidden"
-              // TikTok sends JPG and PNG images, nothing else.
+              // TikTok sends JPG and PNG images, nothing else; a post takes
+              // what its service publishes.
               accept={
-                conv?.service === "tiktok" ? "image/jpeg,image/png" : "*/*"
+                writingPost
+                  ? POST_MEDIA[conv.service]
+                  : conv?.service === "tiktok"
+                    ? "image/jpeg,image/png"
+                    : "*/*"
               }
               onChange={(event) => {
                 if (!event.target.files?.length) {
@@ -868,6 +944,19 @@ export default function ChatFooter() {
                         )
                       ) : comment ? (
                         <span>{t("Responder en público al comentario")}</span>
+                      ) : writingPost ? (
+                        <>
+                          <span className="lg:hidden">
+                            {t("Texto de la publicación")}
+                          </span>
+                          <span className="hidden lg:inline">
+                            {t(
+                              "Escribe el texto de la publicación y agrega sus fotos o videos con +",
+                            )}
+                          </span>
+                        </>
+                      ) : editingPost ? (
+                        <span>{t("Escribe el texto de la publicación")}</span>
                       ) : inPublication ? (
                         <span>{t("Comentar en público la publicación")}</span>
                       ) : privately ? (
@@ -917,6 +1006,11 @@ export default function ChatFooter() {
                 onChange={(at) =>
                   setScheduleDraft(activeConvId, { ...schedule, at })
                 }
+                title={
+                  writingPost || editingPost
+                    ? t("Programar publicación")
+                    : undefined
+                }
               />
             )}
 
@@ -924,7 +1018,9 @@ export default function ChatFooter() {
             <button
               disabled={
                 quotaReached ||
-                (templateDraft ? !allVarsFilled : !inCSWindow || text.over)
+                (templateDraft
+                  ? !allVarsFilled
+                  : !inCSWindow || text.over || writingPost)
               }
               className={
                 "p-[8px] rounded-full bg-primary disabled:opacity-50" +
@@ -948,15 +1044,17 @@ export default function ChatFooter() {
                 }
               }}
               title={
-                at
-                  ? t("Programar")
-                  : templateDraft
-                    ? t("Enviar plantilla")
-                    : text.over
-                      ? comment
-                        ? t("Demasiado largo para un comentario")
-                        : t("Demasiado largo: divídelo en varios mensajes")
-                      : t("Enviar mensaje")
+                writingPost
+                  ? t("Agrega una foto o un video para publicar")
+                  : at
+                    ? t("Programar")
+                    : templateDraft
+                      ? t("Enviar plantilla")
+                      : text.over
+                        ? comment
+                          ? t("Demasiado largo para un comentario")
+                          : t("Demasiado largo: divídelo en varios mensajes")
+                        : t("Enviar mensaje")
               }
             >
               <svg className="w-[24px] h-[24px] transition text-primary-foreground">

@@ -11,14 +11,15 @@ function pushConversationToStore(record: ConversationInsert) {
   useBoundStore.getState().chat.pushConversations([record as ConversationRow]);
 }
 
-// Only `local` conversations may be inserted directly: on every other service
-// the conversation row is minted by the first message's insert trigger, so
-// this is a no-op there.
+// Only `local` conversations and publications may be inserted directly: on
+// every other service the conversation row is minted by the first message's
+// insert trigger, so this is a no-op there. A publication addresses itself:
+// the database sets its address to its id.
 //
 // Safe to call twice only because openLocalDirect below guarantees the roster
 // is not already taken — the id here is ours, but the IDENTITY is the address.
 export async function pushConversationToDb(record: ConversationInsert) {
-  if (record.service !== "local") return;
+  if (record.service !== "local" && record.type !== "publication") return;
 
   const insertQuery = await supabase.from("conversations").insert(record);
 
@@ -31,6 +32,30 @@ export function startConversation(conv: ConversationInsert): string {
   const id = crypto.randomUUID();
 
   pushConversationToStore({ ...conv, id });
+
+  return id;
+}
+
+/**
+ * Starts a publication on an Instagram or TikTok account: a conversation of
+ * type `publication`, which the composer's first message, its post, writes
+ * to the database. Returns its id to navigate to.
+ */
+export function startPublication(account: {
+  organization_id: string;
+  service: ConversationRow["service"];
+  address: string;
+}): string {
+  const id = crypto.randomUUID();
+
+  pushConversationToStore({
+    id,
+    organization_id: account.organization_id,
+    organization_address: account.address,
+    service: account.service,
+    type: "publication",
+    address: id,
+  });
 
   return id;
 }

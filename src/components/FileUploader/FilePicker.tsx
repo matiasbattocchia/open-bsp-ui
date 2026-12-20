@@ -28,13 +28,13 @@ const FilePicker = (pickerProps: Props) => {
     store.chat.textDrafts.get(store.ui.activeConvId || ""),
   );
 
-  const setFileDrafts = useBoundStore(
-    (store) => (fileDrafts: FileDraft[]) =>
-      store.chat.setConversationFileDrafts(
-        store.ui.activeConvId || "",
-        fileDrafts,
-      ),
+  // The action itself: a selector making a function each time would never
+  // settle, re-rendering for ever.
+  const setConversationFileDrafts = useBoundStore(
+    (store) => store.chat.setConversationFileDrafts,
   );
+  const setFileDrafts = (fileDrafts: FileDraft[]) =>
+    setConversationFileDrafts(activeConvId || "", fileDrafts);
 
   const props: UploadProps = {
     name: "file",

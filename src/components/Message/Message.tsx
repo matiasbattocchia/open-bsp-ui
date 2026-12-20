@@ -51,6 +51,7 @@ import {
 } from "@/utils/ReactionUtils";
 import { ReactButton, ReactionPill } from "./Reactions";
 import ScheduledActions from "./ScheduledActions";
+import { postOf } from "@/utils/MessageUtils";
 import { isScheduled } from "@/stores/chatSlice";
 import type { MessageRow as PostRow } from "@/supabase/client";
 import {
@@ -774,13 +775,15 @@ function MessageContent(
     />
   );
   // A scheduled message the account wrote can be changed or cancelled until
-  // its time; a post is cancelled with its publication, and `local` never
-  // waits.
+  // its time (`local` never waits). In a publication that is its post, which
+  // goes with the publication; a comment waits for the post to be out.
+  const isPost =
+    conversation?.type === "publication" && !!postOf([props.message]);
   const manage = isScheduled(props.message) &&
     props.message.sender_address === null &&
     props.message.service !== "local" &&
-    conversation?.type !== "publication" && (
-      <ScheduledActions message={props.message} />
+    (conversation?.type !== "publication" || isPost) && (
+      <ScheduledActions message={props.message} publication={isPost} />
     );
   const extras = { react, reactionPill, manage };
 

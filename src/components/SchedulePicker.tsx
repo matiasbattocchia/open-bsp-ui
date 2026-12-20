@@ -18,12 +18,16 @@ export default function SchedulePicker({
   at,
   onChange,
   disabled,
+  title,
 }: {
   at?: string;
   onChange: (at: string) => void;
   disabled?: boolean;
+  // What is scheduled, when it is not a message.
+  title?: string;
 }) {
   const { translate: t } = useTranslation();
+  const heading = title ?? t("Programar envío");
   const [open, setOpen] = useState(false);
   const [field, setField] = useState("");
 
@@ -63,7 +67,7 @@ export default function SchedulePicker({
       placement="topRight"
       content={
         <div className="flex flex-col gap-[10px] w-[240px]">
-          <div className="text-[14px] font-medium">{t("Programar envío")}</div>
+          <div className="text-[14px] font-medium">{heading}</div>
           <div className="flex flex-wrap gap-[6px]">
             {presets.map((preset) => (
               <button
@@ -97,7 +101,7 @@ export default function SchedulePicker({
       <button
         type="button"
         disabled={disabled}
-        title={t("Programar envío")}
+        title={heading}
         className={
           "p-[8px] rounded-full shrink-0" +
           (disabled ? " opacity-50" : " cursor-pointer hover:bg-accent") +
