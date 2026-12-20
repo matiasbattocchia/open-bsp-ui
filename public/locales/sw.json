@@ -671,5 +671,9 @@
   "Todavía no hay facturas": "Bado hakuna ankara",
   "Todavía no hay pagos": "Bado hakuna malipo",
   "Transferencia bancaria": "Uhamisho wa benki",
-  "Pago": "Malipo"
+  "Pago": "Malipo",
+  "Desde": "Kutoka",
+  "Número nuevo": "Nambari mpya",
+  "Escribí el número con su código de país.": "Andika nambari pamoja na msimbo wa nchi yake.",
+  "Para escribir primero hace falta un número de WhatsApp conectado: Instagram y TikTok solo responden a quien les escribe.": "Kuandika kwanza kunahitaji nambari ya WhatsApp iliyounganishwa: Instagram na TikTok hujibu tu wanaowaandikia."
 }

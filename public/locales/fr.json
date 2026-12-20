@@ -671,5 +671,9 @@
   "Todavía no hay facturas": "Pas encore de factures",
   "Todavía no hay pagos": "Pas encore de paiements",
   "Transferencia bancaria": "Virement bancaire",
-  "Pago": "Paiement"
+  "Pago": "Paiement",
+  "Desde": "Depuis",
+  "Número nuevo": "Nouveau numéro",
+  "Escribí el número con su código de país.": "Écrivez le numéro avec son indicatif de pays.",
+  "Para escribir primero hace falta un número de WhatsApp conectado: Instagram y TikTok solo responden a quien les escribe.": "Pour écrire en premier, il faut un numéro WhatsApp connecté : Instagram et TikTok ne répondent qu'à qui leur écrit."
 }

@@ -12,6 +12,7 @@ import {
   CONTACTS_LIMIT,
   contactPictures,
   contactsHolding,
+  entryMatches,
   useContacts,
 } from "@/queries/useContacts";
 import SectionItem from "@/components/SectionItem";
@@ -37,25 +38,6 @@ import { addressId } from "./$addressId";
 export const Route = createFileRoute("/_auth/contacts/")({
   component: ListContacts,
 });
-
-/** Whether a search names an entry: a number by its digits, a handle with or
- * without its @, an id as it is. */
-function entryMatches(entry: ContactEntry, term: string): boolean {
-  if ("phone" in entry) {
-    // An Argentine mobile written without its 9 is kept with it.
-    const digits = term.replace(/\D/g, "");
-    return (
-      /^[\d\s()+.-]+$/.test(term) &&
-      [digits, digits.replace(/^54(?=[123])/, "549")].some((value) =>
-        entry.phone.includes(value),
-      )
-    );
-  }
-  if ("username" in entry) {
-    return isIncludedIn(term.replace(/^@/, ""), entry.username);
-  }
-  return entry.address.includes(term);
-}
 
 function ListContacts() {
   const { translate: t } = useTranslation();

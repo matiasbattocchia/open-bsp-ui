@@ -46,18 +46,21 @@ export function keyTitle(key: string, row: OrganizationAddressRow | undefined) {
 const serviceOf = (key: string) => key.slice(0, key.indexOf(":"));
 
 /**
- * The chip that picks one of the accounts (their keys, see accountKey) or all
- * of them. The menu adds what each account reads as beside its name: two
- * numbers can be verified with the same one.
+ * The chip that picks one of the accounts (their keys, see accountKey) or,
+ * as a filter, all of them; `all` false makes it a choice of one. The menu
+ * adds what each account reads as beside its name: two numbers can be
+ * verified with the same one.
  */
 export default function AccountFilter({
   accounts,
   account,
   onChange,
+  all = true,
 }: {
   accounts: string[];
   account: string | null;
   onChange: (account: string | null) => void;
+  all?: boolean;
 }) {
   const { translate: t } = useTranslation();
   const byKey = useAccountsByKey();
@@ -76,7 +79,7 @@ export default function AccountFilter({
         selectedKeys: [account ?? "all"],
         onClick: ({ key }) => onChange(key === "all" ? null : key),
         items: [
-          { key: "all", label: t("Todas las cuentas") },
+          ...(all ? [{ key: "all", label: t("Todas las cuentas") }] : []),
           ...accounts.map((key) => ({
             key,
             label: (
@@ -92,7 +95,7 @@ export default function AccountFilter({
         ],
       }}
     >
-      <button className={chipClass(!!account)}>
+      <button className={chipClass(all && !!account)}>
         {account ? (
           <>
             <ServiceIcon service={serviceOf(account)} size={14} />

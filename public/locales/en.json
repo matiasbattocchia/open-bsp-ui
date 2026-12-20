@@ -671,5 +671,9 @@
   "Todavía no hay facturas": "No invoices yet",
   "Todavía no hay pagos": "No payments yet",
   "Transferencia bancaria": "Bank transfer",
-  "Pago": "Payment"
+  "Pago": "Payment",
+  "Desde": "From",
+  "Número nuevo": "New number",
+  "Escribí el número con su código de país.": "Write the number with its country code.",
+  "Para escribir primero hace falta un número de WhatsApp conectado: Instagram y TikTok solo responden a quien les escribe.": "Writing first needs a connected WhatsApp number: Instagram and TikTok only answer whoever writes to them."
 }

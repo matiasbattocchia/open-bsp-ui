@@ -12,6 +12,7 @@ import useBoundStore from "@/stores/useBoundStore";
 import { type CachedResponse, queryKeys } from "./queryKeys";
 import { contactPhone, contactPicture, quoted } from "./useContactsAddresses";
 import type { Database } from "@/supabase/db_types";
+import { isIncludedIn } from "@/utils/FormatUtils";
 
 type Service = Database["public"]["Enums"]["service"];
 
@@ -32,6 +33,25 @@ export function whatsappNumber(digits: string): string {
 /** A handle as a contact keeps it: no @, lowercase. */
 export function handleOf(username: string): string {
   return username.trim().replace(/^@/, "").toLowerCase();
+}
+
+/** Whether a search names an entry: a number by its digits, a handle with or
+ * without its @, an id as it is. */
+export function entryMatches(entry: ContactEntry, term: string): boolean {
+  if ("phone" in entry) {
+    // An Argentine mobile written without its 9 is kept with it.
+    const digits = term.replace(/\D/g, "");
+    return (
+      /^[\d\s()+.-]+$/.test(term) &&
+      [digits, digits.replace(/^54(?=[123])/, "549")].some((value) =>
+        entry.phone.includes(value),
+      )
+    );
+  }
+  if ("username" in entry) {
+    return isIncludedIn(term.replace(/^@/, ""), entry.username);
+  }
+  return entry.address.includes(term);
 }
 
 /** What an entry is, as a key: the addresses that are it share it. */
