@@ -195,9 +195,10 @@ export async function cancelScheduled(message: MessageRow): Promise<boolean> {
 
 /**
  * Opens a scheduled message in the conversation's composer to change it: its
- * time, and its text or caption. A template's values the composer fills in
- * from its template; whatever else it is goes again as it was. Sending
- * cancels it and writes the new one (see ScheduleDraft).
+ * time, and its text or caption (a story has none: Instagram publishes none).
+ * A template's values the composer fills in from its template; whatever else
+ * it is goes again as it was. Sending cancels it and writes the new one (see
+ * ScheduleDraft).
  */
 export function editScheduled(convId: string, message: MessageRow) {
   const chat = useBoundStore.getState().chat;
@@ -209,7 +210,11 @@ export function editScheduled(convId: string, message: MessageRow) {
   });
   chat.setConversationTextDraft(
     convId,
-    "text" in content && typeof content.text === "string" ? content.text : "",
+    "text" in content &&
+      typeof content.text === "string" &&
+      content.kind !== "story"
+      ? content.text
+      : "",
   );
   chat.setConversationReplyDraft(convId);
 }
@@ -222,8 +227,12 @@ export function rewritten(
   text: string,
 ): OutgoingMessage {
   if (content.type === "text") return { ...content, text } as OutgoingMessage;
+  // A story has no caption: Instagram publishes none.
   if (content.type === "file") {
-    return { ...content, text: text || undefined } as OutgoingMessage;
+    return {
+      ...content,
+      text: (content.kind !== "story" && text) || undefined,
+    } as OutgoingMessage;
   }
   if (content.type === "data" && content.kind === "comment") {
     return { ...content, text } as OutgoingMessage;

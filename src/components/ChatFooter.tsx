@@ -185,8 +185,10 @@ export default function ChatFooter() {
   const publication = usePublication(conv);
   const writingPost = inPublication && !publication?.post;
   const editingPost = inPublication && !!editing && !!postOf([editing]);
-  // A story takes no comments: a reply to it comes as a DM.
+  // A story takes no comments: a reply to it comes as a DM. Nor text: one
+  // being edited changes its time only.
   const story = publication?.kind === "story" && !editingPost;
+  const editingStory = editingPost && editing?.content.kind === "story";
   const publicly = !!comment || editing?.content.kind === "comment";
   // Written for later, the window counts at that time.
   const windowOpen = at
@@ -829,7 +831,7 @@ export default function ChatFooter() {
                 <>
                   <div
                     ref={editableDiv}
-                    contentEditable={canSend}
+                    contentEditable={canSend && !editingStory}
                     className={`${
                       !canSend ? "cursor-pointer" : ""
                     } outline-none mx-[5px] py-[10px] min-h-[40px] max-h-40 overflow-y-auto text-[15px] leading-[20px] break-words`}
@@ -950,6 +952,10 @@ export default function ChatFooter() {
                             )}
                           </span>
                         </>
+                      ) : editingStory ? (
+                        <span>
+                          {t("Instagram no publica texto en las historias")}
+                        </span>
                       ) : editingPost ? (
                         <span>{t("Escribe el texto de la publicación")}</span>
                       ) : story ? (

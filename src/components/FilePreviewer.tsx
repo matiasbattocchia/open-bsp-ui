@@ -205,6 +205,9 @@ const FilePreviewer = () => {
         : ["post", "story"]
       : ["post"];
   const kind = kinds.includes(chosenKind) ? chosenKind : kinds[0];
+  // Instagram publishes no text on a story: what was written stays for a
+  // post, should the kind change back.
+  const captioned = !(posting && kind === "story");
   const options = pick(conv?.service ?? "", kind, video, chosenOptions);
   const kindLabels: Record<PostKind, string> = {
     post: t("Publicación"),
@@ -238,6 +241,7 @@ const FilePreviewer = () => {
     drafts?.[captionIndex]?.caption,
   );
   const captionsOver =
+    captioned &&
     caption.limit != null &&
     !!drafts?.some((draft) => textLength(draft.caption) > caption.limit!);
 
@@ -318,7 +322,7 @@ const FilePreviewer = () => {
         name: drafts[i].file.name,
         size: drafts[i].file.size,
       });
-      const text = drafts[0].caption || undefined;
+      const text = (captioned && drafts[0].caption) || undefined;
       const data = Object.keys(options).length ? { options } : {};
 
       const content = single
@@ -445,7 +449,16 @@ const FilePreviewer = () => {
 
         {/* Caption input */}
         <div className="shrink-0 py-[8px] mx-[80px] flex justify-center items-center">
-          <div className="relative grow max-w-[650px]">
+          {!captioned && (
+            <div className="grow max-w-[650px] py-[10px] px-[16px] text-[15px] leading-[24px] text-center text-muted-foreground">
+              {t("Instagram no publica texto en las historias")}
+            </div>
+          )}
+          <div
+            className={
+              "relative grow max-w-[650px]" + (captioned ? "" : " hidden")
+            }
+          >
             <div
               ref={editableDiv}
               contentEditable
@@ -484,7 +497,7 @@ const FilePreviewer = () => {
               {t("No se pudo publicar")}: {failed}
             </span>
           )}
-          {caption.near && (
+          {captioned && caption.near && (
             <span
               className={
                 "shrink-0 ml-[8px] text-[12px] tabular-nums" +
