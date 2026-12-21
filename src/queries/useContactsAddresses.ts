@@ -132,6 +132,21 @@ export function contactHandle(row: ContactAddressRow): string {
   );
 }
 
+/**
+ * Someone who wrote, when nothing names them: contactHandle once their row is
+ * read; until then their number on WhatsApp, else their address.
+ */
+export function senderHandle(
+  service: string,
+  address: string,
+  row: ContactAddressRow | null | undefined,
+): string {
+  if (row) return contactHandle(row);
+  return service === "whatsapp" || service === "whatsapp-web"
+    ? formatPhoneNumber(address)
+    : address;
+}
+
 /** The most addresses the list reads: the most recently active first. */
 export const ADDRESSES_LIMIT = 1000;
 

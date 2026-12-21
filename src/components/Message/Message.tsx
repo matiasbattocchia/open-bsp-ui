@@ -17,7 +17,7 @@ import StatusIcon from "./StatusIcon";
 import { MessageContext } from "./MessageContext";
 import Quote, { PostQuote, type PostQuoteData } from "./Quote";
 import dayjs from "dayjs";
-import { Remarkable } from "remarkable";
+import { md } from "@/utils/markdown";
 import {
   type FormEventHandler,
   type PropsWithChildren,
@@ -32,9 +32,11 @@ import { useTranslation } from "@/hooks/useTranslation";
 import AvatarComponent from "@/components/Avatar";
 import { useAgent } from "@/queries/useAgents";
 import useBoundStore from "@/stores/useBoundStore";
-import { useContactAddress } from "@/queries/useContactsAddresses";
+import {
+  senderHandle,
+  useContactAddress,
+} from "@/queries/useContactsAddresses";
 import { useContactName } from "@/queries/useContacts";
-import { formatPhoneNumber } from "@/utils/FormatUtils";
 import { sentInteractive, tapText } from "@/components/Message/interactive";
 import { sentInteractiveButtons } from "./SentInteractive";
 import { whatsappToMarkdown } from "@/utils/whatsappToMarkdown";
@@ -99,26 +101,7 @@ export function postQuoteOf(row: PostRow): PostQuoteData {
   };
 }
 
-const md = new Remarkable({
-  breaks: true,
-  html: false, // Security: Disabled to prevent XSS from untrusted WhatsApp messages
-  linkify: true,
-  typographer: true,
-});
-
-md.renderer.rules.link_open = function (tokens, idx) {
-  const title = tokens[idx].title ? ` title="${tokens[idx].title}"` : "";
-  return `<a href="${
-    tokens[idx].href
-  }"${title} target="_blank" rel="noopener noreferrer">`;
-};
-
-/**
- * Text as stored, in standard markdown: every service's webhook converts its
- * own formatting on the way in (WhatsApp's `*bold*`, Slack's mrkdwn), and the
- * dispatchers convert it back on the way out. A template's body is the one
- * exception, written in WhatsApp's formatting: see whatsappToMarkdown.
- */
+/** Text as stored, in standard markdown (see md), rendered. */
 export function Markdown({
   content,
   direction,
@@ -686,7 +669,11 @@ function MessageContent(
   const senderName = isGroupIncoming
     ? personName ||
       contactName(senderContact?.extra) ||
-      formatPhoneNumber(props.message.sender_address!)
+      senderHandle(
+        props.message.service,
+        props.message.sender_address!,
+        senderContact,
+      )
     : undefined;
 
   const quoted = useQuotedMessage(props.message);

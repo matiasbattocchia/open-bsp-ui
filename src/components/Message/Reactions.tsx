@@ -3,13 +3,12 @@ import { Popover } from "antd";
 import { SmilePlus } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useCurrentAgents } from "@/queries/useAgents";
-import { useContactAddress } from "@/queries/useContactsAddresses";
-import { useContactName } from "@/queries/useContacts";
 import {
-  contactName,
-  type InstagramContactAddressExtra,
-} from "@/supabase/client";
-import { formatPhoneNumber } from "@/utils/FormatUtils";
+  senderHandle,
+  useContactAddress,
+} from "@/queries/useContactsAddresses";
+import { useContactName } from "@/queries/useContacts";
+import { contactName } from "@/supabase/client";
 import type { Reaction } from "@/utils/ReactionUtils";
 
 // The quick six, as WhatsApp offers them.
@@ -40,13 +39,11 @@ function ReactorName({ reaction }: { reaction: Reaction }) {
     // Reacted from outside OpenBSP: the account's phone or device.
     return <>{t("Esta cuenta")}</>;
   }
-  const username = (address?.extra as InstagramContactAddressExtra | null)
-    ?.username;
   return (
     <>
       {personName ||
         contactName(address?.extra) ||
-        (username ? `@${username}` : formatPhoneNumber(contact))}
+        senderHandle(row.service, contact, address)}
     </>
   );
 }

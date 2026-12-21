@@ -40,6 +40,7 @@ import {
 import { useCurrentAgent, useCurrentAgents } from "@/queries/useAgents";
 import {
   contactPicture,
+  senderHandle,
   useContactAddress,
 } from "@/queries/useContactsAddresses";
 import { useMediaUrl } from "@/queries/useStoredImage";
@@ -49,6 +50,8 @@ import { useContactName } from "@/queries/useContacts";
 import { useNavigate } from "@tanstack/react-router";
 import { interactiveText } from "./Message/interactive";
 import { isReaction, isRemoval, reactionEmoji } from "@/utils/ReactionUtils";
+import { plainText } from "@/utils/markdown";
+import { whatsappToMarkdown } from "@/utils/whatsappToMarkdown";
 
 export function mediaPreview(
   t: (content: string) => ReactNode,
@@ -93,7 +96,8 @@ export function mediaPreview(
         </svg>
       </div>
     );
-    mediaPreviewContent = bundleText(message.content) ?? label.text;
+    const text = bundleText(message.content);
+    mediaPreviewContent = text ? plainText(text) : label.text;
     return { mediaIcon, mediaPreviewContent };
   }
 
@@ -404,7 +408,7 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
       target &&
       (("text" in target.content &&
         typeof target.content.text === "string" &&
-        target.content.text) ||
+        plainText(target.content.text)) ||
         mediaPreview(t, target).mediaPreviewContent);
     const emoji = reactionEmoji(preview);
     return snippet ? (
@@ -507,7 +511,7 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
             </div>
             {/* Lower row */}
             <div className="flex justify-between mt-[2px] items-start">
-              <div className="min-w-0 flex items-start text-muted-foreground">
+              <div className="min-w-0 grow flex items-start text-muted-foreground">
                 {preview &&
                   isOutgoing(preview, ownAgentId, teamChat) &&
                   statusIcon(preview.status, preview.timestamp)}
@@ -521,7 +525,11 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
                   <div className="text-[14px] mr-1 shrink-0 max-w-[45%] truncate">
                     {previewPersonName ||
                       contactName(previewSender?.extra) ||
-                      formatPhoneNumber(previewSenderAddress)}
+                      senderHandle(
+                        conversation.service,
+                        previewSenderAddress,
+                        previewSender,
+                      )}
                     :
                   </div>
                 )}
@@ -545,7 +553,7 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
                   {preview && isReaction(preview) && reactionPreview}
                   {preview?.content.type === "text" &&
                     preview.content.kind !== "reaction" &&
-                    preview.content.text}
+                    plainText(preview.content.text)}
                   {preview?.content.type === "data" &&
                     preview.content.kind === "poll" &&
                     `📊 ${preview.content.data.question}`}
@@ -576,11 +584,14 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
                     preview.content.kind !== "group_invite" &&
                     preview.content.kind !== "unsupported" &&
                     preview.content.kind !== "reaction" &&
-                    (preview.content.text ??
-                      (preview.content.kind === "template"
-                        ? preview.content.data.name
+                    (preview.content.kind === "template"
+                      ? preview.content.text
+                        ? plainText(whatsappToMarkdown(preview.content.text))
+                        : preview.content.data.name
+                      : preview.content.text !== undefined
+                        ? plainText(preview.content.text)
                         : (interactiveText(preview.content) ??
-                          JSON.stringify(preview.content.data))))}
+                          JSON.stringify(preview.content.data)))}
                   {(preview?.content.type === "file" ||
                     preview?.content.type === "parts" ||
                     (preview?.content.type === "data" &&

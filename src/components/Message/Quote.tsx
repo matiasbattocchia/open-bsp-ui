@@ -12,12 +12,15 @@ import useBoundStore from "@/stores/useBoundStore";
 import { useObjectUrl } from "@/hooks/useObjectUrl";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useCurrentAgents } from "@/queries/useAgents";
-import { useContactAddress } from "@/queries/useContactsAddresses";
+import {
+  senderHandle,
+  useContactAddress,
+} from "@/queries/useContactsAddresses";
 import { useContactName } from "@/queries/useContacts";
 import { useCurrentOrganization } from "@/queries/useOrganizations";
 import { useStoredImage, useStoredMedia } from "@/queries/useStoredImage";
-import { formatPhoneNumber } from "@/utils/FormatUtils";
 import { scrollToMessage } from "@/utils/ReplyUtils";
+import { plainText } from "@/utils/markdown";
 import { mediaPreview } from "../ChatListItem";
 import {
   bundleMedia,
@@ -43,14 +46,16 @@ function summary(
     const { mediaIcon, mediaPreviewContent } = mediaPreview(t, message);
     return {
       icon: mediaIcon,
-      text: (content.type !== "parts" && content.text) || mediaPreviewContent,
+      text:
+        (content.type !== "parts" && content.text && plainText(content.text)) ||
+        mediaPreviewContent,
     };
   }
 
-  if (content.type === "text") return { text: content.text };
+  if (content.type === "text") return { text: plainText(content.text) };
 
   if (content.kind === "comment") {
-    return { text: `${t("Comentario")}: ${content.text ?? ""}` };
+    return { text: `${t("Comentario")}: ${plainText(content.text ?? "")}` };
   }
   if (content.kind === "share") {
     return {
@@ -69,7 +74,9 @@ function summary(
 
   return {
     text:
-      "text" in content && typeof content.text === "string" ? content.text : "",
+      "text" in content && typeof content.text === "string"
+        ? plainText(content.text)
+        : "",
   };
 }
 
@@ -126,7 +133,7 @@ export default function Quote({
             (conversation && !isMultiParty(conversation)
               ? conversation.name
               : undefined) ||
-            formatPhoneNumber(message.sender_address)
+            senderHandle(message.service, message.sender_address, contact)
           : org?.name || "?";
 
   const { icon, text } = summary(message, t);

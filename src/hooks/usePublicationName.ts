@@ -2,11 +2,12 @@ import useBoundStore from "@/stores/useBoundStore";
 import { useTranslation } from "@/hooks/useTranslation";
 import type { ConversationRow } from "@/supabase/client";
 import { POST_KINDS } from "@/supabase/types/message_types";
+import { plainText } from "@/utils/markdown";
 
 /**
- * What a publication is called: its post's caption's first line, or "Post"
- * when it has none. Undefined for any other conversation. Uncut: where it
- * shows, the room it has cuts it.
+ * What a publication is called: its post's caption's first line, its words
+ * without marks, or "Post" when it has none. Undefined for any other
+ * conversation. Uncut: where it shows, the room it has cuts it.
  */
 export function usePublicationName(
   conversation: ConversationRow | undefined,
@@ -32,5 +33,5 @@ export function usePublicationName(
 
   if (caption === undefined) return undefined;
 
-  return caption.split("\n")[0].trim() || t("Publicación");
+  return plainText(caption.split("\n")[0]) || t("Publicación");
 }
