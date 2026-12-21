@@ -338,19 +338,6 @@ function AgentDetail() {
                   {...register("extra.max_messages", { valueAsNumber: true })}
                 />
               </label>
-
-              <label>
-                <div className="label">{t("Temperatura")}</div>
-                <input
-                  type="number"
-                  className="text"
-                  min={0}
-                  max={2}
-                  step={0.1}
-                  placeholder="1.0"
-                  {...register("extra.temperature", { valueAsNumber: true })}
-                />
-              </label>
             </SectionField>
           </form>
         </SectionBody>
