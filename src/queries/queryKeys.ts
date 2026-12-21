@@ -97,6 +97,20 @@ export const queryKeys = {
     account: (orgId: NullableId) => [orgId, "billing", "account"] as const,
     invoices: (orgId: NullableId) => [orgId, "billing", "invoices"] as const,
   },
+  metrics: {
+    all: (orgId: NullableId) => [orgId, "metrics"] as const,
+    // An account's values from a day on (see newest_metrics), by what is
+    // asked of them: its days, its totals, its posts, its audience.
+    account: (
+      orgId: NullableId,
+      account: NullableId,
+      part: string,
+      since?: string,
+    ) => [orgId, "metrics", account, part, since] as const,
+    // One publication's post, as last read.
+    post: (orgId: NullableId, convId: NullableId) =>
+      [orgId, "metrics", "post", convId] as const,
+  },
   media: {
     // A stored file by its internal uri, which names its organization.
     file: (uri: NullableId) => ["media", uri] as const,

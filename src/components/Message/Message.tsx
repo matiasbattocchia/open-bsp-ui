@@ -55,6 +55,7 @@ import {
 import { ReactButton, ReactionPill } from "./Reactions";
 import ScheduledActions from "./ScheduledActions";
 import { postOf } from "@/utils/MessageUtils";
+import PostMetrics from "@/components/metrics/PostMetrics";
 import { isScheduled } from "@/stores/chatSlice";
 import type { MessageRow as PostRow } from "@/supabase/client";
 import {
@@ -1135,16 +1136,22 @@ function MessageContent(
   }
 
   // A post shown as its media links to itself atop them, as one known only by
-  // its id does through its quote.
+  // its id does through its quote. In its publication, its values follow.
   const postUrl =
     props.message.sender_address === null &&
     (POST_KINDS as readonly string[]).includes(props.message.content.kind) &&
     props.message.content.type !== "data" &&
     (props.message.content as { data?: { url?: string } }).data?.url;
-  if (postUrl) {
+  if (postUrl || isPost) {
     content = (
       <>
-        <PostLink url={postUrl} kind={props.message.content.kind as PostKind} />
+        {postUrl && (
+          <PostLink
+            url={postUrl}
+            kind={props.message.content.kind as PostKind}
+          />
+        )}
+        {isPost && <PostMetrics post={props.message} />}
         {content}
       </>
     );

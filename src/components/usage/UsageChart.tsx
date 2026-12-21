@@ -36,6 +36,7 @@ export default function UsageChart({
   color = "var(--color-primary)",
   formatLabel,
   area = false,
+  fitted = false,
   references = [],
 }: {
   data: UsageRow[];
@@ -45,6 +46,11 @@ export default function UsageChart({
   formatLabel?: (period: string) => string;
   /** A level (or a running total) draws as an area, not as bars. */
   area?: boolean;
+  /**
+   * The axis spans the values rather than starting at zero: a level whose
+   * moves are small beside it (followers) shows them.
+   */
+  fitted?: boolean;
   references?: Reference[];
 }) {
   const { translate: t } = useTranslation();
@@ -74,6 +80,7 @@ export default function UsageChart({
         <CartesianGrid strokeDasharray="3 3" opacity={0.3} vertical={false} />
         <XAxis dataKey="label" tick={{ fontSize: 11 }} />
         <YAxis
+          domain={fitted ? ["auto", "auto"] : undefined}
           tick={{ fontSize: 11 }}
           tickFormatter={(v: number) => formatNumber(v)}
         />

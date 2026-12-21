@@ -9,6 +9,7 @@ import {
   Unplug,
   Bot,
   BarChart3,
+  TrendingUp,
   Languages,
   Plus,
   NotebookTabs,
@@ -81,6 +82,16 @@ export default function Menu() {
           className="mt-[10px]"
         >
           <NotebookTabs className="w-[24px] h-[24px] stroke-[2]" />
+        </LinkButton>
+
+        {/* Metrics button */}
+        <LinkButton
+          to="/metrics"
+          title={t("Métricas")}
+          isActive={pathname.startsWith("/metrics")}
+          className="mt-[10px]"
+        >
+          <TrendingUp className="w-[24px] h-[24px] stroke-[2]" />
         </LinkButton>
 
         {/* Integrations button */}
