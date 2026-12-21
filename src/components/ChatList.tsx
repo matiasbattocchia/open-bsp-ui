@@ -35,10 +35,11 @@ const ChatList = ({ header }: { header?: ReactNode }) => {
   const filterName = useBoundStore((state) => state.ui.filter);
   const setFilterName = useBoundStore((state) => state.ui.setFilter);
   const setAccountFilter = useBoundStore((state) => state.ui.setAccountFilter);
+  const setTypeFilter = useBoundStore((state) => state.ui.setTypeFilter);
   const searchPattern = useBoundStore((state) => state.ui.searchPattern);
   const setSearchPattern = useBoundStore((state) => state.ui.setSearchPattern);
 
-  const { rows, account, inFilter } = useChatRows();
+  const { rows, account, type, inFilter } = useChatRows();
   const { data: contacts } = useContacts();
   let items: ConvMetadata[] = rows.filter((row) => inFilter(row, filterName));
 
@@ -102,13 +103,14 @@ const ChatList = ({ header }: { header?: ReactNode }) => {
           }
         >
           {t("Nada por aquí")}
-          {(searchPattern || filterName !== Filters.ALL || account) && (
+          {(searchPattern || filterName !== Filters.ALL || account || type) && (
             <button
               className="text-[13px] text-primary"
               onClick={() => {
                 setSearchPattern("");
                 setFilterName(Filters.ALL);
                 setAccountFilter(null);
+                setTypeFilter(null);
               }}
             >
               {t("remover filtros...")}

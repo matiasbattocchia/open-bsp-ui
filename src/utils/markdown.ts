@@ -1,4 +1,5 @@
 import { Remarkable } from "remarkable";
+import { linkify } from "remarkable/linkify";
 
 /**
  * The parser a message's text goes through. Text is stored in standard
@@ -10,9 +11,8 @@ import { Remarkable } from "remarkable";
 export const md = new Remarkable({
   breaks: true,
   html: false, // Security: Disabled to prevent XSS from untrusted WhatsApp messages
-  linkify: true,
   typographer: true,
-});
+}).use(linkify);
 
 md.renderer.rules.link_open = function (tokens, idx) {
   const title = tokens[idx].title ? ` title="${tokens[idx].title}"` : "";

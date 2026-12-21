@@ -1,9 +1,9 @@
-import { usePublicationName } from "@/hooks/usePublicationName";
+import { usePublication } from "@/hooks/usePublication";
 import { formatPhoneNumber, nameInitials } from "@/utils/FormatUtils";
 import Avatar from "./Avatar";
 import useBoundStore from "@/stores/useBoundStore";
 import { useTranslation } from "@/hooks/useTranslation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ExternalLink } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import {
   contactPicture,
@@ -17,6 +17,11 @@ import {
   type TikTokContactAddressExtra,
   peerAddress,
 } from "@/supabase/client";
+import { CHAT_TYPE_ICONS } from "@/utils/chatTypes";
+import { useCommentCount } from "@/queries/useCommentCount";
+import { useAccountsByKey } from "./AccountFilter";
+import { accountLabel } from "./ConnectionIssue";
+import { accountKey } from "@/hooks/useChatRows";
 
 export default function Header() {
   const navigate = useNavigate();
@@ -45,7 +50,10 @@ export default function Header() {
   );
 
   // Instagram and TikTok contacts both read as @username.
-  const publicationName = usePublicationName(conversation);
+  const publication = usePublication(conversation);
+  const { data: comments } = useCommentCount(conversation);
+  const accounts = useAccountsByKey();
+  const account = conversation && accounts.get(accountKey(conversation));
   const igExtra =
     service === "instagram" || service === "tiktok"
       ? (contactAddress?.extra as
@@ -53,14 +61,18 @@ export default function Header() {
           | TikTokContactAddressExtra
           | null)
       : null;
-  const picture = useMediaUrl(contactPicture(contactAddress), true);
+  // A publication's is its post's image.
+  const picture = useMediaUrl(
+    publication ? publication.image : contactPicture(contactAddress),
+    true,
+  );
 
   // Nearest name first: the contact a member keeps (see useContactName), the
   // address-book entry (saved name over push name, see contactName), then the
   // conversation. A group or channel finds no entry, so its subject wins by
   // falling through.
   const convName =
-    publicationName ||
+    publication?.name ||
     personName ||
     contactName(contactAddress?.extra) ||
     (igExtra?.username ? `@${igExtra.username}` : undefined) ||
@@ -78,6 +90,7 @@ export default function Header() {
     "?";
 
   const convInitials = nameInitials(convName || "?");
+  const KindIcon = publication && CHAT_TYPE_ICONS[publication.kind];
 
   const { translate: t } = useTranslation();
 
@@ -100,7 +113,14 @@ export default function Header() {
       <div className="profile-picture pr-[15px]">
         <Avatar
           src={picture}
-          fallback={convInitials}
+          fallback={
+            KindIcon ? (
+              <KindIcon className="h-[18px] w-[18px] text-muted-foreground" />
+            ) : (
+              convInitials
+            )
+          }
+          square={!!publication}
           size={40}
           className="bg-accent text-accent-foreground border border-border text-[16px]"
         />
@@ -113,6 +133,35 @@ export default function Header() {
           {displayName}
         </div>
         <div className="text-[13px] text-muted-foreground truncate">
+          {/* A publication: what it is (unless its name says it already),
+              on which account, how many comments it has (a story takes
+              none: its replies are DMs), and where it is. */}
+          {publication &&
+            [
+              publication.name !== publication.label && publication.label,
+              account && accountLabel(account),
+              publication.kind !== "story" &&
+                comments !== undefined &&
+                `${comments} ${comments === 1 ? t("comentario") : t("comentarios")}`,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          {publication?.url && (
+            <>
+              {" · "}
+              <a
+                href={publication.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-primary hover:underline"
+              >
+                {service === "tiktok"
+                  ? t("Ver en TikTok")
+                  : t("Ver en Instagram")}
+                <ExternalLink className="inline h-[12px] w-[12px] ml-[3px] -mt-[2px]" />
+              </a>
+            </>
+          )}
           {isGroup && t("Grupo")}
           {(service === "whatsapp" || service === "whatsapp-web") &&
             peer &&

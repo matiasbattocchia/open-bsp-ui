@@ -7,6 +7,8 @@ import type {
   MessageRow,
 } from "@/supabase/client";
 import { isReaction } from "@/utils/ReactionUtils";
+import { postOf } from "@/utils/MessageUtils";
+import { CHAT_TYPES, type ChatType, chatType } from "@/utils/chatTypes";
 
 /** A conversation as the list reads it. */
 export type ChatRow = {
@@ -18,6 +20,7 @@ export type ChatRow = {
   said?: MessageRow;
   /** The soonest of its messages waiting for their time. */
   scheduled?: MessageRow;
+  type: ChatType;
   extra?: ConversationAgentExtra;
 };
 
@@ -42,8 +45,10 @@ function datesChat(msg: MessageRow) {
 /**
  * The active organization's conversations the list can show — those with a
  * message that dates them (datesChat) or one waiting for its time, on an
- * account it still has — of the account chosen, while it is one of theirs; the
- * accounts they are on, to choose from; and whether a row is in a filter.
+ * account it still has — of the account chosen, while it is one of theirs, and
+ * of the type chosen, while one of those is it; the accounts they are on and
+ * the types the account's are, to choose from; and whether a row is in a
+ * filter.
  */
 export function useChatRows() {
   const activeOrgId = useBoundStore((state) => state.ui.activeOrgId);
@@ -55,6 +60,7 @@ export function useChatRows() {
   );
   const ownAgentId = useBoundStore((state) => state.chat.ownAgentId);
   const chosen = useBoundStore((state) => state.ui.accountFilter);
+  const chosenType = useBoundStore((state) => state.ui.typeFilter);
   // A deleted account is gone from these at once, its chats in the store until
   // reap_data deletes them, and a delete reaches no open list: they go with
   // it. Until the accounts load, every chat shows.
@@ -100,6 +106,15 @@ export function useChatRows() {
       mostRecentMsg,
       said,
       scheduled: next,
+      type: chatType(
+        conv,
+        conv.type === "publication"
+          ? postOf([
+              ...(messages.get(convId)?.values() ?? []),
+              ...(scheduled.get(convId)?.values() ?? []),
+            ])
+          : undefined,
+      ),
       extra: membershipExtras.get(convId),
     });
   }
@@ -113,9 +128,17 @@ export function useChatRows() {
     ),
   ];
   const account = chosen && accounts.includes(chosen) ? chosen : null;
-  const rows = account
+  const ofAccount = account
     ? all.filter(({ conv }) => accountKey(conv) === account)
     : all;
+
+  // The types the account's chats are, in their order; a type chosen holds
+  // while one of them is it.
+  const types = CHAT_TYPES.filter((type) =>
+    ofAccount.some((row) => row.type === type),
+  );
+  const type = chosenType && types.includes(chosenType) ? chosenType : null;
+  const rows = type ? ofAccount.filter((row) => row.type === type) : ofAccount;
 
   const inFilter = (row: ChatRow, filter: Filters) =>
     filters[filter](
@@ -127,5 +150,5 @@ export function useChatRows() {
       row.scheduled,
     );
 
-  return { rows, accounts, account, inFilter };
+  return { rows, accounts, account, types, type, inFilter };
 }

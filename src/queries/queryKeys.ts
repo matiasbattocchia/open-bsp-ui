@@ -75,6 +75,9 @@ export const queryKeys = {
   },
   textLimit: (service: NullableId, type: string) =>
     ["text_limit", service, type] as const,
+  // A publication's comments, counted again as the store holds more of them.
+  commentCount: (orgId: NullableId, convId: NullableId, held: number) =>
+    [orgId, "comment_count", convId, held] as const,
   billing: {
     products: () => ["billing", "products"] as const,
     plans: () => ["billing", "plans"] as const,

@@ -1,4 +1,4 @@
-import { usePublicationName } from "@/hooks/usePublicationName";
+import { usePublication } from "@/hooks/usePublication";
 import { type ReactNode, useContext } from "react";
 import Avatar from "./Avatar";
 import { getHighestStatus, getStatusIcon } from "@/utils/MessageStatusUtils";
@@ -52,6 +52,7 @@ import { interactiveText } from "./Message/interactive";
 import { isReaction, isRemoval, reactionEmoji } from "@/utils/ReactionUtils";
 import { plainText } from "@/utils/markdown";
 import { whatsappToMarkdown } from "@/utils/whatsappToMarkdown";
+import { CHAT_TYPE_ICONS } from "@/utils/chatTypes";
 
 export function mediaPreview(
   t: (content: string) => ReactNode,
@@ -357,7 +358,7 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
   const isPinned = membershipExtra?.pinned;
 
   // Instagram and TikTok contacts both read as @username.
-  const publicationName = usePublicationName(conversation);
+  const publication = usePublication(conversation);
   const igExtra =
     conversation?.service === "instagram" || conversation?.service === "tiktok"
       ? (contactAddress?.extra as
@@ -368,7 +369,11 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
 
   // The contact's picture, downloaded once the row is on screen.
   const [avatarRef, avatarSeen] = useSeen<HTMLDivElement>();
-  const picture = useMediaUrl(contactPicture(contactAddress), avatarSeen);
+  // A publication's is its post's image.
+  const picture = useMediaUrl(
+    publication ? publication.image : contactPicture(contactAddress),
+    avatarSeen,
+  );
 
   // Nearest name first: the contact a member keeps (see useContactName), the
   // address-book entry (saved name over push name, see contactName), then the
@@ -378,7 +383,7 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
   // channel there is no entry, so the subject wins by falling through; no
   // special case needed.
   const name =
-    publicationName ||
+    publication?.name ||
     personName ||
     contactName(contactAddress?.extra) ||
     (igExtra?.username ? `@${igExtra.username}` : undefined) ||
@@ -446,6 +451,19 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
 
   const { mediaIcon, mediaPreviewContent } = mediaPreview(t, preview);
 
+  // A publication says what its post is: in place of the post, or before
+  // whatever came after it.
+  const KindIcon = publication && CHAT_TYPE_ICONS[publication.kind];
+  const postPreview =
+    !!publication?.post && preview?.id === publication.post.id;
+  const kind = publication && KindIcon && (
+    <div className="flex items-start text-[14px] mr-1 shrink-0 font-medium">
+      <KindIcon className="h-[14px] w-[14px] mt-[3px] mr-[3px]" />
+      {publication.label}
+      {!postPreview && " ·"}
+    </div>
+  );
+
   // Note: severity depends on the most recent incoming message timestamp.
   // `mostRecent` does not distinguish between incoming/outgoing. Nonetheless
   // `severity` is used when `unread` is greater than zero. This only happens
@@ -479,7 +497,14 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
             <div className="relative">
               <Avatar
                 src={picture}
-                fallback={nameInitials(name || "?")}
+                fallback={
+                  KindIcon ? (
+                    <KindIcon className="h-[22px] w-[22px] text-muted-foreground" />
+                  ) : (
+                    nameInitials(name || "?")
+                  )
+                }
+                square={!!publication}
                 size={49}
                 className="bg-accent text-accent-foreground border border-border text-[16px]"
               />
@@ -512,6 +537,7 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
             {/* Lower row */}
             <div className="flex justify-between mt-[2px] items-start">
               <div className="min-w-0 grow flex items-start text-muted-foreground">
+                {!postPreview && kind}
                 {preview &&
                   isOutgoing(preview, ownAgentId, teamChat) &&
                   statusIcon(preview.status, preview.timestamp)}
@@ -533,71 +559,79 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
                     :
                   </div>
                 )}
-                {mediaIcon}
-                {preview?.content.type === "data" &&
-                  preview.content.kind === "share" && (
-                    <ExternalLink className="h-[14px] w-[14px] mt-[3px] mr-[3px] shrink-0" />
-                  )}
-                {draft && (
-                  <div className="text-[14px] text-primary mr-1">
-                    {t("Borrador:")}
-                  </div>
-                )}
-                {preview?.content.type === "data" &&
-                  preview?.content.kind === "template" && (
-                    <div className="text-[14px] text-primary mr-1">
-                      {t("Plantilla:")}
+                {postPreview ? (
+                  kind
+                ) : (
+                  <>
+                    {mediaIcon}
+                    {preview?.content.type === "data" &&
+                      preview.content.kind === "share" && (
+                        <ExternalLink className="h-[14px] w-[14px] mt-[3px] mr-[3px] shrink-0" />
+                      )}
+                    {draft && (
+                      <div className="text-[14px] text-primary mr-1">
+                        {t("Borrador:")}
+                      </div>
+                    )}
+                    {preview?.content.type === "data" &&
+                      preview?.content.kind === "template" && (
+                        <div className="text-[14px] text-primary mr-1">
+                          {t("Plantilla:")}
+                        </div>
+                      )}
+                    <div className="truncate text-[14px]">
+                      {preview && isReaction(preview) && reactionPreview}
+                      {preview?.content.type === "text" &&
+                        preview.content.kind !== "reaction" &&
+                        plainText(preview.content.text)}
+                      {preview?.content.type === "data" &&
+                        preview.content.kind === "poll" &&
+                        `📊 ${preview.content.data.question}`}
+                      {preview?.content.type === "data" &&
+                        preview.content.kind === "poll_vote" &&
+                        `🗳️ ${
+                          preview.content.data.selected.join(", ") ||
+                          t("Voto retirado")
+                        }`}
+                      {preview?.content.type === "data" &&
+                        preview.content.kind === "share" &&
+                        shareLabel(preview.content.data.type, t)}
+                      {preview?.content.type === "data" &&
+                        preview.content.kind === "order" &&
+                        `🛒 ${t("Pedido")}`}
+                      {preview?.content.type === "data" &&
+                        preview.content.kind === "group_invite" &&
+                        `👥 ${preview.content.data.name ?? t("Invitación al grupo")}`}
+                      {preview?.content.type === "data" &&
+                        preview.content.kind === "unsupported" &&
+                        unsupportedLabel(preview.content, t)}
+                      {preview?.content.type === "data" &&
+                        preview.content.kind !== "media_placeholder" &&
+                        preview.content.kind !== "poll" &&
+                        preview.content.kind !== "poll_vote" &&
+                        preview.content.kind !== "share" &&
+                        preview.content.kind !== "order" &&
+                        preview.content.kind !== "group_invite" &&
+                        preview.content.kind !== "unsupported" &&
+                        preview.content.kind !== "reaction" &&
+                        (preview.content.kind === "template"
+                          ? preview.content.text
+                            ? plainText(
+                                whatsappToMarkdown(preview.content.text),
+                              )
+                            : preview.content.data.name
+                          : preview.content.text !== undefined
+                            ? plainText(preview.content.text)
+                            : (interactiveText(preview.content) ??
+                              JSON.stringify(preview.content.data)))}
+                      {(preview?.content.type === "file" ||
+                        preview?.content.type === "parts" ||
+                        (preview?.content.type === "data" &&
+                          preview.content.kind === "media_placeholder")) &&
+                        mediaPreviewContent}
                     </div>
-                  )}
-                <div className="truncate text-[14px]">
-                  {preview && isReaction(preview) && reactionPreview}
-                  {preview?.content.type === "text" &&
-                    preview.content.kind !== "reaction" &&
-                    plainText(preview.content.text)}
-                  {preview?.content.type === "data" &&
-                    preview.content.kind === "poll" &&
-                    `📊 ${preview.content.data.question}`}
-                  {preview?.content.type === "data" &&
-                    preview.content.kind === "poll_vote" &&
-                    `🗳️ ${
-                      preview.content.data.selected.join(", ") ||
-                      t("Voto retirado")
-                    }`}
-                  {preview?.content.type === "data" &&
-                    preview.content.kind === "share" &&
-                    shareLabel(preview.content.data.type, t)}
-                  {preview?.content.type === "data" &&
-                    preview.content.kind === "order" &&
-                    `🛒 ${t("Pedido")}`}
-                  {preview?.content.type === "data" &&
-                    preview.content.kind === "group_invite" &&
-                    `👥 ${preview.content.data.name ?? t("Invitación al grupo")}`}
-                  {preview?.content.type === "data" &&
-                    preview.content.kind === "unsupported" &&
-                    unsupportedLabel(preview.content, t)}
-                  {preview?.content.type === "data" &&
-                    preview.content.kind !== "media_placeholder" &&
-                    preview.content.kind !== "poll" &&
-                    preview.content.kind !== "poll_vote" &&
-                    preview.content.kind !== "share" &&
-                    preview.content.kind !== "order" &&
-                    preview.content.kind !== "group_invite" &&
-                    preview.content.kind !== "unsupported" &&
-                    preview.content.kind !== "reaction" &&
-                    (preview.content.kind === "template"
-                      ? preview.content.text
-                        ? plainText(whatsappToMarkdown(preview.content.text))
-                        : preview.content.data.name
-                      : preview.content.text !== undefined
-                        ? plainText(preview.content.text)
-                        : (interactiveText(preview.content) ??
-                          JSON.stringify(preview.content.data)))}
-                  {(preview?.content.type === "file" ||
-                    preview?.content.type === "parts" ||
-                    (preview?.content.type === "data" &&
-                      preview.content.kind === "media_placeholder")) &&
-                    mediaPreviewContent}
-                </div>
+                  </>
+                )}
               </div>
 
               <div className="flex flex-row items-center">

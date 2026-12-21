@@ -1,6 +1,7 @@
 import type { StateCreator } from "zustand";
 import type { User } from "@supabase/supabase-js";
 import type { AppState } from "./useBoundStore";
+import type { ChatType } from "@/utils/chatTypes";
 import dayjs from "dayjs";
 import {
   type ConversationAgentExtra,
@@ -94,6 +95,8 @@ export type UIState = {
   filter: keyof typeof filters;
   // The account the list shows the conversations of (see accountKey), or all.
   accountFilter: string | null;
+  // The type of chat the list shows (see chatType), or all.
+  typeFilter: ChatType | null;
   // The account the contacts list shows the contacts of, or all: its own,
   // apart from the conversations'.
   contactsAccountFilter: string | null;
@@ -109,6 +112,7 @@ export type UIActions = {
   setUser: (user: User | null) => void;
   setFilter: (filter: keyof typeof filters) => void;
   setAccountFilter: (accountFilter: string | null) => void;
+  setTypeFilter: (typeFilter: ChatType | null) => void;
   setContactsAccountFilter: (contactsAccountFilter: string | null) => void;
   setSearchPattern: (searchPattern: string) => void;
   setTemplateDraft: (convId: string, draft: TemplateDraft | null) => void;
@@ -134,6 +138,7 @@ export const createUISlice: StateCreator<Partial<AppState>> = (
   user: null,
   filter: "todas" as keyof typeof filters,
   accountFilter: null,
+  typeFilter: null,
   contactsAccountFilter: null,
   searchPattern: "",
   isLoading: false,
@@ -178,6 +183,13 @@ export const createUISlice: StateCreator<Partial<AppState>> = (
       ui: {
         ...state.ui,
         accountFilter,
+      },
+    })),
+  setTypeFilter: (typeFilter: ChatType | null) =>
+    set((state) => ({
+      ui: {
+        ...state.ui,
+        typeFilter,
       },
     })),
   setContactsAccountFilter: (contactsAccountFilter: string | null) =>

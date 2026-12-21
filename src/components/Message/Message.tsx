@@ -18,6 +18,7 @@ import { MessageContext } from "./MessageContext";
 import Quote, { PostQuote, type PostQuoteData } from "./Quote";
 import dayjs from "dayjs";
 import { md } from "@/utils/markdown";
+import { postFile, postImage, publicationKind } from "@/utils/chatTypes";
 import {
   type FormEventHandler,
   type PropsWithChildren,
@@ -67,28 +68,11 @@ import {
  * (the stored one, or its image when published from here).
  */
 export function postQuoteOf(row: PostRow): PostQuoteData {
-  const content = row.content as {
-    kind?: string;
-    data?: { url?: string; options?: { photo_cover_index?: number } };
-    file?: { mime_type?: string; uri?: string };
-    parts?: { file?: { mime_type?: string; uri?: string } }[];
-    text?: string;
-  };
-  // A carousel's cover is its first image; a TikTok photo post's, the photo
-  // it was published with as its cover.
-  const coverIndex =
-    row.service === "tiktok"
-      ? content.data?.options?.photo_cover_index
-      : undefined;
-  const file =
-    content.file ??
-    (coverIndex !== undefined
-      ? content.parts?.[coverIndex]?.file
-      : undefined) ??
-    content.parts?.find((p) => p.file?.mime_type?.startsWith("image/"))?.file ??
-    content.parts?.[0]?.file;
+  const content = row.content as { data?: { url?: string }; text?: string };
+  const file = postFile(row);
   const video =
-    content.kind === "reel" || file?.mime_type?.startsWith("video/");
+    publicationKind(row) === "reel" || file?.mime_type?.startsWith("video/");
+  const thumbnail = postImage(row);
   return {
     type:
       row.service === "tiktok" ? "tiktok_post" : video ? "ig_reel" : "ig_post",
@@ -96,8 +80,7 @@ export function postQuoteOf(row: PostRow): PostQuoteData {
     ...(content.data?.url && { url: content.data.url }),
     ...(content.text && { title: content.text }),
     // The file's image: the post's, or its cover.
-    ...(file?.uri &&
-      file.mime_type?.startsWith("image/") && { thumbnail: file.uri }),
+    ...(thumbnail && { thumbnail }),
   };
 }
 

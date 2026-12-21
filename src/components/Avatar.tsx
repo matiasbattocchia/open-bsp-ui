@@ -5,11 +5,14 @@ const Avatar = ({
   fallback,
   size,
   className,
+  square,
 }: {
   src?: string | null;
   fallback?: ReactNode;
   size: number;
   className: string;
+  /** A thing's picture (a post's), not a person's: a rounded square. */
+  square?: boolean;
 }) => {
   // The source that failed: a new one (a stored copy after an expired link)
   // is tried afresh.
@@ -17,7 +20,7 @@ const Avatar = ({
 
   return (
     <div
-      className={`rounded-full flex items-center justify-center font-bold uppercase ${className}`}
+      className={`${square ? "rounded-[22%]" : "rounded-full"} flex items-center justify-center font-bold uppercase ${className}`}
       style={{ width: size, height: size, overflow: "hidden" }}
     >
       {src && src !== failed ? (

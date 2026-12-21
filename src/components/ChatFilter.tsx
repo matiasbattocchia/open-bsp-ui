@@ -3,6 +3,7 @@ import { filters, Filters } from "@/stores/uiSlice";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useChatRows } from "@/hooks/useChatRows";
 import AccountFilter, { chipClass } from "@/components/AccountFilter";
+import TypeFilter from "@/components/TypeFilter";
 
 // The filters that say how many conversations they hold.
 const COUNTED: Filters[] = [Filters.UNREAD, Filters.H24, Filters.SCHEDULED];
@@ -11,7 +12,8 @@ export default function ChatFilter() {
   const appliedFilter = useBoundStore((state) => state.ui.filter);
   const setFilter = useBoundStore((state) => state.ui.setFilter);
   const setAccountFilter = useBoundStore((state) => state.ui.setAccountFilter);
-  const { rows, accounts, account, inFilter } = useChatRows();
+  const setTypeFilter = useBoundStore((state) => state.ui.setTypeFilter);
+  const { rows, accounts, account, types, type, inFilter } = useChatRows();
 
   const { translate: t } = useTranslation();
 
@@ -50,6 +52,9 @@ export default function ChatFilter() {
           account={account}
           onChange={setAccountFilter}
         />
+      )}
+      {types.length > 1 && (
+        <TypeFilter types={types} type={type} onChange={setTypeFilter} />
       )}
     </div>
   );
