@@ -1,3 +1,6 @@
+import dayjs from "dayjs";
+import "dayjs/locale/es";
+import "dayjs/locale/pt";
 import useBoundStore from "@/stores/useBoundStore";
 import { useTranslation } from "@/hooks/useTranslation";
 import type { ConversationRow, MessageRow } from "@/supabase/client";
@@ -17,8 +20,9 @@ export type Publication = {
   /** What the kind reads as: Post, Reel, Story. */
   label: string;
   /**
-   * What it is called: its caption's first line, its words without marks, or
-   * its kind when it has none. Uncut: where it shows, the room it has cuts it.
+   * What it is called: its caption's first line, its words without marks;
+   * without one, when it goes out, as Instagram's archive dates stories; its
+   * kind until it has a post. Uncut: where it shows, the room it has cuts it.
    */
   name: string;
   /** The image it shows as (see postImage). */
@@ -31,7 +35,7 @@ export type Publication = {
 export function usePublication(
   conversation: ConversationRow | undefined,
 ): Publication | undefined {
-  const { translate: t } = useTranslation();
+  const { translate: t, currentLanguage } = useTranslation();
 
   // A post not published yet waits among the scheduled.
   const post = useBoundStore((state) =>
@@ -55,8 +59,18 @@ export function usePublication(
     post,
     kind,
     label,
-    name: plainText((content?.text ?? "").split("\n")[0]) || label,
+    name:
+      plainText((content?.text ?? "").split("\n")[0]) ||
+      (post ? dated(post.timestamp, currentLanguage) : label),
     image: post && postImage(post),
     url: content?.data?.url,
   };
+}
+
+/** A moment as a title: its day and time, and its year when not this one. */
+function dated(timestamp: string, language: string): string {
+  const moment = dayjs(timestamp).locale(language);
+  return moment.format(
+    moment.isSame(dayjs(), "year") ? "D MMM, HH:mm" : "D MMM YYYY, HH:mm",
+  );
 }

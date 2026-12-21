@@ -40,6 +40,7 @@ import { htmlToMarkdown } from "@/utils/htmlToMarkdown";
 import { replyRef } from "@/utils/ReplyUtils";
 import { useReplyTo } from "@/hooks/useReplyTo";
 import { useServiceWindow } from "@/hooks/useServiceWindow";
+import { usePublication } from "@/hooks/usePublication";
 import TemplatePicker from "./TemplatePicker";
 import {
   templateExamples,
@@ -181,17 +182,11 @@ export default function ChatFooter() {
   // A publication with no post yet is where its post is written: the text is
   // its caption, and its media are attached. Its post, once there, is what an
   // edit of it rewrites.
-  const hasPost = useBoundStore(
-    (store) =>
-      !!postOf([
-        ...(store.chat.messages.get(store.ui.activeConvId || "")?.values() ??
-          []),
-        ...(store.chat.scheduled.get(store.ui.activeConvId || "")?.values() ??
-          []),
-      ]),
-  );
-  const writingPost = inPublication && !hasPost;
+  const publication = usePublication(conv);
+  const writingPost = inPublication && !publication?.post;
   const editingPost = inPublication && !!editing && !!postOf([editing]);
+  // A story takes no comments: a reply to it comes as a DM.
+  const story = publication?.kind === "story" && !editingPost;
   const publicly = !!comment || editing?.content.kind === "comment";
   // Written for later, the window counts at that time.
   const windowOpen = at
@@ -214,7 +209,7 @@ export default function ChatFooter() {
   // Templates count too: at the messages cap nothing more goes out, whatever
   // the window.
   const quotaReached = useQuotaReached("messages");
-  const canSend = inCSWindow && !quotaReached;
+  const canSend = inCSWindow && !quotaReached && !story;
   const refreshUsage = useRefreshUsage();
   // Past the service's limit the database refuses the message: it has to go
   // out as several.
@@ -957,6 +952,17 @@ export default function ChatFooter() {
                         </>
                       ) : editingPost ? (
                         <span>{t("Escribe el texto de la publicación")}</span>
+                      ) : story ? (
+                        <>
+                          <span className="lg:hidden">
+                            {t("Las historias no reciben comentarios")}
+                          </span>
+                          <span className="hidden lg:inline">
+                            {t(
+                              "Las historias no reciben comentarios: las respuestas llegan como mensajes directos",
+                            )}
+                          </span>
+                        </>
                       ) : inPublication ? (
                         <span>{t("Comentar en público la publicación")}</span>
                       ) : privately ? (
@@ -1000,7 +1006,7 @@ export default function ChatFooter() {
             )}
 
             {/* When it goes: anywhere a service sends it later. */}
-            {conv.service !== "local" && !quotaReached && (
+            {conv.service !== "local" && !quotaReached && !story && (
               <SchedulePicker
                 at={at}
                 onChange={(at) =>
@@ -1020,7 +1026,7 @@ export default function ChatFooter() {
                 quotaReached ||
                 (templateDraft
                   ? !allVarsFilled
-                  : !inCSWindow || text.over || writingPost)
+                  : !canSend || text.over || writingPost)
               }
               className={
                 "p-[8px] rounded-full bg-primary disabled:opacity-50" +
@@ -1030,7 +1036,7 @@ export default function ChatFooter() {
                     ? allVarsFilled
                       ? " cursor-pointer"
                       : ""
-                    : !inCSWindow || text.over
+                    : !canSend || text.over
                       ? ""
                       : " cursor-pointer")
               }
