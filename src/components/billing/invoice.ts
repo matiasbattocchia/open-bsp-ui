@@ -10,14 +10,18 @@ type Payment = Invoice["payments"][number];
 
 /**
  * An amount in its currency, to the cent: "$8.12" for dollars, as the plans
- * show prices, and the ISO code after the figure for any other.
+ * show prices, and the ISO code after the figure for any other. A discount's
+ * minus sign goes first: "−$1.00".
  */
 export function money(amount: number, currency: string, maxDecimals = 2) {
-  const figure = formatNumber(amount, {
+  const figure = formatNumber(Math.abs(amount), {
     minimumFractionDigits: 2,
     maximumFractionDigits: maxDecimals,
   });
-  return currency === "USD" ? `$${figure}` : `${figure} ${currency}`;
+  const sign = amount < 0 ? "−" : "";
+  return currency === "USD"
+    ? `${sign}$${figure}`
+    : `${sign}${figure} ${currency}`;
 }
 
 /** A day of billing, UTC like the cycles: "1 nov 2026", or "1 nov". */
@@ -74,9 +78,9 @@ export function invoiceStatus(invoice: Invoice, t: Translate) {
   }
 }
 
-/** The plan first, then what was used past it. */
+/** The plan first, its discount under it, then what was used past it. */
 export function sortedItems(invoice: Invoice) {
-  const order = ["plan", "overage", "credit"];
+  const order = ["plan", "discount", "overage", "credit"];
   return [...invoice.invoices_items].sort(
     (a, b) => order.indexOf(a.type) - order.indexOf(b.type),
   );
@@ -84,6 +88,7 @@ export function sortedItems(invoice: Invoice) {
 
 export function itemTitle(item: Item, t: Translate) {
   if (item.type === "plan") return `${t("Plan")} ${planName(item.plan_id!)}`;
+  if (item.type === "discount") return t("Bonificación");
   if (item.type === "credit") return t("Crédito");
   switch (item.product_id) {
     case "messages":
@@ -97,13 +102,23 @@ export function itemTitle(item: Item, t: Translate) {
 
 /**
  * How a line comes to its amount: what was used past the plan, at its price,
- * then the period it pays for.
+ * then the period it pays for; or a discount's label and share of the plan.
  */
 export function itemDetail(item: Item, currency: string) {
   const period =
     item.period_start && item.period_end
       ? billingPeriod(item.period_start, item.period_end)
       : "";
+
+  // A discount's period is its plan line's, just above it. A share of the
+  // plan line is its `quantity`; a fixed amount is 1.
+  if (item.type === "discount") {
+    const share =
+      item.quantity !== 1 &&
+      `${formatNumber(item.quantity * 100, { maximumFractionDigits: 2 })}% × ${money(-item.unit_price, currency)}`;
+    return [item.description, share].filter(Boolean).join(" · ");
+  }
+
   if (item.type !== "overage") return period;
 
   const unit = item.product_id === "storage" ? " GB" : "";

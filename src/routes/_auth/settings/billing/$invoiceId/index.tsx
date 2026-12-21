@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Banknote, CreditCard, Receipt } from "lucide-react";
+import { BadgePercent, Banknote, CreditCard, Receipt } from "lucide-react";
 import Button from "@/components/Button";
 import FormError from "@/components/FormError";
 import SectionBody from "@/components/SectionBody";
@@ -152,6 +152,8 @@ function InvoicePage() {
               <div className="p-[8px] text-muted-foreground">
                 {item.product_id ? (
                   <ProductIcon productId={item.product_id} />
+                ) : item.type === "discount" ? (
+                  <BadgePercent className="w-[24px] h-[24px]" />
                 ) : (
                   <CreditCard className="w-[24px] h-[24px]" />
                 )}
