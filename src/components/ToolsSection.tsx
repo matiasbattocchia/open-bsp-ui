@@ -239,15 +239,9 @@ export default function ToolsSection<T extends FieldValues & ToolsForm>(props: {
   };
 
   const handleAddOpenBSP = () => {
-    const defaultTools = [
-      "list_conversations",
-      "fetch_conversation",
-      "search_contacts",
-      "list_accounts",
-      "send_message",
-      "list_templates",
-      "fetch_template",
-    ];
+    // Reads, and answers where someone wrote: `change` (a template, a number
+    // that never wrote, any write) is the owner's to add.
+    const defaultTools = ["status", "inbox", "reply", "query", "api_reference"];
     const newTool: LocalMCPToolConfig = {
       provider: "local",
       type: "mcp",
@@ -1370,7 +1364,7 @@ function OpenBSPMCPClientEditor({
   const token =
     (useWatch({
       control,
-      name: `extra.tools.${index}.config.headers.authorization`,
+      name: `extra.tools.${index}.config.headers.api-key`,
     }) as string) || "";
 
   // Auto-auth for owners: find or create an "OpenBSP MCP" API key
@@ -1388,11 +1382,9 @@ function OpenBSPMCPClientEditor({
     )
       .then((key) => {
         if (key) {
-          setValue(
-            `extra.tools.${index}.config.headers.authorization`,
-            `Bearer ${key}`,
-            { shouldDirty: true },
-          );
+          setValue(`extra.tools.${index}.config.headers.api-key`, key, {
+            shouldDirty: true,
+          });
         }
       })
       .catch(console.error)
@@ -1414,17 +1406,11 @@ function OpenBSPMCPClientEditor({
   };
 
   const allowedToolsOptions = [
-    { value: "list_conversations", label: t("Listar conversaciones") },
-    { value: "fetch_conversation", label: t("Obtener conversación") },
-    { value: "search_contacts", label: t("Buscar contactos") },
-    { value: "list_accounts", label: t("Listar cuentas") },
-    { value: "send_message", label: t("Enviar mensaje") },
-    { value: "list_templates", label: t("Listar plantillas") },
-    { value: "fetch_template", label: t("Obtener plantilla") },
-    // Every service, not only WhatsApp: conversations by their id.
     { value: "status", label: t("Estado") },
     { value: "inbox", label: t("Bandeja de entrada") },
     { value: "reply", label: t("Responder") },
+    { value: "publish", label: t("Publicar") },
+    { value: "metrics", label: t("Métricas") },
     { value: "connect", label: t("Conectar una cuenta") },
     { value: "query", label: t("Consultar la API") },
     { value: "change", label: t("Cambiar a través de la API") },
@@ -1447,7 +1433,7 @@ function OpenBSPMCPClientEditor({
         >
           <ArrowLeft className="w-[24px] h-[24px]" />
         </button>
-        <div className="text-[16px]">WhatsApp</div>
+        <div className="text-[16px]">OpenBSP</div>
 
         <button
           type="button"
@@ -1498,11 +1484,10 @@ function OpenBSPMCPClientEditor({
             <input
               type="text"
               className="text"
-              placeholder="Bearer sk_..."
-              {...register(
-                `extra.tools.${index}.config.headers.authorization`,
-                { required: true },
-              )}
+              placeholder="sk_..."
+              {...register(`extra.tools.${index}.config.headers.api-key`, {
+                required: true,
+              })}
             />
             <p className="hint">
               {t("Obtén una API key en Configuración > API Keys")}
@@ -1514,7 +1499,7 @@ function OpenBSPMCPClientEditor({
         {isOwner && (
           <input
             type="hidden"
-            {...register(`extra.tools.${index}.config.headers.authorization`, {
+            {...register(`extra.tools.${index}.config.headers.api-key`, {
               required: true,
             })}
           />
@@ -1568,8 +1553,10 @@ function NewToolSelection({
 
       <SectionBody>
         <SectionItem
-          title="WhatsApp"
-          description={t("Gestionar conversaciones de WhatsApp")}
+          title="OpenBSP"
+          description={t(
+            "Leer y responder conversaciones de todos los servicios",
+          )}
           aside={
             <div className="p-[8px] bg-muted rounded-full">
               <MessageSquare className="w-[24px] h-[24px] text-muted-foreground" />

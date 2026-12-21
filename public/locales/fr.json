@@ -154,7 +154,6 @@
   "Generar clave API": "Générer une clé API",
   "Generar enlace": "Générer un lien",
   "Generá un enlace para que un tercero conecte su número de WhatsApp a tu organización. No necesita tener cuenta en OpenBSP ni ser miembro de tu organización.": "Générez un lien pour qu'un tiers connecte son numéro WhatsApp à votre organisation. Il n'a pas besoin d'avoir un compte sur OpenBSP ni d'être membre de votre organisation.",
-  "Gestionar conversaciones de WhatsApp": "Gérer les conversations WhatsApp",
   "Gestionar eventos y calendarios": "Gérer les événements et calendriers",
   "Google Calendar": "Google Calendar",
   "Google Sheets": "Google Sheets",
@@ -188,10 +187,7 @@
   "Leer y escribir hojas de cálculo": "Lire et écrire des feuilles de calcul",
   "Listar archivos autorizados": "Lister les fichiers autorisés",
   "Listar calendarios": "Lister les calendriers",
-  "Listar conversaciones": "Lister les conversations",
-  "Listar cuentas": "Lister les comptes",
   "Listar eventos": "Lister les événements",
-  "Listar plantillas": "Lister les modèles",
   "Los propietarios tienen control total, los administradores gestionan configuraciones y los miembros responden a las conversaciones.": "Les propriétaires ont un contrôle total, les administrateurs gèrent les paramètres et les membres répondent aux conversations.",
   "Los webhooks notifican a tu servidor cuando ocurren eventos. Selecciona las tablas y operaciones que quieres monitorear. Una organización tiene hasta 3 webhooks.": "Les webhooks notifient votre serveur lorsque des événements se produisent. Sélectionnez les tables et les opérations que vous souhaitez surveiller. Une organisation a jusqu'à 3 webhooks.",
   "Mar": "mars",
@@ -237,10 +233,8 @@
   "Número de teléfono": "Numéro de téléphone",
   "Número inválido": "Numéro invalide",
   "Ocultar opciones avanzadas": "Masquer les options avancées",
-  "Obtener conversación": "Obtenir la conversation",
   "Obtener esquema de la hoja": "Obtenir le schéma de la feuille",
   "Obtener hoja de cálculo": "Obtenir la feuille de calcul",
-  "Obtener plantilla": "Obtenir le modèle",
   "Obtén una API key en Configuración > API Keys": "Obtenez une clé API dans Paramètres > API Keys",
   "Oct": "oct.",
   "Oferta para {{1}}": "Offre pour {{1}}",
@@ -707,5 +701,7 @@
   "¿Cancelar publicación?": "Annuler la publication ?",
   "Cancelar publicación": "Annuler la publication",
   "Programar publicación": "Programmer la publication",
-  "No se pudo publicar": "Publication impossible"
+  "No se pudo publicar": "Publication impossible",
+  "Métricas": "Statistiques",
+  "Leer y responder conversaciones de todos los servicios": "Lire les conversations de tous les services et y répondre"
 }

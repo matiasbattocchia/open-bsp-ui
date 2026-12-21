@@ -154,7 +154,6 @@
   "Generar clave API": "Generate API Key",
   "Generar enlace": "Generate link",
   "Generá un enlace para que un tercero conecte su número de WhatsApp a tu organización. No necesita tener cuenta en OpenBSP ni ser miembro de tu organización.": "Generate a link for a third party to connect their WhatsApp number to your organization. They don't need an OpenBSP account or to be a member of your organization.",
-  "Gestionar conversaciones de WhatsApp": "Manage WhatsApp conversations",
   "Gestionar eventos y calendarios": "Manage events and calendars",
   "Google Calendar": "Google Calendar",
   "Google Sheets": "Google Sheets",
@@ -188,10 +187,7 @@
   "Leer y escribir hojas de cálculo": "Read and write spreadsheets",
   "Listar archivos autorizados": "List authorized files",
   "Listar calendarios": "List calendars",
-  "Listar conversaciones": "List conversations",
-  "Listar cuentas": "List accounts",
   "Listar eventos": "List events",
-  "Listar plantillas": "List templates",
   "Los propietarios tienen control total, los administradores gestionan configuraciones y los miembros responden a las conversaciones.": "Owners have full control, admins manage settings, and members respond to conversations.",
   "Los webhooks notifican a tu servidor cuando ocurren eventos. Selecciona las tablas y operaciones que quieres monitorear. Una organización tiene hasta 3 webhooks.": "Webhooks notify your server when events occur. Select the tables and operations you want to monitor. An organization has up to 3 webhooks.",
   "Mar": "Mar",
@@ -237,10 +233,8 @@
   "Número de teléfono": "Phone number",
   "Número inválido": "Invalid number",
   "Ocultar opciones avanzadas": "Hide advanced options",
-  "Obtener conversación": "Get conversation",
   "Obtener esquema de la hoja": "Get sheet schema",
   "Obtener hoja de cálculo": "Get spreadsheet",
-  "Obtener plantilla": "Get template",
   "Obtén una API key en Configuración > API Keys": "Get an API key in Settings > API Keys",
   "Oct": "Oct",
   "Oferta para {{1}}": "Offer for {{1}}",
@@ -707,5 +701,7 @@
   "¿Cancelar publicación?": "Cancel post?",
   "Cancelar publicación": "Cancel post",
   "Programar publicación": "Schedule post",
-  "No se pudo publicar": "Couldn't post"
+  "No se pudo publicar": "Couldn't post",
+  "Métricas": "Metrics",
+  "Leer y responder conversaciones de todos los servicios": "Read and answer conversations on every service"
 }

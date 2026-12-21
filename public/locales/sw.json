@@ -154,7 +154,6 @@
   "Generar clave API": "Zalisha ufunguo wa API",
   "Generar enlace": "Zalisha kiungo",
   "Generá un enlace para que un tercero conecte su número de WhatsApp a tu organización. No necesita tener cuenta en OpenBSP ni ser miembro de tu organización.": "Zalisha kiungo ili mtu wa tatu aunganishe nambari yake ya WhatsApp kwa shirika lako. Hahitaji kuwa na akaunti kwenye OpenBSP wala kuwa mwanachama wa shirika lako.",
-  "Gestionar conversaciones de WhatsApp": "Simamia mazungumzo ya WhatsApp",
   "Gestionar eventos y calendarios": "Simamia matukio na kalenda",
   "Google Calendar": "Google Calendar",
   "Google Sheets": "Google Sheets",
@@ -188,10 +187,7 @@
   "Leer y escribir hojas de cálculo": "Soma na andika lahajedwali",
   "Listar archivos autorizados": "Orodhesha faili zilizoidhinishwa",
   "Listar calendarios": "Orodhesha kalenda",
-  "Listar conversaciones": "Orodhesha mazungumzo",
-  "Listar cuentas": "Orodhesha akaunti",
   "Listar eventos": "Orodhesha matukio",
-  "Listar plantillas": "Orodhesha violezo",
   "Los propietarios tienen control total, los administradores gestionan configuraciones y los miembros responden a las conversaciones.": "Wamiliki wana udhibiti kamili, wasimamizi husimamia mipangilio na wanachama hujibu mazungumzo.",
   "Los webhooks notifican a tu servidor cuando ocurren eventos. Selecciona las tablas y operaciones que quieres monitorear. Una organización tiene hasta 3 webhooks.": "Webhooks hujulisha seva yako matukio yanapotokea. Chagua majedwali na shughuli unazotaka kufuatilia. Shirika lina hadi webhooks 3.",
   "Mar": "Mar",
@@ -237,10 +233,8 @@
   "Número de teléfono": "Nambari ya simu",
   "Número inválido": "Nambari batili",
   "Ocultar opciones avanzadas": "Ficha chaguzi za hali ya juu",
-  "Obtener conversación": "Pata mazungumzo",
   "Obtener esquema de la hoja": "Pata muundo wa lahajedwali",
   "Obtener hoja de cálculo": "Pata lahajedwali",
-  "Obtener plantilla": "Pata kiolezo",
   "Obtén una API key en Configuración > API Keys": "Pata API key kwenye Mipangilio > API Keys",
   "Oct": "Okt",
   "Oferta para {{1}}": "Toleo kwa {{1}}",
@@ -707,5 +701,7 @@
   "¿Cancelar publicación?": "Ghairi chapisho?",
   "Cancelar publicación": "Ghairi chapisho",
   "Programar publicación": "Panga chapisho",
-  "No se pudo publicar": "Imeshindikana kuchapisha"
+  "No se pudo publicar": "Imeshindikana kuchapisha",
+  "Métricas": "Takwimu",
+  "Leer y responder conversaciones de todos los servicios": "Soma na ujibu mazungumzo ya huduma zote"
 }
