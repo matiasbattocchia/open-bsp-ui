@@ -21,6 +21,8 @@ import { useInstagramDisconnect } from "@/queries/useInstagramSignup";
 import { useCurrentAgent } from "@/queries/useAgents";
 import type { InstagramOrganizationAddressExtra } from "@/supabase/client";
 import FormError from "@/components/FormError";
+import NewScopesCard from "@/components/NewScopesCard";
+import { declinedScopes, features, newScopes } from "@/utils/scopes";
 
 export const Route = createFileRoute(
   "/_auth/integrations/instagram/$orgAddressId/",
@@ -77,6 +79,14 @@ function InstagramAddressDetail() {
         {activeIssue(integration) && (
           <div className="mb-[12px]">
             <ConnectionIssueCard row={integration} />
+          </div>
+        )}
+        {/* What OpenBSP asks for since it connected, on an account that
+            works: a broken one is asked to connect again already, which
+            grants these too. The footer reconnects. */}
+        {isWorking(integration) && newScopes(integration).length > 0 && (
+          <div className="mb-[12px]">
+            <NewScopesCard row={integration} />
           </div>
         )}
         {/* Connecting again takes a place under the cap, which counts
@@ -144,6 +154,19 @@ function InstagramAddressDetail() {
             />
           </label>
 
+          {/* What the owner chose not to give: nothing asks for it again. */}
+          {declinedScopes(integration).length > 0 && (
+            <label>
+              <div className="label">{t("Permisos no otorgados")}</div>
+              <input
+                type="text"
+                className="text"
+                value={features(declinedScopes(integration), t).join(", ")}
+                readOnly
+              />
+            </label>
+          )}
+
           {reconnect.error && (
             <FormError>
               {t("No se pudo conectar la cuenta de Instagram.")}
@@ -156,8 +179,10 @@ function InstagramAddressDetail() {
         {/* Connecting again is Instagram's login again, for the same
             owner: a fresh token for a dead one, or the account back after a
             disconnect. Either takes a place under the cap again. A dead token
-            has given its place back already: there is nothing to disconnect. */}
-        {!isWorking(integration) && (
+            has given its place back already: there is nothing to disconnect.
+            A working account connects again for the permissions OpenBSP asks
+            for since, in the place it holds. */}
+        {(!isWorking(integration) || newScopes(integration).length > 0) && (
           <Button
             type="button"
             className="primary"

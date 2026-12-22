@@ -758,5 +758,12 @@
   "Más vistas": "Les plus vues",
   "Cuándo está activa tu audiencia": "Quand votre audience est active",
   "Hora": "Heure",
-  "Quién te sigue": "Qui vous suit"
+  "Quién te sigue": "Qui vous suit",
+  "Perfil": "Profil",
+  "Mensajes directos": "Messages privés",
+  "Responder comentarios": "Répondre aux commentaires",
+  "Búsquedas": "Recherches",
+  "Permisos nuevos": "Nouvelles autorisations",
+  "OpenBSP los sumó después de que se conectó la cuenta. Volvé a conectarla para darlos.": "OpenBSP les a ajoutées après la connexion du compte. Reconnectez-le pour les accorder.",
+  "Permisos no otorgados": "Autorisations non accordées"
 }

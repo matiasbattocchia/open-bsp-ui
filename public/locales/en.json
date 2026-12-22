@@ -758,5 +758,12 @@
   "Más vistas": "Most viewed",
   "Cuándo está activa tu audiencia": "When your audience is active",
   "Hora": "Hour",
-  "Quién te sigue": "Who follows you"
+  "Quién te sigue": "Who follows you",
+  "Perfil": "Profile",
+  "Mensajes directos": "Direct messages",
+  "Responder comentarios": "Reply to comments",
+  "Búsquedas": "Searches",
+  "Permisos nuevos": "New permissions",
+  "OpenBSP los sumó después de que se conectó la cuenta. Volvé a conectarla para darlos.": "OpenBSP added them after the account was connected. Connect it again to grant them.",
+  "Permisos no otorgados": "Permissions not granted"
 }
