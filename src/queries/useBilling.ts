@@ -330,8 +330,9 @@ export function useUpdateAccount() {
 }
 
 /**
- * The organization's invoices, newest first, with their lines and payments.
- * Every member reads them.
+ * The organization's invoices, newest first, with their lines and payments,
+ * and whether each is the owners' to pay (`awaits_payment`): not one that is
+ * about to be charged. Every member reads them.
  */
 export function useInvoices() {
   const orgId = useBoundStore((state) => state.ui.activeOrgId);
@@ -342,7 +343,7 @@ export function useInvoices() {
       await supabase
         .schema("billing")
         .from("invoices")
-        .select("*, invoices_items(*), payments(*)")
+        .select("*, awaits_payment, invoices_items(*), payments(*)")
         .eq("organization_id", orgId!)
         .order("issued_at", { ascending: false })
         .order("number", { ascending: false })

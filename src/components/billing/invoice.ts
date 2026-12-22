@@ -76,10 +76,15 @@ export function outstanding(invoices: Invoice[]) {
 
 /** Whether its payment is on its way: nobody has to pay it by hand. */
 export function isBeingCharged(invoice: Invoice) {
-  return (
-    invoice.status === "issued" &&
-    invoice.payments.some((p) => p.status === "pending")
-  );
+  return invoice.status === "issued" && !invoice.awaits_payment;
+}
+
+/** The invoice to ask its owners for: of theirs to pay, the first to expire. */
+export function invoiceToPay(invoices: Invoice[]) {
+  return invoices
+    .filter((invoice) => invoice.awaits_payment)
+    .sort((a, b) => a.due_on.localeCompare(b.due_on))
+    .at(0);
 }
 
 export function invoiceStatus(invoice: Invoice, t: Translate) {

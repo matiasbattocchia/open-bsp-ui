@@ -89,6 +89,9 @@ function InvoicePage() {
           <span className="text-[14px] text-muted-foreground">
             {[
               `${t("Emitida el")} ${billingDay(invoice.issued_at)}`,
+              invoice.awaits_payment &&
+                !invoice.ended_plan_id &&
+                `${t("Vencimiento")} ${billingDay(invoice.due_on)}`,
               invoice.period_start &&
                 invoice.period_end &&
                 `${t("Período")} ${billingPeriod(invoice.period_start, invoice.period_end)}`,
