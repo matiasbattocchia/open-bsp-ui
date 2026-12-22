@@ -74,6 +74,14 @@ export function outstanding(invoices: Invoice[]) {
     .reduce((sum, invoice) => sum + balanceDue(invoice), 0);
 }
 
+/** Whether its payment is on its way: nobody has to pay it by hand. */
+export function isBeingCharged(invoice: Invoice) {
+  return (
+    invoice.status === "issued" &&
+    invoice.payments.some((p) => p.status === "pending")
+  );
+}
+
 export function invoiceStatus(invoice: Invoice, t: Translate) {
   switch (invoice.status) {
     case "paid":
@@ -81,7 +89,9 @@ export function invoiceStatus(invoice: Invoice, t: Translate) {
     case "void":
       return t("Anulada");
     default:
-      return t("Pendiente de pago");
+      return isBeingCharged(invoice)
+        ? t("Cobro en curso")
+        : t("Pendiente de pago");
   }
 }
 

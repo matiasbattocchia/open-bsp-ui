@@ -44,5 +44,11 @@ export default function CheckoutNote({
     );
   }
 
-  return <FormError>{t("No se pudo abrir el pago")}</FormError>;
+  return (
+    <FormError>
+      {functionStatus(checkout.error) === 409
+        ? t("Hay un cobro en curso: probá de nuevo en un rato.")
+        : t("No se pudo abrir el pago")}
+    </FormError>
+  );
 }

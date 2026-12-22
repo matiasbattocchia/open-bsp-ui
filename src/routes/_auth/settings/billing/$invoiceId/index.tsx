@@ -15,6 +15,7 @@ import {
   billingDay,
   billingPeriod,
   invoiceStatus,
+  isBeingCharged,
   money,
   outstanding,
   paymentMethod,
@@ -37,8 +38,8 @@ export const Route = createFileRoute("/_auth/settings/billing/$invoiceId/")({
 /**
  * An invoice: who it is made out to, its lines and the payments made to it,
  * each a receipt. An owner pays an unpaid one, with any other the
- * organization owes, and reissues it when the billing details changed after it
- * was issued.
+ * organization owes, unless its charge is on its way; and reissues it when the
+ * billing details changed after it was issued.
  */
 function InvoicePage() {
   const { translate: t } = useTranslation();
@@ -78,7 +79,7 @@ function InvoicePage() {
             {money(invoice.subtotal, invoice.currency)}
           </span>
           <span
-            className={`text-[14px] ${due ? "text-primary" : "text-muted-foreground"}`}
+            className={`text-[14px] ${due && !isBeingCharged(invoice) ? "text-primary" : "text-muted-foreground"}`}
           >
             {invoiceStatus(invoice, t)}
             {due > 0 &&
@@ -211,14 +212,22 @@ function InvoicePage() {
               </Button>
             </>
           )}
-          <CheckoutNote checkout={checkout} />
-          <Button
-            className="primary"
-            loading={checkout.isPending}
-            onClick={() => checkout.mutate(undefined)}
-          >
-            {`${t("Pagar")} ${money(outstanding(invoices ?? []), invoice.currency)}`}
-          </Button>
+          {isBeingCharged(invoice) ? (
+            <p className="hint">
+              {t("Se cobra automáticamente al medio de pago guardado.")}
+            </p>
+          ) : (
+            <>
+              <CheckoutNote checkout={checkout} />
+              <Button
+                className="primary"
+                loading={checkout.isPending}
+                onClick={() => checkout.mutate(undefined)}
+              >
+                {`${t("Pagar")} ${money(outstanding(invoices ?? []), invoice.currency)}`}
+              </Button>
+            </>
+          )}
         </SectionFooter>
       )}
     </>

@@ -149,6 +149,9 @@ function PlanDetail() {
         </SectionFooter>
       ) : isCurrent ? null : isCheckout ? (
         <SectionFooter>
+          <p className="hint">
+            {t("Se renueva cada mes con el mismo medio de pago.")}
+          </p>
           {owed > 0 && (
             <p className="hint">
               {`${t("Incluye lo que quedó sin pagar:")} ${money(owed, plan.currency)}`}

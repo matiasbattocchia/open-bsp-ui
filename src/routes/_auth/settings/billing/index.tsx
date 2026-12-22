@@ -7,6 +7,7 @@ import {
   balanceDue,
   billingDay,
   invoiceStatus,
+  isBeingCharged,
   money,
 } from "@/components/billing/invoice";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -83,6 +84,7 @@ function Billing() {
 
         {invoices?.map((invoice) => {
           const due = invoice.status === "issued" ? balanceDue(invoice) : 0;
+          const toPay = due > 0 && !isBeingCharged(invoice);
 
           return (
             <SectionItem
@@ -93,7 +95,7 @@ function Billing() {
                   {`${billingDay(invoice.issued_at)} · ${money(invoice.subtotal, invoice.currency)}`}
                   {" · "}
                   {/* What asks for the owner's action, in the primary color. */}
-                  <span className={due ? "text-primary" : undefined}>
+                  <span className={toPay ? "text-primary" : undefined}>
                     {due > 0 && due < invoice.subtotal
                       ? `${t("Saldo pendiente")} ${money(due, invoice.currency)}`
                       : invoiceStatus(invoice, t)}
@@ -102,10 +104,10 @@ function Billing() {
               }
               aside={
                 <div
-                  className={`p-[8px] rounded-full ${due ? "bg-primary/10" : ""}`}
+                  className={`p-[8px] rounded-full ${toPay ? "bg-primary/10" : ""}`}
                 >
                   <Receipt
-                    className={`w-[24px] h-[24px] ${due ? "text-primary" : "text-muted-foreground"}`}
+                    className={`w-[24px] h-[24px] ${toPay ? "text-primary" : "text-muted-foreground"}`}
                   />
                 </div>
               }

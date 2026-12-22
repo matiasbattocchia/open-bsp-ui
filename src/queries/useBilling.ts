@@ -212,7 +212,8 @@ export function functionStatus(error: Error | null) {
 
 /**
  * Pays at Paddle: every unpaid invoice of the organization and, given a plan,
- * its move from a free one to it. The payment is made by Paddle's word to the
+ * its move from a free one to it. The invoices that follow are charged there to
+ * the same payment method. The payment is made by Paddle's word to the
  * API, moments after the checkout says so, and this waits for it: "paid" once
  * it is recorded, "confirming" when it takes long, "closed" when nothing was
  * paid.
@@ -253,6 +254,8 @@ export function useCheckout() {
           .select("id", { count: "exact", head: true })
           .eq("organization_id", orgId)
           .eq("external_id", checkout!.transaction_id)
+          // One that was refused before keeps its transaction.
+          .eq("status", "succeeded")
           .throwOnError();
 
         if (count) return "paid" as const;
