@@ -1,3 +1,4 @@
+import { TriangleAlert } from "lucide-react";
 import NoticeCard from "@/components/NoticeCard";
 import ServiceIcon from "@/components/ServiceIcon";
 import WarningBadge from "@/components/WarningBadge";
@@ -11,6 +12,7 @@ import type {
   WhatsAppWebProfile,
 } from "@/supabase/client";
 import { formatPhoneNumber } from "@/utils/FormatUtils";
+import { newScopes } from "@/utils/scopes";
 
 type Translate = (s: string) => string;
 
@@ -152,13 +154,18 @@ export function accountTitle(row: OrganizationAddressRow): string {
   return accountName(row) || accountLabel(row);
 }
 
-/** A list item's status: connected, or not. */
+/**
+ * A list item's status: connected, or not. A working account OpenBSP asks
+ * more of since it connected says so instead: its page tells what, and
+ * connects it again. A broken one is asked to connect again already.
+ */
 export function ConnectionStatus({ row }: { row: OrganizationAddressRow }) {
   const { translate: t } = useTranslation();
-  return isWorking(row) && !activeIssue(row) ? (
-    <span className="text-primary">{t("Conectado")}</span>
-  ) : (
-    <>{statusLabel(row, t)}</>
+  if (!isWorking(row) || activeIssue(row)) return <>{statusLabel(row, t)}</>;
+  return (
+    <span className="text-primary">
+      {newScopes(row).length ? t("Permisos nuevos") : t("Conectado")}
+    </span>
   );
 }
 
@@ -364,9 +371,15 @@ export function MetaReview() {
  */
 export function ConnectionIssueCard({
   row,
+  showService,
   onClick,
 }: {
   row: OrganizationAddressRow;
+  /**
+   * Its service's icon, badged, for a list of several accounts' cards. On the
+   * account's own page a warning sign stands in.
+   */
+  showService?: boolean;
   onClick?: () => void;
 }) {
   const { translate: t, currentLanguage } = useTranslation();
@@ -379,9 +392,13 @@ export function ConnectionIssueCard({
       // icon takes the same color (see bg-surface).
       className="bg-surface [--surface:color-mix(in_oklab,var(--color-destructive)_10%,var(--color-background))]"
       icon={
-        <WarningBadge show>
-          <ServiceIcon service={row.service} size={24} />
-        </WarningBadge>
+        showService ? (
+          <WarningBadge show>
+            <ServiceIcon service={row.service} size={24} />
+          </WarningBadge>
+        ) : (
+          <TriangleAlert className="w-[24px] h-[24px] text-destructive" />
+        )
       }
       title={`${accountLabel(row)}: ${statusLabel(row, t)}`}
       actions={

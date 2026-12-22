@@ -1,5 +1,5 @@
+import { Info } from "lucide-react";
 import NoticeCard from "@/components/NoticeCard";
-import ServiceIcon from "@/components/ServiceIcon";
 import { useTranslation } from "@/hooks/useTranslation";
 import type { OrganizationAddressRow } from "@/supabase/client";
 import { features, newScopes } from "@/utils/scopes";
@@ -21,7 +21,7 @@ export default function NewScopesCard({
   return (
     <NoticeCard
       className="bg-primary/10"
-      icon={<ServiceIcon service={row.service} size={24} />}
+      icon={<Info className="w-[24px] h-[24px] text-primary" />}
       title={`${t("Permisos nuevos")}: ${features(scopes, t).join(", ")}`}
     >
       <p>

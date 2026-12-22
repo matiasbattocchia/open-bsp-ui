@@ -11,11 +11,9 @@ import {
   accountName,
   activeIssue,
   ConnectionStatus,
-  isWorking,
 } from "@/components/ConnectionIssue";
 import { useOrganizationsAddresses } from "@/queries/useOrganizationsAddresses";
 import { useOnboardingTokens } from "@/queries/useOnboardingTokens";
-import { newScopes } from "@/utils/scopes";
 
 export const Route = createFileRoute("/_auth/integrations/")({
   component: IntegrationsIndex,
@@ -109,11 +107,6 @@ function IntegrationsIndex() {
               <span className="truncate">
                 {accountName(row) && `${accountName(row)} · `}
                 <ConnectionStatus row={row} />
-                {/* A broken account says so already, and connecting it again
-                    grants these too. */}
-                {isWorking(row) &&
-                  newScopes(row).length > 0 &&
-                  ` · ${t("Permisos nuevos")}`}
                 <ConnectionOwner agentId={row.agent_id} />
               </span>
             }

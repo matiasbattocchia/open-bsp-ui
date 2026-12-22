@@ -147,6 +147,7 @@ function Conversations() {
                 <ConnectionIssueCard
                   key={`${row.service}/${row.address}`}
                   row={row}
+                  showService
                   onClick={() => openConnection(row)}
                 />
               ))}
