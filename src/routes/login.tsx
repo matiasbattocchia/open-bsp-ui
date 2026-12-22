@@ -6,6 +6,14 @@ import { GoogleOutlined, GithubOutlined } from "@ant-design/icons";
 
 type OAuthProvider = "google" | "github";
 
+/** What the site says of the service, for whoever gets here first. */
+const LINKS = [
+  { label: "Precios", path: "pricing" },
+  { label: "Términos", path: "terms" },
+  { label: "Privacidad", path: "privacy-policy" },
+  { label: "Reembolsos", path: "refund-policy" },
+];
+
 export const Route = createFileRoute("/login")({
   validateSearch: (search): { redirect?: string; email?: string } => ({
     redirect: (search.redirect as string) || undefined,
@@ -48,9 +56,17 @@ function Login() {
   }
 
   return (
-    <div className="flex flex-col gap-9 justify-center items-center bg-background text-foreground h-dvh w-screen">
-      <div className="text-primary tracking-tighter font-bold text-[36px]">
-        OpenBSP
+    <div className="flex flex-col gap-9 justify-center-safe items-center bg-background text-foreground h-dvh w-screen overflow-y-auto py-6">
+      <div className="flex flex-col gap-3 items-center w-[300px] text-center">
+        <div className="text-primary tracking-tighter font-bold text-[36px]">
+          OpenBSP
+        </div>
+
+        <div className="text-[16px] leading-relaxed">
+          {t(
+            "Respondé a tus clientes en WhatsApp, Instagram y TikTok desde un solo lugar, a mano o con agentes de IA.",
+          )}
+        </div>
       </div>
 
       <div className="flex flex-col gap-3 w-[250px]">
@@ -110,6 +126,26 @@ function Login() {
             {t("Entrar")}
           </button>
         </form>
+      </div>
+
+      <div className="flex flex-col gap-3 items-center w-[300px] text-center text-muted-foreground">
+        <div className="text-[14px] leading-relaxed">
+          <div>{t("Empezá gratis, sin tarjeta de crédito.")}</div>
+          <div>{t("Planes desde $5 al mes.")}</div>
+        </div>
+
+        <div className="flex gap-4 text-[12px]">
+          {LINKS.map(({ label, path }) => (
+            <a
+              key={path}
+              href={`https://openbsp.dev/${path}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {t(label)}
+            </a>
+          ))}
+        </div>
       </div>
     </div>
   );
