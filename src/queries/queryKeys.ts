@@ -88,6 +88,8 @@ export const queryKeys = {
     plans: () => ["billing", "plans"] as const,
     tiers: () => ["billing", "tiers"] as const,
     models: () => ["billing", "models"] as const,
+    // Everything an organization reads of its billing.
+    all: (orgId: NullableId) => [orgId, "billing"] as const,
     allUsage: (orgId: NullableId) => [orgId, "billing", "usage"] as const,
     usage: (orgId: NullableId, interval: string, since?: string) =>
       [orgId, "billing", "usage", interval, since] as const,

@@ -67,6 +67,13 @@ export function balanceDue(invoice: Invoice) {
   return Math.max(0, Math.round((invoice.subtotal - paid) * 100) / 100);
 }
 
+/** What the organization owes in all: its unpaid invoices. */
+export function outstanding(invoices: Invoice[]) {
+  return invoices
+    .filter((invoice) => invoice.status === "issued")
+    .reduce((sum, invoice) => sum + balanceDue(invoice), 0);
+}
+
 export function invoiceStatus(invoice: Invoice, t: Translate) {
   switch (invoice.status) {
     case "paid":
@@ -78,9 +85,9 @@ export function invoiceStatus(invoice: Invoice, t: Translate) {
   }
 }
 
-/** The plan first, its discount under it, then what was used past it. */
+/** The plan first, its discount under it, then upgrades and extra use. */
 export function sortedItems(invoice: Pick<Invoice, "invoices_items">) {
-  const order = ["plan", "discount", "overage", "credit"];
+  const order = ["plan", "discount", "upgrade", "overage", "credit"];
   return [...invoice.invoices_items].sort(
     (a, b) => order.indexOf(a.type) - order.indexOf(b.type),
   );
@@ -88,6 +95,9 @@ export function sortedItems(invoice: Pick<Invoice, "invoices_items">) {
 
 export function itemTitle(item: Item, t: Translate) {
   if (item.type === "plan") return `${t("Plan")} ${planName(item.plan_id!)}`;
+  if (item.type === "upgrade") {
+    return `${t("Mejora a")} ${planName(item.plan_id!)}`;
+  }
   if (item.type === "discount") return t("Bonificación");
   if (item.type === "credit") return t("Crédito");
   switch (item.product_id) {
@@ -135,6 +145,14 @@ export function paymentMethod(method: string | null, t: Translate) {
       return t("Tarjeta");
     case "paddle":
       return "Paddle";
+    case "paypal":
+      return "PayPal";
+    case "apple_pay":
+      return "Apple Pay";
+    case "google_pay":
+      return "Google Pay";
+    case "pix":
+      return "Pix";
     default:
       return method ?? t("Pago");
   }

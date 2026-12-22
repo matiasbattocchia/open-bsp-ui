@@ -6,6 +6,7 @@ import SectionBody from "@/components/SectionBody";
 import SectionFooter from "@/components/SectionFooter";
 import SectionHeader from "@/components/SectionHeader";
 import SectionItem from "@/components/SectionItem";
+import CheckoutNote from "@/components/billing/CheckoutNote";
 import InvoiceItems, { AmountRow } from "@/components/billing/InvoiceItems";
 import { countryName } from "@/components/billing/countries";
 import {
@@ -15,6 +16,7 @@ import {
   billingPeriod,
   invoiceStatus,
   money,
+  outstanding,
   paymentMethod,
   paymentStatus,
 } from "@/components/billing/invoice";
@@ -22,6 +24,7 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { useCurrentAgent } from "@/queries/useAgents";
 import {
   useAccount,
+  useCheckout,
   useInvoices,
   useReissueInvoice,
 } from "@/queries/useBilling";
@@ -33,8 +36,9 @@ export const Route = createFileRoute("/_auth/settings/billing/$invoiceId/")({
 
 /**
  * An invoice: who it is made out to, its lines and the payments made to it,
- * each a receipt. An owner reissues an unpaid one when the billing details
- * changed after it was issued.
+ * each a receipt. An owner pays an unpaid one, with any other the
+ * organization owes, and reissues it when the billing details changed after it
+ * was issued.
  */
 function InvoicePage() {
   const { translate: t } = useTranslation();
@@ -45,6 +49,7 @@ function InvoicePage() {
   const { data: account } = useAccount();
   const { data: agent } = useCurrentAgent();
   const reissue = useReissueInvoice();
+  const checkout = useCheckout();
   const invoice = invoices?.find((i) => i.id === invoiceId);
 
   if (!invoice) return <SectionHeader title={t("Factura")} />;
@@ -173,34 +178,46 @@ function InvoicePage() {
           ))}
       </SectionBody>
 
-      {canReissue && (
+      {agent?.role === "owner" && due > 0 && (
         <SectionFooter>
-          <p className="hint">
-            {t(
-              "Los datos de facturación cambiaron después de emitirla. Reemitirla la anula y emite otra con los datos actuales, los mismos conceptos y un número nuevo.",
-            )}
-          </p>
-          {reissue.error && (
-            <FormError>{t("No se pudo reemitir la factura")}</FormError>
+          {canReissue && (
+            <>
+              <p className="hint">
+                {t(
+                  "Los datos de facturación cambiaron después de emitirla. Reemitirla la anula y emite otra con los datos actuales, los mismos conceptos y un número nuevo.",
+                )}
+              </p>
+              {reissue.error && (
+                <FormError>{t("No se pudo reemitir la factura")}</FormError>
+              )}
+              <Button
+                className="secondary"
+                loading={reissue.isPending}
+                confirm={t("Anular y reemitir")}
+                onClick={() =>
+                  reissue.mutate(invoice.id, {
+                    onSuccess: (newId) =>
+                      newId &&
+                      navigate({
+                        to: "/settings/billing/$invoiceId",
+                        params: { invoiceId: newId },
+                        hash: (prevHash) => prevHash!,
+                        replace: true,
+                      }),
+                  })
+                }
+              >
+                {t("Reemitir con los datos actuales")}
+              </Button>
+            </>
           )}
+          <CheckoutNote checkout={checkout} />
           <Button
             className="primary"
-            loading={reissue.isPending}
-            confirm={t("Anular y reemitir")}
-            onClick={() =>
-              reissue.mutate(invoice.id, {
-                onSuccess: (newId) =>
-                  newId &&
-                  navigate({
-                    to: "/settings/billing/$invoiceId",
-                    params: { invoiceId: newId },
-                    hash: (prevHash) => prevHash!,
-                    replace: true,
-                  }),
-              })
-            }
+            loading={checkout.isPending}
+            onClick={() => checkout.mutate(undefined)}
           >
-            {t("Reemitir con los datos actuales")}
+            {`${t("Pagar")} ${money(outstanding(invoices ?? []), invoice.currency)}`}
           </Button>
         </SectionFooter>
       )}

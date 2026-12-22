@@ -3,6 +3,7 @@ import { quotaStatus } from "@/components/usage/quota";
 import { invokeFunction, supabase } from "@/supabase/client";
 import useBoundStore from "@/stores/useBoundStore";
 import { queryKeys } from "./queryKeys";
+import { closePaddle, payAtPaddle } from "@/utils/paddle";
 
 export function useProducts() {
   return useQuery({
@@ -181,7 +182,8 @@ export function useScheduledPlanChange() {
  * Moves the organization to a plan, through the billing edge function: a
  * cheaper one when the billing cycle ends; the current one cancels the change
  * waiting.
- * An upgrade is refused until there is checkout.
+ * An upgrade between paid plans takes effect at once, and goes on the next
+ * invoice; a move from a free one is paid first (useCheckout).
  */
 export function useChangePlan() {
   const orgId = useBoundStore((state) => state.ui.activeOrgId);
@@ -197,15 +199,76 @@ export function useChangePlan() {
       });
     },
     onSuccess: () =>
-      Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.billing.scheduledChange(orgId),
-        }),
-        // It charges the plan the next cycle starts on.
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.billing.upcomingInvoice(orgId),
-        }),
-      ]),
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.billing.all(orgId),
+      }),
+  });
+}
+
+/** The HTTP status an edge function refused a request with. */
+export function functionStatus(error: Error | null) {
+  return (error as { context?: Response } | null)?.context?.status;
+}
+
+/**
+ * Pays at Paddle: every unpaid invoice of the organization and, given a plan,
+ * its move from a free one to it. The payment is made by Paddle's word to the
+ * API, moments after the checkout says so, and this waits for it: "paid" once
+ * it is recorded, "confirming" when it takes long, "closed" when nothing was
+ * paid.
+ */
+export function useCheckout() {
+  const orgId = useBoundStore((state) => state.ui.activeOrgId);
+  const user = useBoundStore((state) => state.ui.user);
+  const language = useBoundStore((state) => state.ui.language);
+  const { data: account } = useAccount();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (plan_id?: string) => {
+      if (!orgId) throw new Error("No active organization");
+
+      const checkout = await invokeFunction<{
+        transaction_id: string;
+        client_token: string;
+      }>("billing/checkout", {
+        method: "POST",
+        body: { organization_id: orgId, plan_id },
+      });
+
+      const paid = await payAtPaddle({
+        ...checkout!,
+        email: account?.paddle_customer_id
+          ? undefined
+          : (account?.email ?? user?.email),
+        language,
+      });
+
+      if (!paid) return "closed" as const;
+
+      for (let attempt = 0; attempt < 30; attempt++) {
+        const { count } = await supabase
+          .schema("billing")
+          .from("payments")
+          .select("id", { count: "exact", head: true })
+          .eq("organization_id", orgId)
+          .eq("external_id", checkout!.transaction_id)
+          .throwOnError();
+
+        if (count) return "paid" as const;
+        await new Promise((resolve) => setTimeout(resolve, 2000));
+      }
+
+      return "confirming" as const;
+    },
+    onSuccess: async (result) => {
+      if (result === "closed") return;
+
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.billing.all(orgId),
+      });
+      closePaddle();
+    },
   });
 }
 
