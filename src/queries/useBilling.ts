@@ -197,9 +197,15 @@ export function useChangePlan() {
       });
     },
     onSuccess: () =>
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.billing.scheduledChange(orgId),
-      }),
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.billing.scheduledChange(orgId),
+        }),
+        // It charges the plan the next cycle starts on.
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.billing.upcomingInvoice(orgId),
+        }),
+      ]),
   });
 }
 
@@ -259,7 +265,7 @@ export function useUpdateAccount() {
 
 /**
  * The organization's invoices, newest first, with their lines and payments.
- * Every member reads them, once issued: a draft is still being reviewed.
+ * Every member reads them.
  */
 export function useInvoices() {
   const orgId = useBoundStore((state) => state.ui.activeOrgId);
@@ -283,6 +289,32 @@ export function useInvoices() {
 export type Invoice = NonNullable<
   ReturnType<typeof useInvoices>["data"]
 >[number];
+
+/**
+ * Where the current cycle's invoice is heading, or null when it would charge
+ * nothing: what it would be with nothing more used. It is issued the day the
+ * cycle ends (`period_end`).
+ */
+export function useUpcomingInvoice() {
+  const orgId = useBoundStore((state) => state.ui.activeOrgId);
+
+  return useQuery({
+    queryKey: queryKeys.billing.upcomingInvoice(orgId),
+    queryFn: async () =>
+      await supabase
+        .schema("billing")
+        .rpc("upcoming_invoice", { _organization_id: orgId! })
+        .maybeSingle()
+        .throwOnError(),
+    enabled: !!orgId,
+    // Its lines are invoice lines, not written yet.
+    select: ({ data }) =>
+      data && {
+        ...data,
+        invoices_items: data.items as unknown as Invoice["invoices_items"],
+      },
+  });
+}
 
 /**
  * Reissues an unpaid invoice to the account as it is now: the invoice is

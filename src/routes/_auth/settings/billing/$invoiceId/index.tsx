@@ -1,11 +1,12 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { BadgePercent, Banknote, CreditCard, Receipt } from "lucide-react";
+import { Banknote, Receipt } from "lucide-react";
 import Button from "@/components/Button";
 import FormError from "@/components/FormError";
 import SectionBody from "@/components/SectionBody";
 import SectionFooter from "@/components/SectionFooter";
 import SectionHeader from "@/components/SectionHeader";
 import SectionItem from "@/components/SectionItem";
+import InvoiceItems, { AmountRow } from "@/components/billing/InvoiceItems";
 import { countryName } from "@/components/billing/countries";
 import {
   balanceDue,
@@ -13,14 +14,10 @@ import {
   billingDay,
   billingPeriod,
   invoiceStatus,
-  itemDetail,
-  itemTitle,
   money,
   paymentMethod,
   paymentStatus,
-  sortedItems,
 } from "@/components/billing/invoice";
-import { ProductIcon } from "@/components/usage/QuotaItem";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useCurrentAgent } from "@/queries/useAgents";
 import {
@@ -66,13 +63,6 @@ function InvoicePage() {
     (account.name !== invoice.bill_to_name ||
       account.tax_id !== invoice.bill_to_tax_id ||
       account.country !== invoice.bill_to_country);
-  // A row's amount on its right, as on a receipt.
-  const row = (label: string, amount: string) => (
-    <div className="flex justify-between gap-[12px]">
-      <span className="truncate">{label}</span>
-      <span className="shrink-0">{amount}</span>
-    </div>
-  );
 
   return (
     <>
@@ -92,8 +82,7 @@ function InvoicePage() {
           </span>
           <span className="text-[14px] text-muted-foreground">
             {[
-              invoice.issued_at &&
-                `${t("Emitida el")} ${billingDay(invoice.issued_at)}`,
+              `${t("Emitida el")} ${billingDay(invoice.issued_at)}`,
               invoice.period_start &&
                 invoice.period_end &&
                 `${t("Período")} ${billingPeriod(invoice.period_start, invoice.period_end)}`,
@@ -140,27 +129,7 @@ function InvoicePage() {
           </div>
         )}
 
-        {sortedItems(invoice).map((item) => (
-          <SectionItem
-            key={item.id}
-            title={row(
-              itemTitle(item, t),
-              money(item.amount, invoice.currency),
-            )}
-            description={itemDetail(item, invoice.currency)}
-            aside={
-              <div className="p-[8px] text-muted-foreground">
-                {item.product_id ? (
-                  <ProductIcon productId={item.product_id} />
-                ) : item.type === "discount" ? (
-                  <BadgePercent className="w-[24px] h-[24px]" />
-                ) : (
-                  <CreditCard className="w-[24px] h-[24px]" />
-                )}
-              </div>
-            }
-          />
-        ))}
+        <InvoiceItems invoice={invoice} />
 
         <div className="label px-[10px] pt-[16px] mb-0!">{t("Pagos")}</div>
 
@@ -175,10 +144,12 @@ function InvoicePage() {
           .map((payment) => (
             <SectionItem
               key={payment.id}
-              title={row(
-                paymentMethod(payment.method, t),
-                money(payment.amount, invoice.currency),
-              )}
+              title={
+                <AmountRow
+                  label={paymentMethod(payment.method, t)}
+                  amount={money(payment.amount, invoice.currency)}
+                />
+              }
               description={[
                 billingDay(payment.created_at),
                 paymentStatus(payment, t),

@@ -50,6 +50,7 @@ import { Route as AuthSettingsPlansPlanIdRouteImport } from './routes/_auth/sett
 import { Route as AuthSettingsOrganizationNewRouteImport } from './routes/_auth/settings/organization/new'
 import { Route as AuthSettingsMembersNewRouteImport } from './routes/_auth/settings/members/new'
 import { Route as AuthSettingsMembersMemberIdRouteImport } from './routes/_auth/settings/members/$memberId'
+import { Route as AuthSettingsBillingUpcomingRouteImport } from './routes/_auth/settings/billing/upcoming'
 import { Route as AuthSettingsBillingAccountRouteImport } from './routes/_auth/settings/billing/account'
 import { Route as AuthSettingsApiKeysNewRouteImport } from './routes/_auth/settings/api-keys/new'
 import { Route as AuthSettingsApiKeysApiKeyIdRouteImport } from './routes/_auth/settings/api-keys/$apiKeyId'
@@ -292,6 +293,12 @@ const AuthSettingsMembersMemberIdRoute =
     path: '/settings/members/$memberId',
     getParentRoute: () => AuthRoute,
   } as any)
+const AuthSettingsBillingUpcomingRoute =
+  AuthSettingsBillingUpcomingRouteImport.update({
+    id: '/settings/billing/upcoming',
+    path: '/settings/billing/upcoming',
+    getParentRoute: () => AuthRoute,
+  } as any)
 const AuthSettingsBillingAccountRoute =
   AuthSettingsBillingAccountRouteImport.update({
     id: '/settings/billing/account',
@@ -477,6 +484,7 @@ export interface FileRoutesByFullPath {
   '/settings/api-keys/$apiKeyId': typeof AuthSettingsApiKeysApiKeyIdRoute
   '/settings/api-keys/new': typeof AuthSettingsApiKeysNewRoute
   '/settings/billing/account': typeof AuthSettingsBillingAccountRoute
+  '/settings/billing/upcoming': typeof AuthSettingsBillingUpcomingRoute
   '/settings/members/$memberId': typeof AuthSettingsMembersMemberIdRoute
   '/settings/members/new': typeof AuthSettingsMembersNewRoute
   '/settings/organization/new': typeof AuthSettingsOrganizationNewRoute
@@ -544,6 +552,7 @@ export interface FileRoutesByTo {
   '/settings/api-keys/$apiKeyId': typeof AuthSettingsApiKeysApiKeyIdRoute
   '/settings/api-keys/new': typeof AuthSettingsApiKeysNewRoute
   '/settings/billing/account': typeof AuthSettingsBillingAccountRoute
+  '/settings/billing/upcoming': typeof AuthSettingsBillingUpcomingRoute
   '/settings/members/$memberId': typeof AuthSettingsMembersMemberIdRoute
   '/settings/members/new': typeof AuthSettingsMembersNewRoute
   '/settings/organization/new': typeof AuthSettingsOrganizationNewRoute
@@ -613,6 +622,7 @@ export interface FileRoutesById {
   '/_auth/settings/api-keys/$apiKeyId': typeof AuthSettingsApiKeysApiKeyIdRoute
   '/_auth/settings/api-keys/new': typeof AuthSettingsApiKeysNewRoute
   '/_auth/settings/billing/account': typeof AuthSettingsBillingAccountRoute
+  '/_auth/settings/billing/upcoming': typeof AuthSettingsBillingUpcomingRoute
   '/_auth/settings/members/$memberId': typeof AuthSettingsMembersMemberIdRoute
   '/_auth/settings/members/new': typeof AuthSettingsMembersNewRoute
   '/_auth/settings/organization/new': typeof AuthSettingsOrganizationNewRoute
@@ -682,6 +692,7 @@ export interface FileRouteTypes {
     | '/settings/api-keys/$apiKeyId'
     | '/settings/api-keys/new'
     | '/settings/billing/account'
+    | '/settings/billing/upcoming'
     | '/settings/members/$memberId'
     | '/settings/members/new'
     | '/settings/organization/new'
@@ -749,6 +760,7 @@ export interface FileRouteTypes {
     | '/settings/api-keys/$apiKeyId'
     | '/settings/api-keys/new'
     | '/settings/billing/account'
+    | '/settings/billing/upcoming'
     | '/settings/members/$memberId'
     | '/settings/members/new'
     | '/settings/organization/new'
@@ -817,6 +829,7 @@ export interface FileRouteTypes {
     | '/_auth/settings/api-keys/$apiKeyId'
     | '/_auth/settings/api-keys/new'
     | '/_auth/settings/billing/account'
+    | '/_auth/settings/billing/upcoming'
     | '/_auth/settings/members/$memberId'
     | '/_auth/settings/members/new'
     | '/_auth/settings/organization/new'
@@ -1151,6 +1164,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthSettingsMembersMemberIdRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/_auth/settings/billing/upcoming': {
+      id: '/_auth/settings/billing/upcoming'
+      path: '/settings/billing/upcoming'
+      fullPath: '/settings/billing/upcoming'
+      preLoaderRoute: typeof AuthSettingsBillingUpcomingRouteImport
+      parentRoute: typeof AuthRoute
+    }
     '/_auth/settings/billing/account': {
       id: '/_auth/settings/billing/account'
       path: '/settings/billing/account'
@@ -1356,6 +1376,7 @@ interface AuthRouteChildren {
   AuthSettingsApiKeysApiKeyIdRoute: typeof AuthSettingsApiKeysApiKeyIdRoute
   AuthSettingsApiKeysNewRoute: typeof AuthSettingsApiKeysNewRoute
   AuthSettingsBillingAccountRoute: typeof AuthSettingsBillingAccountRoute
+  AuthSettingsBillingUpcomingRoute: typeof AuthSettingsBillingUpcomingRoute
   AuthSettingsMembersMemberIdRoute: typeof AuthSettingsMembersMemberIdRoute
   AuthSettingsMembersNewRoute: typeof AuthSettingsMembersNewRoute
   AuthSettingsOrganizationNewRoute: typeof AuthSettingsOrganizationNewRoute
@@ -1417,6 +1438,7 @@ const AuthRouteChildren: AuthRouteChildren = {
   AuthSettingsApiKeysApiKeyIdRoute: AuthSettingsApiKeysApiKeyIdRoute,
   AuthSettingsApiKeysNewRoute: AuthSettingsApiKeysNewRoute,
   AuthSettingsBillingAccountRoute: AuthSettingsBillingAccountRoute,
+  AuthSettingsBillingUpcomingRoute: AuthSettingsBillingUpcomingRoute,
   AuthSettingsMembersMemberIdRoute: AuthSettingsMembersMemberIdRoute,
   AuthSettingsMembersNewRoute: AuthSettingsMembersNewRoute,
   AuthSettingsOrganizationNewRoute: AuthSettingsOrganizationNewRoute,

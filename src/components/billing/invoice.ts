@@ -79,7 +79,7 @@ export function invoiceStatus(invoice: Invoice, t: Translate) {
 }
 
 /** The plan first, its discount under it, then what was used past it. */
-export function sortedItems(invoice: Invoice) {
+export function sortedItems(invoice: Pick<Invoice, "invoices_items">) {
   const order = ["plan", "discount", "overage", "credit"];
   return [...invoice.invoices_items].sort(
     (a, b) => order.indexOf(a.type) - order.indexOf(b.type),
