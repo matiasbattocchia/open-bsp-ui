@@ -1,3 +1,9 @@
+# Prices and policies are on the site.
+/pricing https://openbsp.dev/pricing/ 302
+/terms https://openbsp.dev/terms/ 302
+/privacy-policy https://openbsp.dev/privacy-policy/ 302
+/refund-policy https://openbsp.dev/refund-policy/ 302
+
 # Onboarding links: the app, from an index.html in a neutral voice that link
 # previews read (written by the onboard-pages plugin in vite.config.ts).
 /onboard/whatsapp/* /onboard-whatsapp 200

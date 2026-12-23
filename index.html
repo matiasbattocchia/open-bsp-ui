@@ -52,9 +52,50 @@
       name="twitter:image"
       content="https://web.openbsp.dev/logo-512x512.png"
     />
+
+    <style>
+      @media (scripting: enabled) {
+        #intro {
+          display: none;
+        }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- What the login page says, for readers that don't run the app (payment
+           reviews, search engines). The app takes its place. -->
+      <main id="intro">
+        <h1>OpenBSP</h1>
+        <p>
+          Answer your customers on WhatsApp, Instagram and TikTok from one
+          place, by hand or with AI agents.
+        </p>
+        <h2>What you get</h2>
+        <ul>
+          <li>One shared inbox for your team, on the web</li>
+          <li>AI agents that answer for you, with your instructions</li>
+          <li>An API and webhooks to connect your own systems</li>
+        </ul>
+        <h2>Pricing</h2>
+        <p>
+          Free to start, no credit card required. Plans from $5 a month. See
+          <a href="https://openbsp.dev/pricing/">all plans and prices</a>.
+        </p>
+        <p><a href="/login">Sign in or create an account</a></p>
+        <p>
+          <a href="https://openbsp.dev/">About OpenBSP</a>
+          <a href="https://openbsp.dev/terms/">Terms of Service</a>
+          <a href="https://openbsp.dev/privacy-policy/">Privacy Policy</a>
+          <a href="https://openbsp.dev/refund-policy/">Refund Policy</a>
+          <a href="mailto:support@openbsp.dev">support@openbsp.dev</a>
+        </p>
+        <p>
+          Payments are processed by Paddle.com, the Merchant of Record for all
+          our orders.
+        </p>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -28,8 +28,13 @@ function onboardPages(): Plugin {
     closeBundle() {
       const index = fs.readFileSync(path.join(outDir, "index.html"), "utf8");
 
-      // The app's branding: icons, manifest, theme color, previews.
+      // The app's branding: icons, manifest, theme color, previews, and what
+      // the page says of OpenBSP before the app runs.
       const branding = index
+        .replace(
+          /(<div id="root">)[\s\S]*?<main id="intro">[\s\S]*?<\/main>\s*/,
+          "$1",
+        )
         .replace(/<!-- (?:Open Graph|Twitter Card)[^>]*-->\s*/g, "")
         .replace(
           /<meta\s[^>]*(?:name|property)="(?:description|theme-color|og:[^"]*|twitter:[^"]*)"[^>]*>\s*/g,
