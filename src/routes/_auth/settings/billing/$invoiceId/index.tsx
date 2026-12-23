@@ -17,7 +17,6 @@ import {
   invoiceStatus,
   isBeingCharged,
   money,
-  outstanding,
   paymentMethod,
   paymentStatus,
 } from "@/components/billing/invoice";
@@ -37,9 +36,8 @@ export const Route = createFileRoute("/_auth/settings/billing/$invoiceId/")({
 
 /**
  * An invoice: who it is made out to, its lines and the payments made to it,
- * each a receipt. An owner pays an unpaid one, with any other the
- * organization owes, unless its charge is on its way; and reissues it when the
- * billing details changed after it was issued.
+ * each a receipt. An owner pays an unpaid one, unless its charge is on its way;
+ * and reissues it when the billing details changed after it was issued.
  */
 function InvoicePage() {
   const { translate: t } = useTranslation();
@@ -225,9 +223,9 @@ function InvoicePage() {
               <Button
                 className="primary"
                 loading={checkout.isPending}
-                onClick={() => checkout.mutate(undefined)}
+                onClick={() => checkout.mutate({ invoice_id: invoice.id })}
               >
-                {`${t("Pagar")} ${money(outstanding(invoices ?? []), invoice.currency)}`}
+                {`${t("Pagar")} ${money(due, invoice.currency)}`}
               </Button>
             </>
           )}

@@ -4,8 +4,9 @@ import SectionBody from "@/components/SectionBody";
 import SectionFooter from "@/components/SectionFooter";
 import SectionHeader from "@/components/SectionHeader";
 import SectionItem from "@/components/SectionItem";
-import CheckoutNote from "@/components/billing/CheckoutNote";
-import { money, outstanding } from "@/components/billing/invoice";
+import CheckoutNote, { BlockedNote } from "@/components/billing/CheckoutNote";
+import InvoiceItems, { AmountRow } from "@/components/billing/InvoiceItems";
+import { money } from "@/components/billing/invoice";
 import { ProductIcon } from "@/components/usage/QuotaItem";
 import { translateProductName } from "@/components/usage/quota";
 import {
@@ -18,15 +19,14 @@ import {
 import { useTranslation } from "@/hooks/useTranslation";
 import { useCurrentAgent } from "@/queries/useAgents";
 import {
-  functionStatus,
   useChangePlan,
   useCheckout,
-  useInvoices,
   usePlans,
   useProducts,
   useScheduledPlanChange,
   useSubscription,
   useTiers,
+  useUpgradeInvoice,
 } from "@/queries/useBilling";
 import FormError from "@/components/FormError";
 
@@ -43,7 +43,7 @@ function PlanDetail() {
   const { data: subscription } = useSubscription();
   const { data: agent } = useCurrentAgent();
   const { data: scheduled } = useScheduledPlanChange();
-  const { data: invoices } = useInvoices();
+  const { data: upgrade } = useUpgradeInvoice(planId);
   const changePlan = useChangePlan();
   const checkout = useCheckout();
 
@@ -55,10 +55,6 @@ function PlanDetail() {
   const current = plans?.find((p) => p.id === subscription.plan_id);
   const isCurrent = plan.id === current?.id;
   const isUpgrade = plan.price > (current?.price ?? 0);
-  // Moving off a free plan is paid upfront, with what is owed from before;
-  // an upgrade between paid plans goes on the next invoice.
-  const isCheckout = isUpgrade && !current?.price;
-  const owed = outstanding(invoices ?? []);
   const tier = planTier(
     plan.min_tier,
     isCurrent || isUpgrade ? (subscription.tiers?.level ?? 0) : 0,
@@ -68,8 +64,8 @@ function PlanDetail() {
   const price = planPrice(plan, t);
   // A plan is money: the owner's call, like API keys and webhooks.
   const isOwner = agent?.role === "owner";
-  // The change waiting for the 1st, when it is this page's to show: from the
-  // current plan or to this one.
+  // The change waiting for the cycle's end, when it is this page's to show:
+  // from the current plan or to this one.
   const pending =
     scheduled && (isCurrent || scheduled.to_plan_id === plan.id)
       ? scheduled
@@ -131,6 +127,14 @@ function PlanDetail() {
             />
           );
         })}
+
+        {/* An upgrade settles the plan in force: what it charges besides the
+            new one, or takes off. The total is in the footer. */}
+        {upgrade && !upgrade.blocked && upgrade.invoices_items.length > 1 && (
+          <div className="mt-[8px] pt-[8px] border-t border-border">
+            <InvoiceItems invoice={upgrade} />
+          </div>
+        )}
       </SectionBody>
 
       {pending ? (
@@ -147,50 +151,41 @@ function PlanDetail() {
             {t("Cancelar el cambio")}
           </Button>
         </SectionFooter>
-      ) : isCurrent ? null : isCheckout ? (
+      ) : isCurrent ? null : isUpgrade ? (
         <SectionFooter>
-          <p className="hint">
-            {t("Se renueva cada mes con el mismo medio de pago.")}
-          </p>
-          {owed > 0 && (
-            <p className="hint">
-              {`${t("Incluye lo que quedó sin pagar:")} ${money(owed, plan.currency)}`}
-            </p>
+          {upgrade?.blocked ? (
+            <BlockedNote blocked={upgrade.blocked} />
+          ) : (
+            <>
+              {upgrade && (
+                <div className="text-[16px] text-foreground">
+                  <AmountRow
+                    label={t("Lo que pagás hoy")}
+                    amount={money(upgrade.subtotal, upgrade.currency)}
+                  />
+                </div>
+              )}
+              <p className="hint">
+                {t(
+                  "Empieza hoy y se renueva cada mes con el mismo medio de pago.",
+                )}
+              </p>
+              <CheckoutNote checkout={checkout} />
+              <Button
+                type="button"
+                className="primary"
+                onClick={() => checkout.mutate({ plan_id: plan.id })}
+                loading={checkout.isPending}
+                disabled={!isOwner}
+                disabledReason={t("Requiere permisos de propietario")}
+              >
+                {`${t("Mejorar a")} ${name}`}
+              </Button>
+            </>
           )}
-          <CheckoutNote checkout={checkout} />
-          <Button
-            type="button"
-            className="primary"
-            onClick={() => checkout.mutate(plan.id)}
-            loading={checkout.isPending}
-            disabled={!isOwner}
-            disabledReason={t("Requiere permisos de propietario")}
-          >
-            {`${t("Mejorar a")} ${name}`}
-          </Button>
-        </SectionFooter>
-      ) : isUpgrade ? (
-        <SectionFooter>
-          <p className="hint">
-            {t(
-              "Empieza ahora. La diferencia por los días que quedan del período va en la próxima factura.",
-            )}
-          </p>
-          <PlanChangeError error={changePlan.error} />
-          <Button
-            type="button"
-            className="primary"
-            onClick={() => changePlan.mutate(plan.id)}
-            loading={changePlan.isPending}
-            disabled={!isOwner}
-            disabledReason={t("Requiere permisos de propietario")}
-            confirm={t("¿Mejorar ahora?")}
-          >
-            {`${t("Mejorar a")} ${name}`}
-          </Button>
         </SectionFooter>
       ) : (
-        // A downgrade waits for the 1st, when the month's usage starts over.
+        // A downgrade waits for the cycle's end, when its usage starts over.
         <SectionFooter>
           <PlanChangeError error={changePlan.error} />
           <Button
@@ -214,11 +209,5 @@ function PlanChangeError({ error }: { error: Error | null }) {
   const { translate: t } = useTranslation();
   if (!error) return null;
 
-  return (
-    <FormError>
-      {functionStatus(error) === 402
-        ? t("Hay una factura sin pagar: pagala primero en Facturación.")
-        : t("No se pudo cambiar el plan")}
-    </FormError>
-  );
+  return <FormError>{t("No se pudo cambiar el plan")}</FormError>;
 }

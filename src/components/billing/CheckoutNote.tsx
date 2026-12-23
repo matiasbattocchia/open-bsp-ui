@@ -44,11 +44,27 @@ export default function CheckoutNote({
     );
   }
 
+  switch (functionStatus(checkout.error)) {
+    case 402:
+      return <BlockedNote blocked="partly_paid" />;
+    case 409:
+      return <BlockedNote blocked="charging" />;
+    default:
+      return <FormError>{t("No se pudo abrir el pago")}</FormError>;
+  }
+}
+
+/** Why a payment has to wait (billing.upgrade_invoice's `blocked`). */
+export function BlockedNote({ blocked }: { blocked: string }) {
+  const { translate: t } = useTranslation();
+
   return (
     <FormError>
-      {functionStatus(checkout.error) === 409
-        ? t("Hay un cobro en curso: probá de nuevo en un rato.")
-        : t("No se pudo abrir el pago")}
+      {blocked === "partly_paid"
+        ? t(
+            "Hay una factura pagada en parte: pagá el resto primero en Facturación.",
+          )
+        : t("Hay un cobro en curso: probá de nuevo en un rato.")}
     </FormError>
   );
 }

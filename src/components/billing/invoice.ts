@@ -100,21 +100,25 @@ export function invoiceStatus(invoice: Invoice, t: Translate) {
   }
 }
 
-/** The plan first, its discount under it, then upgrades and extra use. */
+/**
+ * The newest period first, and in each the plan, its discount under it, then
+ * extra use: an upgrade's invoice has the new plan over what it settles.
+ */
 export function sortedItems(invoice: Pick<Invoice, "invoices_items">) {
-  const order = ["plan", "discount", "upgrade", "overage", "credit"];
+  const order = ["plan", "discount", "overage", "credit"];
   return [...invoice.invoices_items].sort(
-    (a, b) => order.indexOf(a.type) - order.indexOf(b.type),
+    (a, b) =>
+      (b.period_start ?? "").localeCompare(a.period_start ?? "") ||
+      order.indexOf(a.type) - order.indexOf(b.type),
   );
 }
 
 export function itemTitle(item: Item, t: Translate) {
   if (item.type === "plan") return `${t("Plan")} ${planName(item.plan_id!)}`;
-  if (item.type === "upgrade") {
-    return `${t("Mejora a")} ${planName(item.plan_id!)}`;
-  }
   if (item.type === "discount") return t("Bonificación");
-  if (item.type === "credit") return t("Crédito");
+  if (item.type === "credit") {
+    return `${t("Días sin usar de")} ${planName(item.plan_id!)}`;
+  }
   switch (item.product_id) {
     case "messages":
       return t("Mensajes adicionales");

@@ -105,6 +105,8 @@ export const queryKeys = {
     invoices: (orgId: NullableId) => [orgId, "billing", "invoices"] as const,
     upcomingInvoice: (orgId: NullableId) =>
       [orgId, "billing", "upcoming_invoice"] as const,
+    upgradeInvoice: (orgId: NullableId, planId: string) =>
+      [orgId, "billing", "upgrade_invoice", planId] as const,
   },
   metrics: {
     all: (orgId: NullableId) => [orgId, "metrics"] as const,

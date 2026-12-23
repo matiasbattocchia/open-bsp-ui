@@ -181,9 +181,7 @@ export function useScheduledPlanChange() {
 /**
  * Moves the organization to a plan, through the billing edge function: a
  * cheaper one when the billing cycle ends; the current one cancels the change
- * waiting.
- * An upgrade between paid plans takes effect at once, and goes on the next
- * invoice; a move from a free one is paid first (useCheckout).
+ * waiting. A pricier one is paid first (useCheckout).
  */
 export function useChangePlan() {
   const orgId = useBoundStore((state) => state.ui.activeOrgId);
@@ -211,12 +209,12 @@ export function functionStatus(error: Error | null) {
 }
 
 /**
- * Pays at Paddle: every unpaid invoice of the organization and, given a plan,
- * its move from a free one to it. The invoices that follow are charged there to
- * the same payment method. The payment is made by Paddle's word to the
- * API, moments after the checkout says so, and this waits for it: "paid" once
- * it is recorded, "confirming" when it takes long, "closed" when nothing was
- * paid.
+ * Pays an invoice at Paddle: an unpaid one, or the one of an upgrade to a plan
+ * (useUpgradeInvoice), calculated again as the checkout opens. The invoices
+ * that follow are charged there to the same payment method. The payment is
+ * made by Paddle's word to the API, moments after the checkout says so, and
+ * this waits for it: "paid" once it is recorded, "confirming" when it takes
+ * long, "closed" when nothing was paid.
  */
 export function useCheckout() {
   const orgId = useBoundStore((state) => state.ui.activeOrgId);
@@ -226,7 +224,7 @@ export function useCheckout() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (plan_id?: string) => {
+    mutationFn: async (pays: { plan_id: string } | { invoice_id: string }) => {
       if (!orgId) throw new Error("No active organization");
 
       const checkout = await invokeFunction<{
@@ -234,7 +232,7 @@ export function useCheckout() {
         client_token: string;
       }>("billing/checkout", {
         method: "POST",
-        body: { organization_id: orgId, plan_id },
+        body: { organization_id: orgId, ...pays },
       });
 
       const paid = await payAtPaddle({
@@ -375,6 +373,34 @@ export function useUpcomingInvoice() {
         .throwOnError(),
     enabled: !!orgId,
     // Its lines are invoice lines, not written yet.
+    select: ({ data }) =>
+      data && {
+        ...data,
+        invoices_items: data.items as unknown as Invoice["invoices_items"],
+      },
+  });
+}
+
+/**
+ * What moving to a pricier plan would charge now, or null for a plan that is
+ * not: the new plan, and what settles the one in force, unpaid invoices
+ * included. `blocked` says why it has to wait: an invoice is being charged
+ * (`charging`), or was paid in part (`partly_paid`).
+ */
+export function useUpgradeInvoice(planId: string) {
+  const orgId = useBoundStore((state) => state.ui.activeOrgId);
+
+  return useQuery({
+    queryKey: queryKeys.billing.upgradeInvoice(orgId, planId),
+    queryFn: async () =>
+      await supabase
+        .schema("billing")
+        .rpc("upgrade_invoice", { _organization_id: orgId!, _plan_id: planId })
+        .maybeSingle()
+        .throwOnError(),
+    enabled: !!orgId,
+    // It moves with every message.
+    staleTime: 0,
     select: ({ data }) =>
       data && {
         ...data,

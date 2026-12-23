@@ -2,7 +2,7 @@ import type { MouseEvent } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Receipt } from "lucide-react";
 import NoticeCard from "@/components/NoticeCard";
-import { money, outstanding } from "@/components/billing/invoice";
+import { balanceDue, money, outstanding } from "@/components/billing/invoice";
 import { changeDay, planName } from "@/components/plans/plan";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useCurrentAgent } from "@/queries/useAgents";
@@ -15,8 +15,9 @@ import {
 /**
  * A warning card, shaped like a quota's, for an invoice its owners have to
  * pay: what is owed and until when, or, once its last day went by, that the
- * organization moved to the free plan for it. Every member sees it; an owner
- * pays from it, or goes back to the plan it lost, which pays what is owed too.
+ * organization moved to the free plan for it, and all it owes. Every member
+ * sees it; an owner pays from it, or goes back to the plan it lost, which pays
+ * what is owed too.
  */
 export default function UnpaidInvoiceCard({ invoice }: { invoice: Invoice }) {
   const { translate: t } = useTranslation();
@@ -27,7 +28,6 @@ export default function UnpaidInvoiceCard({ invoice }: { invoice: Invoice }) {
 
   const isPaidPlan = (subscription?.plans?.price ?? 0) > 0;
   const lostPlanId = isPaidPlan ? null : invoice.ended_plan_id;
-  const owed = money(outstanding(invoices ?? []), invoice.currency);
 
   const openInvoice = () =>
     navigate({
@@ -69,8 +69,8 @@ export default function UnpaidInvoiceCard({ invoice }: { invoice: Invoice }) {
     >
       <p>
         {lostPlanId
-          ? `${t("Quedó sin pagar:")} ${owed}`
-          : `${t("Factura")} ${invoice.number}: ${owed}`}
+          ? `${t("Quedó sin pagar:")} ${money(outstanding(invoices ?? []), invoice.currency)}`
+          : `${t("Factura")} ${invoice.number}: ${money(balanceDue(invoice), invoice.currency)}`}
       </p>
       {!lostPlanId && (
         <p>
