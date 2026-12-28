@@ -12,6 +12,8 @@ import DocumentMessage from "./DocumentMessage";
 import ImageMessage from "./ImageMessage";
 import VideoMessage from "./VideoMessage";
 import PartsMessage from "./PartsMessage";
+import ContactsMessage from "./ContactsMessage";
+import LocationMessage from "./LocationMessage";
 import { mediaCategory, unsupportedLabel } from "./media";
 import StatusIcon from "./StatusIcon";
 import { MessageContext } from "./MessageContext";
@@ -859,6 +861,30 @@ function MessageContent(
       </>
     );
     text = true;
+  } else if (
+    props.message.content.type === "data" &&
+    props.message.content.kind === "contacts"
+  ) {
+    content = (
+      <ContactsMessage
+        contacts={props.message.content.data}
+        timestamp={props.message.timestamp}
+        status={direction === "outgoing" ? props.message.status : undefined}
+        direction={direction}
+      />
+    );
+  } else if (
+    props.message.content.type === "data" &&
+    props.message.content.kind === "location"
+  ) {
+    content = (
+      <LocationMessage
+        location={props.message.content.data}
+        timestamp={props.message.timestamp}
+        status={direction === "outgoing" ? props.message.status : undefined}
+        direction={direction}
+      />
+    );
   } else if (props.message.content.type === "parts") {
     // Several media in one message: a contact's attachments, or a carousel
     // the account posted. Downloaded at once while recent, as a photo is, and

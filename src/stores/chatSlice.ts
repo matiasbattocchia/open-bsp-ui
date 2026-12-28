@@ -142,6 +142,27 @@ type MediaLoad = {
   handledOnce?: boolean;
 };
 
+/**
+ * How far back a conversation's messages are loaded without holes: from the
+ * newest to `before`, or to its first when `done`. The store may hold older
+ * ones too, from the initial fetch, with others missing in between.
+ */
+export type ChatHistory = {
+  before?: { timestamp: string; id: string };
+  done?: boolean;
+  status: "idle" | "loading" | "error";
+};
+
+/**
+ * How far down an organization's list of chats is loaded: those with a message
+ * since `until`, or all of them when `done`.
+ */
+export type OlderChats = {
+  until?: string;
+  done?: boolean;
+  status: "idle" | "loading" | "error";
+};
+
 export type ChatState = {
   conversations: Map<string, ConversationRow>;
   // The caller's own agent id in the active org, and their per-conversation
@@ -152,6 +173,8 @@ export type ChatState = {
   // Per conversation, its messages waiting for their time (isScheduled),
   // soonest first.
   scheduled: Map<string, Map<string, MessageRow>>;
+  histories: Map<string, ChatHistory>;
+  olderChats: Map<string, OlderChats>;
   textDrafts: Map<string, string>;
   fileDrafts: Map<string, FileDraft[]>;
   replyDrafts: Map<string, ReplyDraft>;
@@ -173,6 +196,8 @@ export type ChatActions = {
     rows: { conversation_id: string; extra: ConversationAgentExtra | null }[],
   ) => void;
   pushMessages: (msgs: MessageRow[]) => void;
+  setHistory: (convId: string, history: ChatHistory) => void;
+  setOlderChats: (orgId: string, olderChats: OlderChats) => void;
   setMediaLoad: (messageId: string, mediaLoad: MediaLoad) => void;
   setConversationTextDraft: (convId: string, textDraft: string) => void;
   setConversationFileDrafts: (convId: string, drafts: FileDraft[]) => void;
@@ -207,6 +232,8 @@ export const createChatSlice: StateCreator<Partial<AppState>> = (
   membershipExtras: new Map(),
   messages: new Map(),
   scheduled: new Map(),
+  histories: new Map(),
+  olderChats: new Map(),
   textDrafts: new Map(),
   fileDrafts: new Map(),
   replyDrafts: new Map(),
@@ -360,7 +387,26 @@ export const createChatSlice: StateCreator<Partial<AppState>> = (
         messages.set(convId, sortedMessagesByConv);
       }
 
-      fileInChats(due, state.chat.conversations, messages);
+      // Pages come newest first: an answer may have loaded before the comment
+      // it answers, which says whose chat it is read in.
+      const comments = new Map<string, Set<string>>();
+      for (const msg of due) {
+        if (msg.content.kind !== "comment" || !msg.sender_address) continue;
+        if (!msg.external_id) continue;
+        const ids = comments.get(msg.conversation_id) ?? new Set();
+        comments.set(msg.conversation_id, ids.add(msg.external_id));
+      }
+      const answers: MessageRow[] = [];
+      for (const [convId, ids] of comments) {
+        for (const msg of messages.get(convId)?.values() ?? []) {
+          const answered = msg.content.re_message_id;
+          if (!msg.sender_address && answered && ids.has(answered)) {
+            answers.push(msg);
+          }
+        }
+      }
+
+      fileInChats([...due, ...answers], state.chat.conversations, messages);
 
       return {
         chat: {
@@ -369,6 +415,18 @@ export const createChatSlice: StateCreator<Partial<AppState>> = (
           scheduled,
         },
       };
+    }),
+  setHistory: (convId: string, history: ChatHistory) =>
+    set((state) => {
+      const histories = new Map(state.chat.histories);
+      histories.set(convId, history);
+      return { chat: { ...state.chat, histories } };
+    }),
+  setOlderChats: (orgId: string, older: OlderChats) =>
+    set((state) => {
+      const olderChats = new Map(state.chat.olderChats);
+      olderChats.set(orgId, older);
+      return { chat: { ...state.chat, olderChats } };
     }),
   setMediaLoad: (messageId: string, mediaLoad: MediaLoad) => {
     set((state) => {

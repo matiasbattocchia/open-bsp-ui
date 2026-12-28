@@ -4,6 +4,8 @@ import useBoundStore from "@/stores/useBoundStore";
 import { TickContext } from "@/contexts/useTick";
 import { isIncoming, isInternal, isTeamChat } from "@/supabase/client";
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 /**
  * How a conversation can be written to now. WhatsApp (Cloud API) and
  * Instagram give a window of 24 hours from the contact's last message, TikTok
@@ -57,29 +59,37 @@ export function useServiceWindow(convId: string | null | undefined) {
     if (!comment?.external_id) return false;
 
     const teamChat = isTeamChat(store.chat.conversations.get(id));
-    const messages = [...(store.chat.messages.get(id)?.values() || [])];
-    const words = messages.filter(
-      (msg) =>
-        isIncoming(msg, store.chat.ownAgentId, teamChat) &&
-        msg.content.kind !== "comment",
-    );
-    const openAt = (at: string) =>
-      words.some(
-        (word) =>
-          !dayjs(word.timestamp).isAfter(at) &&
-          dayjs(word.timestamp).add(24, "hour").isAfter(at),
-      );
+    const since = Date.parse(comment.timestamp);
 
-    return messages.some(
-      (msg) =>
+    // One pass, newest first, as this runs on every change of the store. A
+    // message of ours went out with the window open if the contact's last word
+    // before it was within 24 hours; the newest of ours since that word tells
+    // for the others.
+    let sent: number | undefined;
+    let wordAt: number | undefined;
+    for (const msg of store.chat.messages.get(id)?.values() || []) {
+      const at = Date.parse(msg.timestamp);
+      if (at <= since && sent === undefined) return false;
+      if (msg.content.kind === "comment") continue;
+
+      if (isIncoming(msg, store.chat.ownAgentId, teamChat)) {
+        if (sent !== undefined && sent >= at + DAY_MS) return true;
+        sent = undefined;
+        wordAt = at;
+      } else if (
+        sent === undefined &&
+        at > since &&
+        at !== wordAt &&
         msg.sender_address === null &&
         !isInternal(msg) &&
-        msg.content.kind !== "comment" &&
         msg.content.kind !== "reaction" &&
-        !(msg.status as { failed?: string } | null)?.failed &&
-        dayjs(msg.timestamp).isAfter(comment.timestamp) &&
-        !openAt(msg.timestamp),
-    );
+        !(msg.status as { failed?: string } | null)?.failed
+      ) {
+        sent = at;
+      }
+    }
+
+    return sent !== undefined;
   });
 
   // A publication has none, though its service gives one to a chat: with no
