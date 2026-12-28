@@ -1,9 +1,16 @@
+import { FunctionRegion } from "@supabase/supabase-js";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { invokeFunction, type OrganizationAddressRow } from "@/supabase/client";
 import useBoundStore from "@/stores/useBoundStore";
 import { queryKeys } from "./queryKeys";
 
 const FUNCTIONS_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1`;
+
+/**
+ * Where the functions that call TikTok run. Left to itself, a function runs in
+ * the region nearest the person, and TikTok refuses the ones in India (403).
+ */
+export const TIKTOK_REGION = FunctionRegion.UsEast1;
 
 /**
  * Builds the TikTok account holder authorize URL server-side (the client_key
@@ -50,6 +57,7 @@ export function useTikTokSignup() {
         "tiktok-management/signup",
         {
           method: "POST",
+          region: TIKTOK_REGION,
           body: { organization_id, ...payload },
         },
       );
@@ -72,6 +80,7 @@ export function useTikTokDisconnect() {
 
       return await invokeFunction<unknown>("tiktok-management/signup", {
         method: "DELETE",
+        region: TIKTOK_REGION,
         body: { organization_id, ...payload },
       });
     },

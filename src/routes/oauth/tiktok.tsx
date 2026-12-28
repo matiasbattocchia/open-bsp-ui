@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "@/hooks/useTranslation";
-import { useTikTokSignup } from "@/queries/useTikTokSignup";
+import { TIKTOK_REGION, useTikTokSignup } from "@/queries/useTikTokSignup";
 import OnboardLimitNotice from "@/components/OnboardLimitNotice";
 import OnboardLayout, {
   recallOnboardOrganization,
@@ -154,6 +154,7 @@ function OnboardCallback({ token }: { token: string }) {
       headers: {
         Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
         "Content-Type": "application/json",
+        "x-region": TIKTOK_REGION,
       },
       body: JSON.stringify({ token, code, redirect_uri }),
     })
