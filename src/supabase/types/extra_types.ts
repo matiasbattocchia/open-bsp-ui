@@ -327,6 +327,8 @@ export type WhatsAppContactAddressExtra = {
 // every field is present, empty when WhatsApp says nothing of it.
 export type WhatsAppWebProfile = {
   about: string;
+  // The name its person goes by; only on an account's own profile.
+  push_name?: string;
   verified_name: string; // a business's
   verified_level: string;
   picture_id: string; // WhatsApp's id of the picture

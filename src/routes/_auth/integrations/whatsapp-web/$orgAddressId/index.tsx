@@ -17,6 +17,7 @@ import { AccountPicture } from "@/components/AccountAvatar";
 import type { WhatsAppOrganizationAddressExtra } from "@/supabase/client";
 import { useCanConnectAccount } from "@/queries/useBilling";
 import {
+  accountName,
   activeIssue,
   ConnectionIssueCard,
   isWorking,
@@ -91,6 +92,18 @@ function WhatsAppWebDetails() {
             only connected accounts. */}
         {!isConnected && <AccountLimitAlert />}
         <form>
+          {accountName(integration) && (
+            <label>
+              <div className="label">{t("Nombre")}</div>
+              <input
+                type="text"
+                className="text"
+                value={accountName(integration)}
+                readOnly
+              />
+            </label>
+          )}
+
           <label>
             <div className="label">{t("Número de teléfono")}</div>
             <input
