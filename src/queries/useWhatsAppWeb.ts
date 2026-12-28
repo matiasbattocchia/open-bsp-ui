@@ -55,6 +55,7 @@ export function useStartWhatsAppWebSession() {
     mutationFn: async (payload: {
       phone_number?: string;
       agent_id?: string;
+      history_days: number;
     }) => {
       if (!organization_id) throw new Error("No active organization");
 

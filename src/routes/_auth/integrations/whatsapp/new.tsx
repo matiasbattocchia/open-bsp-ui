@@ -6,6 +6,9 @@ import SectionFooter from "@/components/SectionFooter";
 import WhatsAppIntegration from "@/components/WhatsAppIntegration";
 import { useTranslation } from "@/hooks/useTranslation";
 import ScopeToggle from "@/components/ScopeToggle";
+import HistoryToggle, {
+  DEFAULT_HISTORY_DAYS,
+} from "@/components/HistoryToggle";
 import { useConnectionScope } from "@/hooks/useConnectionScope";
 import AccountLimitAlert from "@/components/usage/AccountLimitAlert";
 import { useCanConnectAccount } from "@/queries/useBilling";
@@ -22,6 +25,9 @@ function WhatsAppNew() {
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [callbackUrl, setCallbackUrl] = useState("");
   const [verifyToken, setVerifyToken] = useState("");
+  const [historyDays, setHistoryDays] = useState(DEFAULT_HISTORY_DAYS);
+  // The messages then go to that URL, all the history Meta has included.
+  const ownCallback = !!callbackUrl.trim();
 
   const handleSuccess = (phone_number_id: string) => {
     void navigate({
@@ -66,6 +72,14 @@ function WhatsAppNew() {
             <div className="label">{t("Número")}</div>
             <ScopeToggle value={scope} onChange={setScope} isAdmin={isAdmin} />
           </label>
+
+          {!ownCallback && (
+            <HistoryToggle
+              value={historyDays}
+              onChange={setHistoryDays}
+              appOnly
+            />
+          )}
 
           <button
             type="button"
@@ -126,6 +140,7 @@ function WhatsAppNew() {
             callback_url: callbackUrl.trim() || undefined,
             verify_token: verifyToken.trim() || undefined,
             agent_id: agentId,
+            history_days: ownCallback ? undefined : historyDays,
           }}
         />
       </SectionFooter>

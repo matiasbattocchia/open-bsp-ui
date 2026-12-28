@@ -20,6 +20,9 @@ import {
 import { isValidPhoneNumber } from "@/utils/FormatUtils";
 import FormError from "@/components/FormError";
 import PillToggle from "@/components/PillToggle";
+import HistoryToggle, {
+  DEFAULT_HISTORY_DAYS,
+} from "@/components/HistoryToggle";
 
 export const Route = createFileRoute("/_auth/integrations/whatsapp-web/new")({
   // `reconnect` names a disconnected number to pair again, for the owner it
@@ -53,6 +56,7 @@ function WhatsAppWebNew() {
 
   const [method, setMethod] = useState<Method>("qr");
   const [phone, setPhone] = useState(reconnect ? `+${reconnect}` : "");
+  const [historyDays, setHistoryDays] = useState(DEFAULT_HISTORY_DAYS);
   const [sessionId, setSessionId] = useState<string | null>(null);
 
   const start = useStartWhatsAppWebSession();
@@ -81,6 +85,7 @@ function WhatsAppWebNew() {
         ...(method === "code" ? { phone_number: phone } : {}),
         // Absent pairs the organization's number.
         ...(agentId ? { agent_id: agentId } : {}),
+        history_days: historyDays,
       },
       { onSuccess: (data) => setSessionId(data.session_id) },
     );
@@ -149,6 +154,11 @@ function WhatsAppWebNew() {
                 isAdmin={isAdmin}
               />
             </label>
+          )}
+
+          {/* The phone hears it as the pairing starts */}
+          {!pairedPending && !start.isPending && (
+            <HistoryToggle value={historyDays} onChange={setHistoryDays} />
           )}
 
           {/* Method toggle - hidden while a pairing session is in progress */}

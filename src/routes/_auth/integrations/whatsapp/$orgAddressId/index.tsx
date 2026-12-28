@@ -348,6 +348,7 @@ function WhatsAppDetails() {
               callback_url: extra?.callback_url ?? undefined,
               verify_token: extra?.verify_token ?? undefined,
               agent_id: integration.agent_id ?? undefined,
+              history_days: extra?.history_days,
             }}
             onSuccess={(phone_number_id) =>
               navigate({

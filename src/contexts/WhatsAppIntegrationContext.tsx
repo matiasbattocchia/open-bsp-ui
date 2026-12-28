@@ -18,12 +18,15 @@ export type SignupPayload = {
   flow_type?: "only_waba" | "new_phone_number" | "existing_phone_number";
   callback_url?: string;
   verify_token?: string;
+  /** See HistoryToggle. */
+  history_days?: number;
 };
 
 export type SignupOptions = {
   callback_url?: string;
   verify_token?: string;
   agent_id?: string;
+  history_days?: number;
 };
 
 // Successful flow data. A coexistence finish may name only the WABA; the
@@ -229,6 +232,7 @@ export function WhatsAppIntegrationProvider({
               flow_type: sessionInfo.flow_type,
               callback_url: options?.callback_url || undefined,
               verify_token: options?.verify_token || undefined,
+              history_days: options?.history_days,
             };
 
             console.log("Sending signup payload:", payload); // Remove after testing

@@ -771,5 +771,12 @@
   "Búsquedas": "Searches",
   "Permisos nuevos": "New permissions",
   "OpenBSP los sumó después de que se conectó la cuenta. Volvé a conectarla para darlos.": "OpenBSP added them after the account was connected. Connect it again to grant them.",
-  "Permisos no otorgados": "Permissions not granted"
+  "Permisos no otorgados": "Permissions not granted",
+  "Historial a importar": "History to import",
+  "Nada": "None",
+  "1 mes": "1 month",
+  "3 meses": "3 months",
+  "6 meses": "6 months",
+  "Solo para números que ya usan la app WhatsApp Business.": "Only for numbers already using the WhatsApp Business app.",
+  "Se elige al conectar: para traer más después hay que desconectar el número y volver a conectarlo.": "Chosen when connecting: to bring more later, disconnect the number and connect it again."
 }

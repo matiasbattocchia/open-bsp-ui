@@ -771,5 +771,12 @@
   "Búsquedas": "Utafutaji",
   "Permisos nuevos": "Ruhusa mpya",
   "OpenBSP los sumó después de que se conectó la cuenta. Volvé a conectarla para darlos.": "OpenBSP iliziongeza baada ya akaunti kuunganishwa. Iunganishe tena ili kuzitoa.",
-  "Permisos no otorgados": "Ruhusa zisizotolewa"
+  "Permisos no otorgados": "Ruhusa zisizotolewa",
+  "Historial a importar": "Historia ya kuingiza",
+  "Nada": "Hakuna",
+  "1 mes": "Mwezi 1",
+  "3 meses": "Miezi 3",
+  "6 meses": "Miezi 6",
+  "Solo para números que ya usan la app WhatsApp Business.": "Kwa nambari zinazotumia tayari programu ya WhatsApp Business pekee.",
+  "Se elige al conectar: para traer más después hay que desconectar el número y volver a conectarlo.": "Huchaguliwa wakati wa kuunganisha: ili kuleta zaidi baadaye, tenganisha nambari kisha uiunganishe tena."
 }

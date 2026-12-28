@@ -771,5 +771,12 @@
   "Búsquedas": "Recherches",
   "Permisos nuevos": "Nouvelles autorisations",
   "OpenBSP los sumó después de que se conectó la cuenta. Volvé a conectarla para darlos.": "OpenBSP les a ajoutées après la connexion du compte. Reconnectez-le pour les accorder.",
-  "Permisos no otorgados": "Autorisations non accordées"
+  "Permisos no otorgados": "Autorisations non accordées",
+  "Historial a importar": "Historique à importer",
+  "Nada": "Aucun",
+  "1 mes": "1 mois",
+  "3 meses": "3 mois",
+  "6 meses": "6 mois",
+  "Solo para números que ya usan la app WhatsApp Business.": "Uniquement pour les numéros qui utilisent déjà l'application WhatsApp Business.",
+  "Se elige al conectar: para traer más después hay que desconectar el número y volver a conectarlo.": "Se choisit à la connexion : pour en importer davantage plus tard, il faut déconnecter le numéro puis le reconnecter."
 }

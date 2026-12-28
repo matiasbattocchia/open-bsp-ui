@@ -4,6 +4,9 @@ import { useTranslation } from "@/hooks/useTranslation";
 import Button from "@/components/Button";
 import OnboardLimitNotice from "@/components/OnboardLimitNotice";
 import OnboardLayout from "@/components/OnboardLayout";
+import HistoryToggle, {
+  DEFAULT_HISTORY_DAYS,
+} from "@/components/HistoryToggle";
 import type { SignupPayload } from "@/contexts/WhatsAppIntegrationContext";
 
 export const Route = createFileRoute("/onboard/whatsapp/$token")({
@@ -17,6 +20,7 @@ type TokenValidation =
       organization_name: string;
       can_connect: boolean;
       callback_ready: boolean;
+      own_callback: boolean;
     }
   | { status: "invalid" }
   | { status: "success" }
@@ -33,6 +37,9 @@ type OnboardToken = {
    * without one); absent before the API answered it, and Meta has the final
    * word at signup. */
   callback_ready?: boolean;
+  /** Whether the messages go to the provider's own URL, all the history Meta
+   * has included; absent before the API answered it. */
+  own_callback?: boolean;
 };
 
 async function validateToken(token: string): Promise<TokenValidation> {
@@ -50,6 +57,7 @@ async function validateToken(token: string): Promise<TokenValidation> {
         organization_name: data.organization_name ?? "",
         can_connect: data.can_connect ?? true,
         callback_ready: data.callback_ready ?? true,
+        own_callback: data.own_callback ?? false,
       }
     : { status: "invalid" };
 }
@@ -61,6 +69,8 @@ function Onboard() {
   // Heads the page through success and errors too, which forget the token's.
   const [organizationName, setOrganizationName] = useState<string>();
   const [loading, setLoading] = useState(false);
+  const [historyDays, setHistoryDays] = useState(DEFAULT_HISTORY_DAYS);
+  const asksHistory = state.status === "valid" && !state.own_callback;
   // The Facebook SDK loads asynchronously from connect.facebook.net, which is
   // commonly blocked by tracking protection / ad blockers. If it fails to load,
   // show the error up front instead of a button that cannot work.
@@ -134,6 +144,7 @@ function Onboard() {
             waba_id: sessionInfo.waba_id,
             business_id: sessionInfo.business_id,
             flow_type: sessionInfo.flow_type,
+            history_days: asksHistory ? historyDays : undefined,
           };
 
           const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/whatsapp-management/onboard`;
@@ -183,7 +194,7 @@ function Onboard() {
         },
       },
     );
-  }, [token, t]);
+  }, [token, t, asksHistory, historyDays]);
 
   return (
     <OnboardLayout service="whatsapp" organizationName={organizationName}>
@@ -232,6 +243,14 @@ function Onboard() {
                 </li>
               </ul>
             </div>
+
+            {asksHistory && (
+              <HistoryToggle
+                value={historyDays}
+                onChange={setHistoryDays}
+                appOnly
+              />
+            )}
 
             <div className="flex flex-col gap-2">
               {!state.can_connect && <OnboardLimitNotice />}
@@ -297,6 +316,7 @@ function Onboard() {
                   organization_name: "",
                   can_connect: true,
                   callback_ready: true,
+                  own_callback: false,
                 });
                 // Re-validate token
                 validateToken(token)
