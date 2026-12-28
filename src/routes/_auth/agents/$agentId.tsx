@@ -48,7 +48,8 @@ function AgentDetail() {
 
   useEffect(() => {
     if (!agent) return;
-    const apiUrl = agent.extra?.api_url || "";
+    // One that names no provider runs on OpenAI's.
+    const apiUrl = agent.extra?.api_url || "openai";
     const isKnown = ["openai", "anthropic", "groq", "google"].includes(apiUrl);
     setProvider(isKnown ? apiUrl : "custom");
   }, [agent]);
@@ -170,11 +171,10 @@ function AgentDetail() {
                     protocols[val as keyof typeof protocols];
                   setValue("extra.protocol", availableProtocols[0]);
 
-                  if (val !== "custom") {
-                    setValue("extra.api_url", val, { shouldDirty: true });
-                  } else {
-                    setValue("extra.api_url", "", { shouldDirty: true });
-                  }
+                  setValue("extra.api_url", val === "custom" ? "" : val, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  });
                 }}
                 label={t("Proveedor")}
                 options={[
@@ -203,10 +203,10 @@ function AgentDetail() {
                 <label>
                   <div className="label">{t("API URL")}</div>
                   <input
-                    type="text"
+                    type="url"
                     className="text"
                     placeholder="https://api.example.com/v1"
-                    {...register("extra.api_url")}
+                    {...register("extra.api_url", { required: true })}
                   />
                 </label>
               )}

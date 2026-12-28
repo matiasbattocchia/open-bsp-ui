@@ -190,11 +190,10 @@ function AddAgent() {
                     protocols[val as keyof typeof protocols];
                   setValue("extra.protocol", availableProtocols[0]);
 
-                  if (val !== "custom") {
-                    setValue("extra.api_url", val, { shouldDirty: true });
-                  } else {
-                    setValue("extra.api_url", "", { shouldDirty: true });
-                  }
+                  setValue("extra.api_url", val === "custom" ? "" : val, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  });
                 }}
                 label={t("Proveedor")}
                 options={[
@@ -226,7 +225,7 @@ function AddAgent() {
                     type="url"
                     className="text"
                     placeholder="https://api.example.com/v1"
-                    {...register("extra.api_url")}
+                    {...register("extra.api_url", { required: true })}
                   />
                 </label>
               )}
