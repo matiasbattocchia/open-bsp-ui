@@ -5,6 +5,7 @@ import { PlusIcon } from "lucide-react";
 import { useForm, useFieldArray } from "react-hook-form";
 import TemplatePreview from "./TemplatePreview";
 import FieldError from "./FieldError";
+import FormError from "./FormError";
 import SectionBody from "./SectionBody";
 import SectionFooter from "./SectionFooter";
 import Button from "./Button";
@@ -87,6 +88,7 @@ export default function TemplateEditor({
   const createMutation = useCreateTemplate();
   const updateMutation = useUpdateTemplate();
   const isPending = createMutation.isPending || updateMutation.isPending;
+  const refusal = createMutation.error ?? updateMutation.error;
   // Members read templates; admin+ sends them to Meta.
   const { data: agent } = useCurrentAgent();
   const isAdmin = ["admin", "owner"].includes(agent?.role || "");
@@ -490,8 +492,16 @@ export default function TemplateEditor({
               disabled={!!existingTemplate}
               {...register("name", {
                 required: t("El nombre es obligatorio"),
+                pattern: {
+                  value: /^[a-z0-9_]+$/,
+                  message: t(
+                    "Solo minúsculas sin acentos, números y guiones bajos",
+                  ),
+                },
                 onChange: (e: ChangeEvent<HTMLInputElement>) => {
-                  e.target.value = e.target.value.replace(/ /g, "_");
+                  e.target.value = e.target.value
+                    .toLowerCase()
+                    .replace(/ /g, "_");
                 },
               })}
             />
@@ -656,6 +666,11 @@ export default function TemplateEditor({
       </SectionBody>
 
       <SectionFooter>
+        {refusal && (
+          <FormError>
+            {t("No se pudo enviar la plantilla")}: {refusal.message}
+          </FormError>
+        )}
         <Button
           type="submit"
           form="template-form"

@@ -129,6 +129,8 @@
   "El cuerpo no puede empezar con una variable": "Mwili hauwezi kuanza na kigezo",
   "El cuerpo no puede terminar con una variable": "Mwili hauwezi kumalizia na kigezo",
   "El nombre es obligatorio": "Jina linahitajika",
+  "Solo minúsculas sin acentos, números y guiones bajos": "Herufi ndogo zisizo na alama, nambari na mistari ya chini pekee",
+  "No se pudo enviar la plantilla": "Kiolezo hakikuweza kutumwa",
   "Eliminar": "Futa",
   "Eliminar evento": "Futa tukio",
   "Encabezado": "Kichwa",

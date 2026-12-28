@@ -129,6 +129,8 @@
   "El cuerpo no puede empezar con una variable": "The body cannot start with a variable",
   "El cuerpo no puede terminar con una variable": "The body cannot end with a variable",
   "El nombre es obligatorio": "The name is required",
+  "Solo minúsculas sin acentos, números y guiones bajos": "Only lowercase letters without accents, numbers and underscores",
+  "No se pudo enviar la plantilla": "The template could not be sent",
   "Eliminar": "Delete",
   "Eliminar evento": "Delete event",
   "Encabezado": "Header",

@@ -129,6 +129,8 @@
   "El cuerpo no puede empezar con una variable": "O corpo não pode começar com uma variável",
   "El cuerpo no puede terminar con una variable": "O corpo não pode terminar com uma variável",
   "El nombre es obligatorio": "O nome é obrigatório",
+  "Solo minúsculas sin acentos, números y guiones bajos": "Somente minúsculas sem acentos, números e sublinhados",
+  "No se pudo enviar la plantilla": "Não foi possível enviar o modelo",
   "Eliminar": "Excluir",
   "Eliminar evento": "Excluir evento",
   "Encabezado": "Cabeçalho",
