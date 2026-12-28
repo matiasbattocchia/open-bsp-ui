@@ -4,10 +4,10 @@ import PillToggle from "./PillToggle";
 export const DEFAULT_HISTORY_DAYS = 30;
 
 /**
- * How many days of past messages a WhatsApp number brings when it connects, 0
- * being none and 180 all that Meta hands over. `appOnly` is the Cloud API's,
- * where only a number of the WhatsApp Business app has any. Not a `<label>`: a
- * click on its text would pick the first pill.
+ * How many days of past messages an account brings when it connects, 0 being
+ * none and 180 all that Meta hands over of a number. `appOnly` is the Cloud
+ * API's, where only a number of the WhatsApp Business app has any. Not a
+ * `<label>`: a click on its text would pick the first pill.
  */
 export default function HistoryToggle({
   value,
@@ -41,7 +41,7 @@ export default function HistoryToggle({
         {appOnly &&
           t("Solo para números que ya usan la app WhatsApp Business.") + " "}
         {t(
-          "Se elige al conectar: para traer más después hay que desconectar el número y volver a conectarlo.",
+          "Se elige al conectar: para traer más después hay que desconectar y volver a conectar.",
         )}
       </p>
     </div>

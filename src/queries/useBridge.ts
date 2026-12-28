@@ -66,7 +66,7 @@ async function invoke<T>(
 // account personal; absent pairs the organization's. The bridge stores it in
 // the session mapping and echoes it back on every connected event, so a
 // reconnect cannot quietly turn a personal account into a shared one.
-// `history_days` is WhatsApp's: Telegram hands over no past messages.
+// `history_days` is how much of the past the account brings, 0 for none.
 export function useStartPairing(service: BridgeService) {
   const organization_id = useBoundStore((state) => state.ui.activeOrgId);
 

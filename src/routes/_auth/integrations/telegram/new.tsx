@@ -8,6 +8,9 @@ import Button from "@/components/Button";
 import Spinner from "@/components/Spinner";
 import FieldError from "@/components/FieldError";
 import FormError from "@/components/FormError";
+import HistoryToggle, {
+  DEFAULT_HISTORY_DAYS,
+} from "@/components/HistoryToggle";
 import PillToggle from "@/components/PillToggle";
 import ScopeToggle from "@/components/ScopeToggle";
 import AccountLimitAlert from "@/components/usage/AccountLimitAlert";
@@ -103,6 +106,7 @@ function TelegramNew() {
   const [method, setMethod] = useState<Method>("qr");
   const [written, setWritten] = useState<string | null>(null);
   const phone = written ?? (previousPhone ? `+${previousPhone}` : "");
+  const [historyDays, setHistoryDays] = useState(DEFAULT_HISTORY_DAYS);
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
   const [sessionId, setSessionId] = useState<string | null>(null);
@@ -146,6 +150,7 @@ function TelegramNew() {
         ...(method === "phone" ? { phone_number: phone } : {}),
         // Absent pairs the organization's account.
         ...(agentId ? { agent_id: agentId } : {}),
+        history_days: historyDays,
       },
       { onSuccess: (data) => setSessionId(data.session_id) },
     );
@@ -192,9 +197,7 @@ function TelegramNew() {
           {choosing && (
             <div className="instructions">
               <p>
-                {t(
-                  "Vinculá tu cuenta como un dispositivo más de Telegram. Llegan los mensajes desde ese momento, no los anteriores.",
-                )}
+                {t("Vinculá tu cuenta como un dispositivo más de Telegram.")}
               </p>
               <p>
                 <strong>{t("Importante")}</strong>
@@ -218,6 +221,10 @@ function TelegramNew() {
                 feminine
               />
             </label>
+          )}
+
+          {choosing && (
+            <HistoryToggle value={historyDays} onChange={setHistoryDays} />
           )}
 
           {choosing && (
