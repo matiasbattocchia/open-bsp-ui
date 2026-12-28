@@ -76,6 +76,7 @@ export const queryKeys = {
   // The chats a search finds, by the addresses of the people it names.
   chatSearch: (orgId: NullableId, term: string, peers: string[]) =>
     [orgId, "chat_search", term, peers] as const,
+  testScopes: (service: string) => ["test_scopes", service] as const,
   textLimit: (service: NullableId, type: string) =>
     ["text_limit", service, type] as const,
   // A publication's comments, counted again as the store holds more of them.

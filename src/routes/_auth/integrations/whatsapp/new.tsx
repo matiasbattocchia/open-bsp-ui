@@ -12,6 +12,8 @@ import HistoryToggle, {
 import { useConnectionScope } from "@/hooks/useConnectionScope";
 import AccountLimitAlert from "@/components/usage/AccountLimitAlert";
 import { useCanConnectAccount } from "@/queries/useBilling";
+import AdvancedOptions from "@/components/AdvancedOptions";
+import TestAccountSwitch from "@/components/TestAccountSwitch";
 
 export const Route = createFileRoute("/_auth/integrations/whatsapp/new")({
   component: WhatsAppNew,
@@ -22,10 +24,10 @@ function WhatsAppNew() {
   const navigate = useNavigate();
   const { scope, setScope, isAdmin, agentId, allowed } = useConnectionScope();
   const canConnect = useCanConnectAccount();
-  const [showAdvanced, setShowAdvanced] = useState(false);
   const [callbackUrl, setCallbackUrl] = useState("");
   const [verifyToken, setVerifyToken] = useState("");
   const [historyDays, setHistoryDays] = useState(DEFAULT_HISTORY_DAYS);
+  const [test, setTest] = useState(false);
   // The messages then go to that URL, all the history Meta has included.
   const ownCallback = !!callbackUrl.trim();
 
@@ -81,53 +83,45 @@ function WhatsAppNew() {
             />
           )}
 
-          <button
-            type="button"
-            className="link self-start"
-            onClick={() => setShowAdvanced((v) => !v)}
-          >
-            {showAdvanced
-              ? t("Ocultar opciones avanzadas")
-              : t("Opciones avanzadas")}
-          </button>
+          <AdvancedOptions>
+            <div className="instructions">
+              <p>
+                {t(
+                  "Sobrescribir la URL de callback es útil para evadir OpenBSP y recibir los webhooks crudos en el endpoint que indiques. OpenBSP seguirá recibiendo los eventos de cuenta y plantillas (no se pueden redirigir), pero no recibirá los mensajes.",
+                )}
+              </p>
+            </div>
 
-          {showAdvanced && (
-            <>
-              <div className="instructions">
-                <p>
-                  {t(
-                    "Sobrescribir la URL de callback es útil para evadir OpenBSP y recibir los webhooks crudos en el endpoint que indiques. OpenBSP seguirá recibiendo los eventos de cuenta y plantillas (no se pueden redirigir), pero no recibirá los mensajes.",
-                  )}
-                </p>
+            <label>
+              <div className="label">
+                {t("URL de callback")} ({t("opcional")})
               </div>
+              <input
+                type="url"
+                className="text"
+                placeholder="https://example.com/webhook"
+                value={callbackUrl}
+                onChange={(e) => setCallbackUrl(e.target.value)}
+              />
+            </label>
 
-              <label>
-                <div className="label">
-                  {t("URL de callback")} ({t("opcional")})
-                </div>
-                <input
-                  type="url"
-                  className="text"
-                  placeholder="https://example.com/webhook"
-                  value={callbackUrl}
-                  onChange={(e) => setCallbackUrl(e.target.value)}
-                />
-              </label>
+            <label>
+              <div className="label">
+                {t("Token de verificación")} ({t("opcional")})
+              </div>
+              <input
+                type="text"
+                className="text"
+                placeholder={t("Token de verificación")}
+                value={verifyToken}
+                onChange={(e) => setVerifyToken(e.target.value)}
+              />
+            </label>
 
-              <label>
-                <div className="label">
-                  {t("Token de verificación")} ({t("opcional")})
-                </div>
-                <input
-                  type="text"
-                  className="text"
-                  placeholder={t("Token de verificación")}
-                  value={verifyToken}
-                  onChange={(e) => setVerifyToken(e.target.value)}
-                />
-              </label>
-            </>
-          )}
+            {import.meta.env.VITE_FB_LOGIN_TEST_CONFIG_ID && (
+              <TestAccountSwitch checked={test} onChange={setTest} />
+            )}
+          </AdvancedOptions>
         </form>
       </SectionBody>
 
@@ -141,6 +135,7 @@ function WhatsAppNew() {
             verify_token: verifyToken.trim() || undefined,
             agent_id: agentId,
             history_days: ownCallback ? undefined : historyDays,
+            test,
           }}
         />
       </SectionFooter>

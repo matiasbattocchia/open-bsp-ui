@@ -27,6 +27,8 @@ export type SignupOptions = {
   verify_token?: string;
   agent_id?: string;
   history_days?: number;
+  /** A test account's login, which has its own configuration. */
+  test?: boolean;
 };
 
 // Successful flow data. A coexistence finish may name only the WABA; the
@@ -254,7 +256,9 @@ export function WhatsAppIntegrationProvider({
         {
           // A Facebook Login for Business configuration with products selected, which
           // is what makes the flow Embedded Signup v4: https://developers.facebook.com/apps/629323992623834/business-login/configurations/?business_id=153181867762503
-          config_id: import.meta.env.VITE_FB_LOGIN_CONFIG_ID,
+          config_id: options?.test
+            ? import.meta.env.VITE_FB_LOGIN_TEST_CONFIG_ID
+            : import.meta.env.VITE_FB_LOGIN_CONFIG_ID,
           response_type: "code", // Must be set to 'code' for System User access token
           override_default_response_type: true,
           extras: {

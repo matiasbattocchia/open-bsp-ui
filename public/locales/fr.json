@@ -783,5 +783,7 @@
   "3 meses": "3 mois",
   "6 meses": "6 mois",
   "Solo para números que ya usan la app WhatsApp Business.": "Uniquement pour les numéros qui utilisent déjà l'application WhatsApp Business.",
-  "Se elige al conectar: para traer más después hay que desconectar el número y volver a conectarlo.": "Se choisit à la connexion : pour en importer davantage plus tard, il faut déconnecter le numéro puis le reconnecter."
+  "Se elige al conectar: para traer más después hay que desconectar el número y volver a conectarlo.": "Se choisit à la connexion : pour en importer davantage plus tard, il faut déconnecter le numéro puis le reconnecter.",
+  "Cuenta de prueba": "Compte de test",
+  "Pide también los permisos que la app no tiene aprobados, que solo sus cuentas de prueba pueden dar": "Demande aussi les autorisations pour lesquelles l'application n'est pas approuvée, que seuls ses comptes de test peuvent accorder"
 }

@@ -26,13 +26,13 @@ export const IG_ONBOARD_STATE_PREFIX = "onboard:";
  * goes to Instagram so the token exchange happens back in this same tab —
  * scoped to the active org — with no fragile cross-tab handoff (which COOP +
  * background-tab throttling make unreliable). `agentId` makes the account
- * personal; absent is the organization's.
+ * personal; absent is the organization's. `test` is a test account's login.
  */
 export function useInstagramConnect() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
 
-  const connect = (agentId: string | undefined) => {
+  const connect = (agentId: string | undefined, test = false) => {
     setError(false);
     setLoading(true);
 
@@ -46,7 +46,7 @@ export function useInstagramConnect() {
       localStorage.removeItem(IG_OAUTH_AGENT_KEY);
     }
 
-    getInstagramAuthorizeUrl(redirect_uri, state)
+    getInstagramAuthorizeUrl(redirect_uri, state, test)
       .then((url) => window.location.assign(url))
       .catch(() => {
         setLoading(false);
