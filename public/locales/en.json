@@ -780,5 +780,6 @@
   "3 meses": "3 months",
   "6 meses": "6 months",
   "Solo para números que ya usan la app WhatsApp Business.": "Only for numbers already using the WhatsApp Business app.",
-  "Se elige al conectar: para traer más después hay que desconectar el número y volver a conectarlo.": "Chosen when connecting: to bring more later, disconnect the number and connect it again."
+  "Se elige al conectar: para traer más después hay que desconectar el número y volver a conectarlo.": "Chosen when connecting: to bring more later, disconnect the number and connect it again.",
+  "El servidor tarda en responder. Revisá tu conexión a internet o probá de nuevo en un momento.": "The server is slow to respond. Check your internet connection or try again in a moment."
 }

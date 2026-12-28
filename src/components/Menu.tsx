@@ -190,7 +190,8 @@ export default function Menu() {
                 label: t("Cerrar sesión"),
                 icon: <LogOut className="w-[16px] h-[16px]" />,
                 onClick: () => {
-                  void supabase.auth.signOut();
+                  // This device only: the default signs out all of them.
+                  void supabase.auth.signOut({ scope: "local" });
                   resetAuthorizedCache().catch(console.error);
                 },
               },

@@ -41,11 +41,29 @@ export const supabase = createClient<Database>(
         const response = await fetch(input, init);
         // Not awaited: the client may hold its session's lock for this request.
         if (response.status === 401) void signOutIfSessionLost();
-        return response;
+        return isRefusedForNow(input, response)
+          ? new Response(response.body, { status: 503 })
+          : response;
       },
     },
   },
 );
+
+/**
+ * Whether the auth server failed to renew the session for a reason that passes:
+ * too many requests, or an error of its own. The client only takes 502, 503 and
+ * 504 as such, and on any other answer it deletes the session.
+ */
+function isRefusedForNow(
+  input: RequestInfo | URL,
+  { status }: Response,
+): boolean {
+  const url = input instanceof Request ? input.url : input.toString();
+  return (
+    url.includes("/auth/v1/token?grant_type=refresh_token") &&
+    (status === 429 || status >= 500)
+  );
+}
 
 /**
  * A browser can lose the session while the app is open (its site data cleared),

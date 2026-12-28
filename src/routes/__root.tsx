@@ -1,4 +1,10 @@
-import { createRootRoute, Outlet } from "@tanstack/react-router";
+import {
+  createRootRoute,
+  ErrorComponent,
+  Outlet,
+} from "@tanstack/react-router";
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
+import SessionLoading from "@/components/SessionLoading";
 import { useAuth } from "@/hooks/useAuth";
 import { useRealtimeSubscription } from "@/hooks/useRealtimeSubscription";
 import { useInitialDataFetch } from "@/hooks/useInitalDataFetch";
@@ -28,10 +34,17 @@ export const Route = createRootRoute({
   }),
   beforeLoad: async ({ search, location }) => {
     let user = useBoundStore.getState().ui.user;
+    const isPublic = PUBLIC_PATHS.some((path) =>
+      location.pathname.startsWith(path),
+    );
 
     if (!user) {
-      const { data } = await supabase.auth.getSession();
+      const { data, error } = await supabase.auth.getSession();
       user = data?.session?.user ?? null;
+
+      // The session is still there, but could not be renewed now: that is not
+      // being signed out. The error component offers to try again.
+      if (!isPublic && isAuthRetryableFetchError(error)) throw error;
     }
 
     if (user && location.pathname.startsWith("/login")) {
@@ -40,10 +53,7 @@ export const Route = createRootRoute({
       });
     }
 
-    if (
-      !user &&
-      !PUBLIC_PATHS.some((path) => location.pathname.startsWith(path))
-    ) {
+    if (!user && !isPublic) {
       throw redirect({
         to: "/login",
         search: {
@@ -53,4 +63,15 @@ export const Route = createRootRoute({
     }
   },
   component: RootLayout,
+  // Renewing an expired session waits for the auth server. A normal start is
+  // over before this, and shows no loading state.
+  pendingMs: 500,
+  pendingComponent: SessionLoading,
+  // Any route's error ends up here.
+  errorComponent: ({ error }) =>
+    isAuthRetryableFetchError(error) ? (
+      <SessionLoading failed />
+    ) : (
+      <ErrorComponent error={error} />
+    ),
 });
