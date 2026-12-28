@@ -79,6 +79,8 @@ If redirected to organizations/new from this URL, the cancel button returns to S
 
 - [ ] (bug) A received location renders as JSON (seed: Fox's chat)
 
-- [ ] (feat) Older messages: a chat shows only what `init_data` loaded (its last 10 messages, `p_per_conversation`); scrolling up loads nothing. `fetchConversationMessages` (`src/utils/IdbUtils.ts`) exists but nothing calls it
+- [x] (feat) Older messages: scrolling up a chat, or down the list, loads the ones before
+  - Comments read in a contact's direct chat still come only with their publication's messages
+  - Filters look only in the chats loaded; the search, in all of them, by name, username and number, not by what the messages say
 
 - [ ] (enhancement) WhatsApp Web bridge menus show only their body: the options (`data.options`) and links (`data.links`) don't render (seed: Villager Bank's chat)

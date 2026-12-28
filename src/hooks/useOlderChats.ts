@@ -1,0 +1,123 @@
+import { useCallback } from "react";
+import useBoundStore from "@/stores/useBoundStore";
+import {
+  type ConversationRow,
+  type MessageRow,
+  supabase,
+} from "@/supabase/client";
+
+type InitDataResponse = {
+  conversations: ConversationRow[];
+  messages: MessageRow[];
+};
+
+const PAGE_SIZE = 200;
+const PER_CONVERSATION = 5;
+
+// A window can bring only chats already here (a busy one has messages in
+// every window), so a page is as many windows as it takes to add some.
+const MIN_NEW_CHATS = 10;
+const MAX_WINDOWS = 5;
+
+/**
+ * Loads the messages before `until` (the newest ones without it), at most
+ * `perConversation` of each, with their conversations. Fewer than asked for
+ * means none is older.
+ */
+async function loadWindow(
+  orgId: string,
+  perConversation: number,
+  until?: string,
+) {
+  const { data } = await supabase
+    .rpc("init_data", {
+      p_organization_id: orgId,
+      p_limit: PAGE_SIZE,
+      p_per_conversation: perConversation,
+      p_until: until,
+    })
+    .throwOnError();
+
+  const { conversations, messages } = data as unknown as InitDataResponse;
+  const { chat } = useBoundStore.getState();
+  const added = conversations.filter((c) => !chat.conversations.has(c.id));
+  chat.pushConversations(conversations);
+  chat.pushMessages(messages);
+
+  // They come in no order to rely on: init_data sorts them, then aggregates
+  // them along with a distinct, which may sort them again by conversation.
+  const oldest = messages.reduce<string | undefined>(
+    (min, { timestamp }) =>
+      min && Date.parse(min) <= Date.parse(timestamp) ? min : timestamp,
+    undefined,
+  );
+
+  return {
+    until: oldest ?? until,
+    done: messages.length < PAGE_SIZE,
+    added: added.length,
+  };
+}
+
+/** Just after a timestamp: `p_until` leaves its own out. */
+function including(timestamp: string) {
+  return new Date(Date.parse(timestamp) + 1).toISOString();
+}
+
+/** Loads the chats after the last ones loaded, in the list's order. */
+export async function loadOlderChats(orgId: string) {
+  const { olderChats, setOlderChats } = useBoundStore.getState().chat;
+  const current = olderChats.get(orgId);
+  if (!current || current.status === "loading" || current.done) return;
+
+  let { until } = current;
+  let done = false;
+  let added = 0;
+  setOlderChats(orgId, { until, status: "loading" });
+
+  try {
+    for (let i = 0; i < MAX_WINDOWS && !done && added < MIN_NEW_CHATS; i++) {
+      // Timestamps tie (WhatsApp's are whole seconds), and a window can end
+      // among those: the next one starts with them, unless they fill it.
+      let window = await loadWindow(
+        orgId,
+        PER_CONVERSATION,
+        until && including(until),
+      );
+      if (!window.done && window.until === until) {
+        added += window.added;
+        window = await loadWindow(orgId, PER_CONVERSATION, until);
+      }
+      ({ until, done } = window);
+      added += window.added;
+    }
+    setOlderChats(orgId, { until, done, status: "idle" });
+  } catch (error) {
+    console.error(error);
+    setOlderChats(orgId, { until, status: "error" });
+  }
+}
+
+/** App init: the latest chats with some context, then the ones after them. */
+export async function loadLatestChats(orgId: string) {
+  const { until, done } = await loadWindow(orgId, 10);
+  const { olderChats, setOlderChats } = useBoundStore.getState().chat;
+  // Back in an organization whose older chats are here already: they stay,
+  // and the list goes on from the last of them.
+  if (olderChats.has(orgId)) return;
+  setOlderChats(orgId, { until, done, status: "idle" });
+  await loadOlderChats(orgId);
+}
+
+/** The active organization's older chats: what is left, and its next page. */
+export function useOlderChats() {
+  const orgId = useBoundStore((state) => state.ui.activeOrgId);
+  const older = useBoundStore((state) =>
+    state.chat.olderChats.get(orgId || ""),
+  );
+  const loadMore = useCallback(() => {
+    if (orgId) void loadOlderChats(orgId);
+  }, [orgId]);
+
+  return { older, loadMore };
+}

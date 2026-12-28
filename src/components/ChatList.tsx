@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import useBoundStore from "@/stores/useBoundStore";
 import ChatListItem from "./ChatListItem";
 import { timestampDescending } from "@/stores/chatSlice";
@@ -6,10 +6,16 @@ import { Filters } from "@/stores/uiSlice";
 import { type ChatRow, useChatRows } from "@/hooks/useChatRows";
 import Fuse from "fuse.js";
 import { useTranslation } from "@/hooks/useTranslation";
+import { useOlderChats } from "@/hooks/useOlderChats";
+import { searchedDigits, useChatSearch } from "@/hooks/useChatSearch";
+import Spinner from "./Spinner";
 import { contactsHolding, useContacts } from "@/queries/useContacts";
 import { peerAddress } from "@/supabase/client";
 
 export type ConvMetadata = ChatRow;
+
+// How close to the end of the list the reader gets before older chats load.
+const LOAD_AHEAD = 400;
 
 function pinnedAscending(
   aPin: string | null | undefined,
@@ -41,9 +47,23 @@ const ChatList = ({ header }: { header?: ReactNode }) => {
 
   const { rows, account, type, inFilter } = useChatRows();
   const { data: contacts } = useContacts();
+  const { found, isSearching } = useChatSearch(searchPattern);
   let items: ConvMetadata[] = rows.filter((row) => inFilter(row, filterName));
+  const digits = searchedDigits(searchPattern);
 
-  if (searchPattern) {
+  if (found?.size) {
+    items = items
+      .filter((row) => found.has(row.convId))
+      .sort((a, b) => timestampDescending(a.mostRecentMsg, b.mostRecentMsg));
+  } else if (digits) {
+    // A number is that number, not one like it.
+    items = items.filter(
+      ({ conv }) =>
+        conv.type !== "publication" && conv.address.includes(digits),
+    );
+  } else if (searchPattern) {
+    // Until the search answers, and when it finds none: names like it, among
+    // the chats loaded.
     // A direct chat is also found by the name of the contact who holds it.
     const fuse = new Fuse(items, {
       threshold: 0.4,
@@ -81,8 +101,40 @@ const ChatList = ({ header }: { header?: ReactNode }) => {
 
   const itemIds = items.map((a) => a.convId);
 
+  const scroller = useRef<HTMLDivElement>(null);
+  const { older, loadMore } = useOlderChats();
+  const narrowed = !!(
+    searchPattern ||
+    filterName !== Filters.ALL ||
+    account ||
+    type
+  );
+
+  const loadNearEnd = () => {
+    const el = scroller.current;
+    // Hidden (a chat open on a phone), it has no height and no end to reach.
+    if (!el?.clientHeight || older?.status !== "idle" || older.done) return;
+    // A search looks in every chat already.
+    if (searchPattern) return;
+    if (el.scrollHeight - el.scrollTop - el.clientHeight < LOAD_AHEAD) {
+      loadMore();
+    }
+  };
+
+  // A page that doesn't fill the panel leaves nothing to scroll: the next one
+  // follows. Not while filtering, where few chats may match and this would
+  // load them all: there, the button asks for more.
+  useEffect(() => {
+    if (!narrowed) loadNearEnd();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [older, narrowed]);
+
   return (
-    <div className="overflow-y-auto [scrollbar-gutter:stable] w-full h-full pt-[10px] px-[10px] flex flex-col">
+    <div
+      ref={scroller}
+      onScroll={loadNearEnd}
+      className="overflow-y-auto [scrollbar-gutter:stable] w-full h-full pt-[10px] px-[10px] flex flex-col"
+    >
       {header && (
         <div className="flex flex-col gap-[4px] pb-[10px]">{header}</div>
       )}
@@ -102,8 +154,8 @@ const ChatList = ({ header }: { header?: ReactNode }) => {
             (header ? "" : " mt-[-24px]")
           }
         >
-          {t("Nada por aquí")}
-          {(searchPattern || filterName !== Filters.ALL || account || type) && (
+          {isSearching ? <Spinner /> : t("Nada por aquí")}
+          {narrowed && !isSearching && (
             <button
               className="text-[13px] text-primary"
               onClick={() => {
@@ -114,6 +166,17 @@ const ChatList = ({ header }: { header?: ReactNode }) => {
               }}
             >
               {t("remover filtros...")}
+            </button>
+          )}
+        </div>
+      )}
+      {older && !older.done && !searchPattern && (
+        <div className="h-[48px] shrink-0 flex items-center justify-center text-muted-foreground">
+          {older.status === "loading" ? (
+            <Spinner />
+          ) : (
+            <button className="text-[13px] text-primary" onClick={loadMore}>
+              {older.status === "error" ? t("Reintentar") : t("Cargar más")}
             </button>
           )}
         </div>

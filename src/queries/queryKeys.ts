@@ -73,6 +73,9 @@ export const queryKeys = {
     health: (orgId: NullableId, address: NullableId) =>
       [orgId, "whatsapp_web", "health", address] as const,
   },
+  // The chats a search finds, by the addresses of the people it names.
+  chatSearch: (orgId: NullableId, term: string, peers: string[]) =>
+    [orgId, "chat_search", term, peers] as const,
   textLimit: (service: NullableId, type: string) =>
     ["text_limit", service, type] as const,
   // A publication's comments, counted again as the store holds more of them.
