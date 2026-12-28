@@ -138,6 +138,8 @@ export function usePairingStep(
       await queryClient.cancelQueries({ queryKey });
       queryClient.setQueryData(queryKey, pairing);
     },
+    // It holds the code or the password: gone with the page.
+    gcTime: 0,
   });
 }
 
