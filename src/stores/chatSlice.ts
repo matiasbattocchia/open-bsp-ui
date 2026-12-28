@@ -387,7 +387,26 @@ export const createChatSlice: StateCreator<Partial<AppState>> = (
         messages.set(convId, sortedMessagesByConv);
       }
 
-      fileInChats(due, state.chat.conversations, messages);
+      // Pages come newest first: an answer may have loaded before the comment
+      // it answers, which says whose chat it is read in.
+      const comments = new Map<string, Set<string>>();
+      for (const msg of due) {
+        if (msg.content.kind !== "comment" || !msg.sender_address) continue;
+        if (!msg.external_id) continue;
+        const ids = comments.get(msg.conversation_id) ?? new Set();
+        comments.set(msg.conversation_id, ids.add(msg.external_id));
+      }
+      const answers: MessageRow[] = [];
+      for (const [convId, ids] of comments) {
+        for (const msg of messages.get(convId)?.values() ?? []) {
+          const answered = msg.content.re_message_id;
+          if (!msg.sender_address && answered && ids.has(answered)) {
+            answers.push(msg);
+          }
+        }
+      }
+
+      fileInChats([...due, ...answers], state.chat.conversations, messages);
 
       return {
         chat: {

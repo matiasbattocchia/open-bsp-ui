@@ -37,7 +37,7 @@ export function accountKey(row: {
  * place when one lands in it, and one only a campaign wrote to waits for the
  * contact's answer. It still shows inside the chat.
  */
-function datesChat(msg: MessageRow) {
+export function datesChat(msg: MessageRow) {
   const content = msg.content as { campaign_id?: string } | null;
   return !content?.campaign_id;
 }

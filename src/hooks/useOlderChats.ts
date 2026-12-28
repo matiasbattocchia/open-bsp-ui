@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import useBoundStore from "@/stores/useBoundStore";
 import type { OlderChats } from "@/stores/chatSlice";
+import { datesChat } from "@/hooks/useChatRows";
 import {
   type ConversationRow,
   type MessageRow,
@@ -15,7 +16,7 @@ type InitDataResponse = {
 const PAGE_SIZE = 200;
 const PER_CONVERSATION = 5;
 
-// A window can bring only chats already here (a busy one has messages in
+// A window can bring only chats already listed (a busy one has messages in
 // every window), so a page is as many windows as it takes to add some.
 const MIN_NEW_CHATS = 10;
 const MAX_WINDOWS = 5;
@@ -41,7 +42,6 @@ async function loadWindow(
 
   const { conversations, messages } = data as unknown as InitDataResponse;
   const { chat } = useBoundStore.getState();
-  const added = conversations.filter((c) => !chat.conversations.has(c.id));
   chat.pushConversations(conversations);
   chat.pushMessages(messages);
 
@@ -56,8 +56,21 @@ async function loadWindow(
   return {
     until: oldest ?? until,
     done: messages.length < PAGE_SIZE,
-    added: added.length,
+    chats: conversations.map((c) => c.id),
   };
+}
+
+/** The chats of a window that the list didn't show: those with nothing since
+ * `until`. The store may hold them already (another organization was open, or
+ * a search found them). */
+function countAdded(chats: string[], until?: string) {
+  const { messages } = useBoundStore.getState().chat;
+  return chats.filter((id) => {
+    const latest = [...(messages.get(id)?.values() ?? [])].find(datesChat);
+    return (
+      !until || !latest || Date.parse(latest.timestamp) < Date.parse(until)
+    );
+  }).length;
 }
 
 /** Just after a timestamp: `p_until` leaves its own out. */
@@ -90,12 +103,11 @@ export async function loadOlderChats(orgId: string) {
         until && including(until),
       );
       if (!window.done && window.until === until) {
-        added += window.added;
         window = await loadWindow(orgId, PER_CONVERSATION, until);
       }
       if (isStale()) return;
+      added += countAdded(window.chats, until);
       ({ until, done } = window);
-      added += window.added;
     }
     setOlderChats(orgId, { until, done, status: "idle" });
   } catch (error) {

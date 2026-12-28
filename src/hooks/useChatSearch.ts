@@ -24,9 +24,13 @@ const PEERS_PER_REQUEST = 50;
 /** The latest messages a chat found comes with: what dates it in the list. */
 const PER_CONVERSATION = 5;
 
-/** The digits of a search that is a number, as it is written (+54 9 11 …). */
-export function searchedDigits(term: string): string {
-  return /^[\d\s()+.-]+$/.test(term) ? term.replace(/\D/g, "") : "";
+/** The digits of a search that is a number, as it is written (+54 9 11 …), and
+ * with its 9 those of an Argentine mobile written without it. */
+export function searchedDigits(term: string): string[] {
+  const digits = /^[\d\s()+.-]+$/.test(term) ? term.replace(/\D/g, "") : "";
+  return digits
+    ? [...new Set([digits, digits.replace(/^54(?=[123])/, "549")])]
+    : [];
 }
 
 /** The chats a filter finds, with their latest messages. */
@@ -64,10 +68,12 @@ export function useChatSearch(pattern: string) {
   const orgId = useBoundStore((state) => state.ui.activeOrgId);
   const current = pattern.trim();
   const term = useDebounced(current);
-  const enabled = term.length > 1;
+  // The list shows a handle with its @, and it is stored without it.
+  const handle = term.replace(/^@/, "");
+  const enabled = handle.length > 1;
 
   const addresses = useContactsAddresses({
-    search: term,
+    search: handle,
     limit: LIMIT,
     enabled,
   });
@@ -108,13 +114,15 @@ export function useChatSearch(pattern: string) {
   const { data, isError } = useQuery({
     queryKey: queryKeys.chatSearch(orgId, term, peers),
     queryFn: async () => {
-      const digits = searchedDigits(term);
       // Test chats (local) go by ids of ours, whose digits name nobody.
       const filters = [
-        `name.ilike.${quoted(`*${term}*`)}` +
-          (digits
-            ? `,and(service.neq.local,address.ilike.${quoted(`*${digits}*`)})`
-            : ""),
+        [
+          `name.ilike.${quoted(`*${term}*`)}`,
+          ...searchedDigits(term).map(
+            (digits) =>
+              `and(service.neq.local,address.ilike.${quoted(`*${digits}*`)})`,
+          ),
+        ].join(","),
       ];
       for (let i = 0; i < peers.length; i += PEERS_PER_REQUEST) {
         const some = peers.slice(i, i + PEERS_PER_REQUEST);

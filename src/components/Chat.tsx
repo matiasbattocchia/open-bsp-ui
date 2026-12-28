@@ -100,10 +100,12 @@ export default function Chat() {
   const activeAgentId = useBoundStore((store) => store.chat.ownAgentId);
   const isAdmin = ["admin", "owner"].includes(agent?.role || "");
 
-  // What moves the scroll: a new message, not a reaction to one, nor an older
-  // one that loads above.
-  const lastSaid = messages.find((m) => !isReaction(m));
+  // What moves the scroll: a new message, not a reaction to one. One that
+  // arrives late goes in above the last, so they are counted too.
+  const saidRows = messages.filter((m) => !isReaction(m));
+  const lastSaid = saidRows[0];
   const said = lastSaid?.id;
+  const saidCount = saidRows.length;
   const shown = useRef<{ convId: string | null; said?: string }>(null);
   // Whether the reader is at the bottom, to be kept there: until they scroll
   // up, so that the scroll sliding down to a new message doesn't count.
@@ -292,14 +294,20 @@ export default function Chat() {
     // A conversation opens at the bottom. What comes after slides in, unless
     // the reader is up in the history: only their own message takes them down.
     const open = shown.current?.convId === activeConvId && !!shown.current.said;
+    // Older messages that load above change the count, not the last one.
+    const own =
+      !!activeAgentId &&
+      lastSaid?.agent_id === activeAgentId &&
+      shown.current?.said !== said;
     shown.current = { convId: activeConvId, said };
-    const own = !!activeAgentId && lastSaid?.agent_id === activeAgentId;
     if (!open || own || atBottom.current) {
       atBottom.current = true;
       scrollToBottom(open);
     }
+    // At its bottom now, a chat too short to scroll asks for its next page.
+    if (!open) loadNearTop();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [said, activeConvId]);
+  }, [said, saidCount, activeConvId]);
 
   // The composer changes height (a draft, a closed window's notice): the last
   // message stays in sight.
@@ -313,7 +321,11 @@ export default function Chat() {
   }, [activeConvId]);
 
   const loadNearTop = () => {
-    if (history?.status === "idle" && scroller.current) {
+    // Until a chat is taken to its bottom, it is at the top only because it
+    // just opened.
+    const opened =
+      shown.current?.convId === activeConvId && (!!shown.current.said || !said);
+    if (opened && history?.status === "idle" && scroller.current) {
       if (scroller.current.scrollTop < LOAD_AHEAD) void loadOlder();
     }
   };
@@ -342,10 +354,11 @@ export default function Chat() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [history, activeConvId]);
 
-  // Adjust scroll when visual viewport resizes (e.g. mobile keyboard opens)
+  // Adjust scroll when visual viewport resizes (e.g. mobile keyboard opens),
+  // unless the reader is up in the history.
   useEffect(() => {
     const handleResize = () => {
-      scrollToBottom(false);
+      if (atBottom.current) scrollToBottom(false);
     };
 
     if (window.visualViewport) {

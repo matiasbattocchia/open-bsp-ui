@@ -51,7 +51,7 @@ const ChatList = ({ header }: { header?: ReactNode }) => {
   const { data: contacts } = useContacts();
   const { found, isCut, isSearching } = useChatSearch(searchPattern);
   let items: ConvMetadata[] = rows.filter((row) => inFilter(row, filterName));
-  const digits = searchedDigits(searchPattern);
+  const numbers = searchedDigits(searchPattern);
 
   // The names of the contacts who hold a direct chat.
   const contactOf = (conv: ChatRow["conv"]) => {
@@ -72,12 +72,11 @@ const ChatList = ({ header }: { header?: ReactNode }) => {
     (conv.type !== "publication" &&
       (isIncludedIn(term, conv.name ?? "") ||
         isIncludedIn(term, contactOf(conv)) ||
-        (!!digits &&
-          conv.service !== "local" &&
-          conv.address.includes(digits))));
+        (conv.service !== "local" &&
+          numbers.some((digits) => conv.address.includes(digits)))));
 
   // A number is that number, not one like it.
-  if (term && (digits || rows.some(matches))) {
+  if (term && (numbers.length || rows.some(matches))) {
     items = items
       .filter(matches)
       .sort((a, b) => timestampDescending(a.mostRecentMsg, b.mostRecentMsg));
