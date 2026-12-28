@@ -24,6 +24,8 @@ import { plainText } from "@/utils/markdown";
 import { mediaPreview } from "../ChatListItem";
 import {
   bundleMedia,
+  contactsLabel,
+  locationLabel,
   mediaCategory,
   shareLabel,
   unsupportedLabel,
@@ -66,6 +68,12 @@ function summary(
     };
   }
   if (content.kind === "poll") return { text: `📊 ${content.data.question}` };
+  if (content.kind === "contacts") {
+    return { text: contactsLabel(content.data, t) };
+  }
+  if (content.kind === "location") {
+    return { text: locationLabel(content.data, t) };
+  }
   if (content.kind === "unsupported") {
     return { text: unsupportedLabel(content, t) };
   }

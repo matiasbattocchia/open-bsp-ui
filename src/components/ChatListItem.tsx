@@ -32,6 +32,8 @@ import {
   bundleLabel,
   bundleMedia,
   bundleText,
+  contactsLabel,
+  locationLabel,
   mediaCategory,
   shareLabel,
   unsupportedLabel,
@@ -603,6 +605,12 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
                         preview.content.kind === "group_invite" &&
                         `👥 ${preview.content.data.name ?? t("Invitación al grupo")}`}
                       {preview?.content.type === "data" &&
+                        preview.content.kind === "contacts" &&
+                        contactsLabel(preview.content.data, t)}
+                      {preview?.content.type === "data" &&
+                        preview.content.kind === "location" &&
+                        locationLabel(preview.content.data, t)}
+                      {preview?.content.type === "data" &&
                         preview.content.kind === "unsupported" &&
                         unsupportedLabel(preview.content, t)}
                       {preview?.content.type === "data" &&
@@ -612,6 +620,8 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
                         preview.content.kind !== "share" &&
                         preview.content.kind !== "order" &&
                         preview.content.kind !== "group_invite" &&
+                        preview.content.kind !== "contacts" &&
+                        preview.content.kind !== "location" &&
                         preview.content.kind !== "unsupported" &&
                         preview.content.kind !== "reaction" &&
                         (preview.content.kind === "template"
