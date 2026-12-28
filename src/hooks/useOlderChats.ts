@@ -1,5 +1,6 @@
 import { useCallback } from "react";
 import useBoundStore from "@/stores/useBoundStore";
+import type { OlderChats } from "@/stores/chatSlice";
 import {
   type ConversationRow,
   type MessageRow,
@@ -73,7 +74,11 @@ export async function loadOlderChats(orgId: string) {
   let { until } = current;
   let done = false;
   let added = 0;
-  setOlderChats(orgId, { until, status: "loading" });
+  const loading: OlderChats = { until, status: "loading" };
+  setOlderChats(orgId, loading);
+  // Another organization was opened meanwhile: this one's list starts again.
+  const isStale = () =>
+    useBoundStore.getState().chat.olderChats.get(orgId) !== loading;
 
   try {
     for (let i = 0; i < MAX_WINDOWS && !done && added < MIN_NEW_CHATS; i++) {
@@ -88,12 +93,14 @@ export async function loadOlderChats(orgId: string) {
         added += window.added;
         window = await loadWindow(orgId, PER_CONVERSATION, until);
       }
+      if (isStale()) return;
       ({ until, done } = window);
       added += window.added;
     }
     setOlderChats(orgId, { until, done, status: "idle" });
   } catch (error) {
     console.error(error);
+    if (isStale()) return;
     setOlderChats(orgId, { until, status: "error" });
   }
 }
@@ -101,10 +108,11 @@ export async function loadOlderChats(orgId: string) {
 /** App init: the latest chats with some context, then the ones after them. */
 export async function loadLatestChats(orgId: string) {
   const { until, done } = await loadWindow(orgId, 10);
-  const { olderChats, setOlderChats } = useBoundStore.getState().chat;
-  // Back in an organization whose older chats are here already: they stay,
-  // and the list goes on from the last of them.
-  if (olderChats.has(orgId)) return;
+  const { chat, ui } = useBoundStore.getState();
+  const { olderChats, setOlderChats } = chat;
+  // Left meanwhile, or asked for twice (the user is known after the
+  // organization): the first answer is the one the list goes on from.
+  if (ui.activeOrgId !== orgId || olderChats.has(orgId)) return;
   setOlderChats(orgId, { until, done, status: "idle" });
   await loadOlderChats(orgId);
 }

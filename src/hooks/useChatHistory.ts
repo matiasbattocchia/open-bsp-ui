@@ -37,6 +37,22 @@ async function fetchPage(
   return data;
 }
 
+/** The conversation's row, when the store lacks it: the initial fetch brings
+ * only the latest, and a link or a reload can open any. */
+async function loadConversation(orgId: string, convId: string) {
+  if (useBoundStore.getState().chat.conversations.has(convId)) return;
+
+  const { data } = await supabase
+    .from("conversations")
+    .select()
+    .eq("organization_id", orgId)
+    .eq("id", convId)
+    .maybeSingle()
+    .throwOnError();
+
+  if (data) useBoundStore.getState().chat.pushConversations([data]);
+}
+
 /**
  * The open conversation's messages, a page at a time from the newest.
  *
@@ -66,10 +82,18 @@ export function useChatHistory(convId: string | null, onPage: () => void) {
     if (current?.status === "loading" || current?.done) return;
 
     const before = current?.before;
-    setHistory(convId, { before, status: "loading" });
+    const loading: ChatHistory = { before, status: "loading" };
+    setHistory(convId, loading);
+    // Another organization was opened meanwhile: the history started again.
+    const isStale = () =>
+      useBoundStore.getState().chat.histories.get(convId) !== loading;
 
     try {
-      const page = await fetchPage(orgId, convId, before);
+      const [page] = await Promise.all([
+        fetchPage(orgId, convId, before),
+        loadConversation(orgId, convId),
+      ]);
+      if (isStale()) return;
       const last = page[page.length - 1];
 
       if (useBoundStore.getState().ui.activeConvId === convId) {
@@ -83,6 +107,7 @@ export function useChatHistory(convId: string | null, onPage: () => void) {
       });
     } catch (error) {
       console.error(error);
+      if (isStale()) return;
       setHistory(convId, { before, status: "error" });
     }
   }, [orgId, convId]);

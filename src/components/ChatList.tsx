@@ -11,6 +11,7 @@ import { searchedDigits, useChatSearch } from "@/hooks/useChatSearch";
 import Spinner from "./Spinner";
 import { contactsHolding, useContacts } from "@/queries/useContacts";
 import { peerAddress } from "@/supabase/client";
+import { isIncludedIn } from "@/utils/FormatUtils";
 
 export type ConvMetadata = ChatRow;
 
@@ -43,28 +44,46 @@ const ChatList = ({ header }: { header?: ReactNode }) => {
   const setAccountFilter = useBoundStore((state) => state.ui.setAccountFilter);
   const setTypeFilter = useBoundStore((state) => state.ui.setTypeFilter);
   const searchPattern = useBoundStore((state) => state.ui.searchPattern);
+  const activeOrgId = useBoundStore((state) => state.ui.activeOrgId);
   const setSearchPattern = useBoundStore((state) => state.ui.setSearchPattern);
 
   const { rows, account, type, inFilter } = useChatRows();
   const { data: contacts } = useContacts();
-  const { found, isSearching } = useChatSearch(searchPattern);
+  const { found, isCut, isSearching } = useChatSearch(searchPattern);
   let items: ConvMetadata[] = rows.filter((row) => inFilter(row, filterName));
   const digits = searchedDigits(searchPattern);
 
-  if (found?.size) {
-    items = items
-      .filter((row) => found.has(row.convId))
-      .sort((a, b) => timestampDescending(a.mostRecentMsg, b.mostRecentMsg));
-  } else if (digits) {
-    // A number is that number, not one like it.
-    items = items.filter(
-      ({ conv }) =>
-        conv.type !== "publication" && conv.address.includes(digits),
+  // The names of the contacts who hold a direct chat.
+  const contactOf = (conv: ChatRow["conv"]) => {
+    const peer = peerAddress(conv);
+    return (
+      (peer &&
+        contactsHolding(contacts, { service: conv.service, address: peer })[0]
+          ?.name) ||
+      ""
     );
+  };
+
+  // What the search found, and what is here and matches too: the search may
+  // be cut, and it tells accents apart.
+  const term = searchPattern.trim();
+  const matches = ({ convId, conv }: ChatRow) =>
+    !!found?.has(convId) ||
+    (conv.type !== "publication" &&
+      (isIncludedIn(term, conv.name ?? "") ||
+        isIncludedIn(term, contactOf(conv)) ||
+        (!!digits &&
+          conv.service !== "local" &&
+          conv.address.includes(digits))));
+
+  // A number is that number, not one like it.
+  if (term && (digits || rows.some(matches))) {
+    items = items
+      .filter(matches)
+      .sort((a, b) => timestampDescending(a.mostRecentMsg, b.mostRecentMsg));
   } else if (searchPattern) {
     // Until the search answers, and when it finds none: names like it, among
     // the chats loaded.
-    // A direct chat is also found by the name of the contact who holds it.
     const fuse = new Fuse(items, {
       threshold: 0.4,
       keys: [
@@ -72,15 +91,7 @@ const ChatList = ({ header }: { header?: ReactNode }) => {
         "conv.address",
         {
           name: "contact",
-          getFn: ({ conv }) => {
-            const peer = peerAddress(conv);
-            return peer
-              ? (contactsHolding(contacts, {
-                  service: conv.service,
-                  address: peer,
-                })[0]?.name ?? "")
-              : "";
-          },
+          getFn: ({ conv }) => contactOf(conv),
         },
       ],
     });
@@ -122,10 +133,16 @@ const ChatList = ({ header }: { header?: ReactNode }) => {
   };
 
   // A page that doesn't fill the panel leaves nothing to scroll: the next one
-  // follows. Not while filtering, where few chats may match and this would
-  // load them all: there, the button asks for more.
+  // follows, unless it added none to show (an archived chat doesn't), or this
+  // could load them all. Nor while filtering, where few may match. There, the
+  // button asks for more.
+  const filledFrom = useRef<{ orgId: string | null; count: number }>(null);
   useEffect(() => {
-    if (!narrowed) loadNearEnd();
+    if (narrowed || older?.status !== "idle") return;
+    const { orgId, count } = filledFrom.current ?? {};
+    if (orgId === activeOrgId && count === items.length) return;
+    filledFrom.current = { orgId: activeOrgId, count: items.length };
+    loadNearEnd();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [older, narrowed]);
 
@@ -167,6 +184,13 @@ const ChatList = ({ header }: { header?: ReactNode }) => {
             >
               {t("remover filtros...")}
             </button>
+          )}
+        </div>
+      )}
+      {isCut && !!itemIds.length && (
+        <div className="py-[12px] text-center text-[13px] text-muted-foreground">
+          {t(
+            "Puede haber más resultados. Escribí más para acotar la búsqueda.",
           )}
         </div>
       )}

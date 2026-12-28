@@ -156,6 +156,11 @@ export const createUISlice: StateCreator<Partial<AppState>> = (
         ...state.ui,
         activeOrgId,
       },
+      // Realtime follows the active organization only: what was loaded without
+      // holes in the one left, or in this one before, may have them by now.
+      ...(activeOrgId !== state.ui.activeOrgId && {
+        chat: { ...state.chat, histories: new Map(), olderChats: new Map() },
+      }),
     })),
   setActiveConv: (activeConvId: string | null) =>
     set((state) => ({

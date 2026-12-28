@@ -18,6 +18,9 @@ import { isIncludedIn } from "@/utils/FormatUtils";
 /** The most chats a search finds. */
 const LIMIT = 100;
 
+/** Addresses in one request: they go in its URL. */
+const PEERS_PER_REQUEST = 50;
+
 /** The latest messages a chat found comes with: what dates it in the list. */
 const PER_CONVERSATION = 5;
 
@@ -26,12 +29,36 @@ export function searchedDigits(term: string): string {
   return /^[\d\s()+.-]+$/.test(term) ? term.replace(/\D/g, "") : "";
 }
 
+/** The chats a filter finds, with their latest messages. */
+async function fetchChats(orgId: string, filter: string) {
+  const { data } = await supabase
+    .from("conversations")
+    .select("*, messages(*)")
+    .eq("organization_id", orgId)
+    // A publication has no person to find it by.
+    .or("type.is.null,type.neq.publication")
+    .or(filter)
+    // The organization is in the index that serves the latest messages. A
+    // campaign's date no chat (see useChatRows).
+    .eq("messages.organization_id", orgId)
+    .is("messages.content->>campaign_id", null)
+    .order("updated_at", { ascending: false })
+    .limit(LIMIT)
+    .order("timestamp", { referencedTable: "messages", ascending: false })
+    .limit(PER_CONVERSATION, { referencedTable: "messages" })
+    .throwOnError();
+
+  return data;
+}
+
 /**
  * The chats a search names, among all the organization's: by the chat's name,
  * by what the service calls the person (name, username, number) or by the
  * name of the contact who holds them. Those the store lacks are added to it.
  *
  * `found` is undefined until it is known, and for a search too short to send.
+ * `isCut` says that there may be more: the server can't tell which chats are
+ * the latest, so those left out may be.
  */
 export function useChatSearch(pattern: string) {
   const orgId = useBoundStore((state) => state.ui.activeOrgId);
@@ -46,17 +73,14 @@ export function useChatSearch(pattern: string) {
   });
 
   const { data: contacts } = useContacts();
-  const entries = enabled
-    ? (contacts ?? [])
-        .filter((contact) => isIncludedIn(term, contact.name))
-        .flatMap((contact) => contact.addresses)
-        .concat(
-          (contacts ?? [])
-            .flatMap((contact) => contact.addresses)
-            .filter((entry) => entryMatches(entry, term)),
-        )
-        .slice(0, LIMIT)
+  const named = enabled
+    ? (contacts ?? []).flatMap((contact) =>
+        isIncludedIn(term, contact.name)
+          ? contact.addresses
+          : contact.addresses.filter((entry) => entryMatches(entry, term)),
+      )
     : [];
+  const entries = named.slice(0, LIMIT);
   const held = useEntryAddresses(entries);
 
   const ready =
@@ -85,38 +109,37 @@ export function useChatSearch(pattern: string) {
     queryKey: queryKeys.chatSearch(orgId, term, peers),
     queryFn: async () => {
       const digits = searchedDigits(term);
-      const filters = [`name.ilike.${quoted(`*${term}*`)}`];
-      if (digits) filters.push(`address.ilike.${quoted(`*${digits}*`)}`);
-      if (peers.length) {
-        filters.push(`address.in.(${peers.map(quoted).join(",")})`);
+      // Test chats (local) go by ids of ours, whose digits name nobody.
+      const filters = [
+        `name.ilike.${quoted(`*${term}*`)}` +
+          (digits
+            ? `,and(service.neq.local,address.ilike.${quoted(`*${digits}*`)})`
+            : ""),
+      ];
+      for (let i = 0; i < peers.length; i += PEERS_PER_REQUEST) {
+        const some = peers.slice(i, i + PEERS_PER_REQUEST);
+        filters.push(`address.in.(${some.map(quoted).join(",")})`);
       }
 
-      const { data: rows } = await supabase
-        .from("conversations")
-        .select("*, messages(*)")
-        .eq("organization_id", orgId!)
-        // The organization is in the index that serves the latest messages.
-        .eq("messages.organization_id", orgId!)
-        .or(filters.join(","))
-        .order("updated_at", { ascending: false })
-        .limit(LIMIT)
-        .order("timestamp", { referencedTable: "messages", ascending: false })
-        .limit(PER_CONVERSATION, { referencedTable: "messages" })
-        .throwOnError();
+      const results = await Promise.all(
+        filters.map((filter) => fetchChats(orgId!, filter)),
+      );
 
-      // A publication's address is an id of ours: no number to find it by.
-      const chats: ConversationRow[] = [];
+      const chats = new Map<string, ConversationRow>();
       const latest: MessageRow[] = [];
-      for (const { messages, ...conv } of rows) {
-        if (conv.type === "publication") continue;
-        chats.push(conv);
+      for (const { messages, ...conv } of results.flat()) {
+        if (chats.has(conv.id)) continue;
+        chats.set(conv.id, conv);
         latest.push(...messages);
       }
       const { chat } = useBoundStore.getState();
-      chat.pushConversations(chats);
+      chat.pushConversations([...chats.values()]);
       chat.pushMessages(latest);
 
-      return chats.map((conv) => conv.id);
+      return {
+        ids: [...chats.keys()],
+        isCut: results.some((rows) => rows.length >= LIMIT),
+      };
     },
     enabled: ready && !!orgId,
   });
@@ -124,7 +147,14 @@ export function useChatSearch(pattern: string) {
   const settled = term === current;
 
   return {
-    found: settled && enabled && data ? new Set(data) : undefined,
+    found: settled && enabled && data ? new Set(data.ids) : undefined,
+    isCut:
+      settled &&
+      enabled &&
+      !!data &&
+      (data.isCut ||
+        named.length > LIMIT ||
+        (addresses.data?.length ?? 0) >= LIMIT),
     isSearching:
       current.length > 1 &&
       !(settled && (data || isError || addresses.isError || held.isError)),
