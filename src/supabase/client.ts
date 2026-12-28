@@ -3,6 +3,7 @@ import {
   type FunctionInvokeOptions,
   FunctionsHttpError,
 } from "@supabase/supabase-js";
+import useBoundStore from "@/stores/useBoundStore";
 import type { Database } from "./types/database_types";
 import type { IncomingMessage, OutgoingMessage } from "./types/message_types";
 import type { IncomingStatus, OutgoingStatus } from "./types/status_types";
@@ -35,8 +36,30 @@ export const supabase = createClient<Database>(
       flowType: "pkce",
       detectSessionInUrl: true,
     },
+    global: {
+      fetch: async (input, init) => {
+        const response = await fetch(input, init);
+        // Not awaited: the client may hold its session's lock for this request.
+        if (response.status === 401) void signOutIfSessionLost();
+        return response;
+      },
+    },
   },
 );
+
+/**
+ * A browser can lose the session while the app is open (its site data cleared),
+ * and the client tells nobody: requests go out as nobody's and are refused,
+ * under an app that still shows who was signed in. Signing out is what tells:
+ * `useAuth` hears it and goes to the login page.
+ */
+async function signOutIfSessionLost(): Promise<void> {
+  if (!useBoundStore.getState().ui.user) return;
+
+  // An error is a session that could not be renewed now, not a lost one.
+  const { data, error } = await supabase.auth.getSession();
+  if (!data.session && !error) await supabase.auth.signOut({ scope: "local" });
+}
 
 /**
  * Where to come back to after signing in: the path and query of `href`,
