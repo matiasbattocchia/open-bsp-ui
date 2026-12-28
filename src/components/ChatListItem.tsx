@@ -41,6 +41,7 @@ import {
 
 import { useCurrentAgent, useCurrentAgents } from "@/queries/useAgents";
 import {
+  contactHandle,
   contactPicture,
   senderHandle,
   useContactAddress,
@@ -389,7 +390,11 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
     personName ||
     contactName(contactAddress?.extra) ||
     (igExtra?.username ? `@${igExtra.username}` : undefined) ||
-    conversation?.name;
+    conversation?.name ||
+    // An id tells nothing where the service gives a number or a username.
+    (conversation?.service === "telegram" && contactAddress
+      ? contactHandle(contactAddress)
+      : undefined);
 
   // Nameless: show the address. Only a peer's address is a phone number worth
   // formatting — a group or channel addresses a container, not a person.

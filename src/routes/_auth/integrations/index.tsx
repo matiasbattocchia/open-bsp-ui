@@ -25,6 +25,7 @@ const ACCOUNT_PAGES = {
   "whatsapp-web": "/integrations/whatsapp-web/$orgAddressId",
   instagram: "/integrations/instagram/$orgAddressId",
   tiktok: "/integrations/tiktok/$orgAddressId",
+  telegram: "/integrations/telegram/$orgAddressId",
 } as const;
 
 const SERVICES = Object.keys(ACCOUNT_PAGES);

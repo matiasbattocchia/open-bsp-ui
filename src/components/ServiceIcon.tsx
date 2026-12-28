@@ -11,7 +11,29 @@ export const SERVICE_COLORS = {
   whatsapp: "#25D366",
   "whatsapp-web": "#00ADD8",
   instagram: "#E1306C",
+  telegram: "#26A5E4",
 } as const;
+
+/** Telegram's paper plane, which ant's icons don't have. */
+function TelegramOutlined({ size, color }: { size: number; color: string }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke={color}
+      strokeWidth="2"
+      strokeLinejoin="round"
+      strokeLinecap="round"
+      className="anticon"
+      aria-hidden="true"
+    >
+      <path d="M21.5 3.5 2.5 11l5.5 2.2L18 6.5l-7.5 8.3 7 4.7z" />
+      <path d="M8 13.2V20l2.5-5.2" />
+    </svg>
+  );
+}
 
 export default function ServiceIcon({
   service,
@@ -40,6 +62,10 @@ export default function ServiceIcon({
   // either mode.
   if (service === "slack") {
     return <SlackOutlined className="text-foreground" style={{ fontSize }} />;
+  }
+
+  if (service === "telegram") {
+    return <TelegramOutlined size={size} color={SERVICE_COLORS.telegram} />;
   }
 
   if (service === "whatsapp-web") {

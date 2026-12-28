@@ -6,6 +6,7 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import {
+  contactHandle,
   contactPicture,
   useContactAddress,
 } from "@/queries/useContactsAddresses";
@@ -76,7 +77,11 @@ export default function Header() {
     personName ||
     contactName(contactAddress?.extra) ||
     (igExtra?.username ? `@${igExtra.username}` : undefined) ||
-    conversation?.name;
+    conversation?.name ||
+    // An id tells nothing where the service gives a number or a username.
+    (service === "telegram" && contactAddress
+      ? contactHandle(contactAddress)
+      : undefined);
 
   const address = conversation?.address;
 
@@ -169,6 +174,9 @@ export default function Header() {
           {(service === "instagram" || service === "tiktok") &&
             igExtra?.username &&
             `@${igExtra.username}`}
+          {service === "telegram" &&
+            contactAddress &&
+            contactHandle(contactAddress)}
         </div>
       </div>
 

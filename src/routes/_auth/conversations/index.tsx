@@ -64,6 +64,12 @@ function Conversations() {
         params,
         hash,
       });
+    } else if (service === "telegram") {
+      void navigate({
+        to: "/integrations/telegram/$orgAddressId",
+        params,
+        hash,
+      });
     } else if (service === "whatsapp") {
       void navigate({
         to: "/integrations/whatsapp/$orgAddressId",

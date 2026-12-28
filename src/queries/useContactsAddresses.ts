@@ -8,6 +8,7 @@ import type { Database } from "@/supabase/db_types";
 import type {
   InstagramContactAddressExtra,
   SlackContactAddressExtra,
+  TelegramContactAddressExtra,
   TikTokContactAddressExtra,
   WhatsAppContactAddressExtra,
 } from "@/supabase/types/extra_types";
@@ -45,18 +46,23 @@ export function useContactAddress(
 
 /**
  * A contact's picture: a stored file (internal://) or the service's link.
- * WhatsApp Web keeps it in the profile the bridge read; Instagram and TikTok
- * in `picture`, their own expiring link standing in until a profile read
- * stores one; Slack links it. Undefined when the service gives none.
+ * WhatsApp Web and Telegram keep it in the profile the bridge read; Instagram
+ * and TikTok in `picture`, their own expiring link standing in until a profile
+ * read stores one; Slack links it. Undefined when the service gives none.
  */
 export function contactPicture(
   row: ContactAddressRow | null | undefined,
 ): string | undefined {
   switch (row?.service) {
     case "whatsapp-web":
+    case "telegram":
       return (
-        (row.extra as WhatsAppContactAddressExtra | null)?.profile?.picture ||
-        undefined
+        (
+          row.extra as
+            | WhatsAppContactAddressExtra
+            | TelegramContactAddressExtra
+            | null
+        )?.profile?.picture || undefined
       );
     case "instagram":
     case "tiktok": {
@@ -80,13 +86,20 @@ export function contactUsername(
 }
 
 /**
- * A WhatsApp contact's number, its digits: the address they are filed under,
- * unless that is their BSUID (a user with a username whose number WhatsApp
- * hides), then the number WhatsApp sent beside it, if any.
+ * A contact's number, its digits. On WhatsApp, the address they are filed
+ * under, unless that is their BSUID (a user with a username whose number
+ * WhatsApp hides), then the number WhatsApp sent beside it, if any. On
+ * Telegram, the number it shows of them, if any.
  */
 export function contactPhone(
   row: ContactAddressRow | null | undefined,
 ): string | undefined {
+  if (row?.service === "telegram") {
+    return (
+      (row.extra as TelegramContactAddressExtra | null)?.phone_number ||
+      undefined
+    );
+  }
   if (row?.service !== "whatsapp" && row?.service !== "whatsapp-web") return;
   const extra = row.extra as WhatsAppContactAddressExtra | null;
   return extra?.address_type === "bsuid"
@@ -95,7 +108,7 @@ export function contactPhone(
 }
 
 /**
- * What a contact says of themself: WhatsApp's about, as the WhatsApp Web
+ * What a contact says of themself: WhatsApp's or Telegram's about, as the
  * bridge reads it, or an Instagram biography. Undefined when the service
  * gives none (the Cloud API, TikTok and Slack never do).
  */
@@ -104,9 +117,14 @@ export function contactBio(
 ): string | undefined {
   switch (row?.service) {
     case "whatsapp-web":
+    case "telegram":
       return (
-        (row.extra as WhatsAppContactAddressExtra | null)?.profile?.about ||
-        undefined
+        (
+          row.extra as
+            | WhatsAppContactAddressExtra
+            | TelegramContactAddressExtra
+            | null
+        )?.profile?.about || undefined
       );
     case "instagram":
       return (
@@ -117,8 +135,8 @@ export function contactBio(
 }
 
 /**
- * A contact as a list reads them, after their name: their number on WhatsApp,
- * else their username, else their address.
+ * A contact as a list reads them, after their name: their number, else their
+ * username, else their address.
  */
 export function contactHandle(row: ContactAddressRow): string {
   const phone = contactPhone(row);

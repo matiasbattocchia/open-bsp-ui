@@ -8,6 +8,7 @@ import type {
   OrganizationAddressRow,
   TikTokOrganizationAddressExtra,
   SlackOrganizationAddressExtra,
+  TelegramOrganizationAddressExtra,
   WhatsAppOrganizationAddressExtra,
   WhatsAppWebProfile,
 } from "@/supabase/client";
@@ -108,6 +109,13 @@ export function accountLabel(row: OrganizationAddressRow) {
   if (row.service === "slack") {
     const extra = row.extra as SlackOrganizationAddressExtra | null;
     return extra?.team_name || "Slack";
+  }
+  if (row.service === "telegram") {
+    // Its address is the account's id, no number to format.
+    const extra = row.extra as TelegramOrganizationAddressExtra | null;
+    return extra?.phone_number
+      ? formatPhoneNumber(extra.phone_number)
+      : row.address;
   }
   const extra = row.extra as { phone_number?: string } | null;
   return formatPhoneNumber(extra?.phone_number || row.address);
@@ -226,6 +234,9 @@ function cause(
   );
   switch (issue.reason) {
     case "logged_out":
+      if (row.service === "telegram") {
+        return [t("Se cerró la sesión desde la app de Telegram.")];
+      }
       return [
         t(
           "WhatsApp desvinculó el dispositivo: se cerró la sesión desde el teléfono, o el teléfono estuvo demasiado tiempo sin conectarse.",
@@ -239,6 +250,9 @@ function cause(
           ),
           reinstated,
         ];
+      }
+      if (row.service === "telegram") {
+        return [t("Telegram bloqueó la cuenta.")];
       }
       return [
         issue.until
@@ -257,6 +271,13 @@ function cause(
         reinstated,
       ];
     case "restricted":
+      if (row.service === "telegram") {
+        return [
+          t(
+            "Telegram congeló la cuenta: recibe mensajes, pero no puede mandar. La app de Telegram dice por qué.",
+          ),
+        ];
+      }
       return [
         `${
           issue.until

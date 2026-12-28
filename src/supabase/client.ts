@@ -81,26 +81,28 @@ supabase.realtime.reconnectAfterMs = (attempt: number) => {
 };
 
 /**
- * Why a function refused: the sentence Meta writes for people when the refusal
- * is Meta's, else the function's own. Undefined when its answer says neither.
+ * What a function's refusal says. Its message is why: the sentence Meta writes
+ * for people when the refusal is Meta's, else the function's own. Its cause is
+ * the refusal of the service behind the function, as the function passes it on.
  */
-async function refusalReason(
-  error: FunctionsHttpError,
-): Promise<string | undefined> {
+async function refusal(error: FunctionsHttpError) {
   const body = (await (error.context as Response).json().catch(() => null)) as {
     message?: string;
     cause?: { error?: { error_user_msg?: string } };
   } | null;
 
-  return body?.cause?.error?.error_user_msg || body?.message;
+  return {
+    message: body?.cause?.error?.error_user_msg || body?.message,
+    cause: body?.cause,
+  };
 }
 
 /**
  * `functions.invoke` defaults its response body to `any` and types its failure
  * branch as `{ error: any }`, so every caller that destructures it inherits an
  * `any`. This is the one place that touches it: give it the body type you
- * expect, and get either that body or a thrown error, whose message is the
- * function's reason when it gave one.
+ * expect, and get either that body or a thrown error, whose message and cause
+ * are the refusal's (see refusal).
  */
 export async function invokeFunction<T>(
   name: string,
@@ -110,7 +112,9 @@ export async function invokeFunction<T>(
   const { data, error } = await supabase.functions.invoke<T>(name, options);
 
   if (error instanceof FunctionsHttpError) {
-    error.message = (await refusalReason(error)) || error.message;
+    const { message, cause } = await refusal(error);
+    error.message = message || error.message;
+    error.cause = cause;
   }
 
   if (error) throw error;

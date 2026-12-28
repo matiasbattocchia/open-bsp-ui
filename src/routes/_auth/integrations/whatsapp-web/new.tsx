@@ -13,10 +13,7 @@ import AccountLimitAlert from "@/components/usage/AccountLimitAlert";
 import { useCanConnectAccount } from "@/queries/useBilling";
 import { useOrganizationAddress } from "@/queries/useOrganizationsAddresses";
 import { useCurrentAgent } from "@/queries/useAgents";
-import {
-  useStartWhatsAppWebSession,
-  usePendingWhatsAppWebSession,
-} from "@/queries/useWhatsAppWeb";
+import { usePairing, useStartPairing } from "@/queries/useBridge";
 import { isValidPhoneNumber } from "@/utils/FormatUtils";
 import FormError from "@/components/FormError";
 import PillToggle from "@/components/PillToggle";
@@ -59,8 +56,8 @@ function WhatsAppWebNew() {
   const [historyDays, setHistoryDays] = useState(DEFAULT_HISTORY_DAYS);
   const [sessionId, setSessionId] = useState<string | null>(null);
 
-  const start = useStartWhatsAppWebSession();
-  const poll = usePendingWhatsAppWebSession(sessionId);
+  const start = useStartPairing("whatsapp-web");
+  const poll = usePairing("whatsapp-web", sessionId);
 
   // Latest pairing state: polled value once available, else the start response.
   const live = poll.data ?? start.data;

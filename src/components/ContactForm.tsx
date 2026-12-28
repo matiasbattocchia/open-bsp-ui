@@ -45,13 +45,19 @@ export const SERVICE_NAMES: Record<Service, string> = {
   instagram: "Instagram",
   tiktok: "TikTok",
   slack: "Slack",
+  telegram: "Telegram",
   local: "OpenBSP",
   discord: "Discord",
   teams: "Teams",
 };
 
 // The services whose people have a handle (@username) of their own.
-const HANDLE_SERVICES: Service[] = ["instagram", "tiktok", "whatsapp"];
+const HANDLE_SERVICES: Service[] = [
+  "instagram",
+  "tiktok",
+  "whatsapp",
+  "telegram",
+];
 
 /**
  * An entry as a member reads it: the number, the handle, and for an id the

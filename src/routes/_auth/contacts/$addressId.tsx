@@ -50,6 +50,7 @@ const CHAT_BY_ADDRESS: Service[] = [
   "whatsapp-web",
   "instagram",
   "tiktok",
+  "telegram",
 ];
 
 export const Route = createFileRoute("/_auth/contacts/$addressId")({
