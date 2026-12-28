@@ -170,7 +170,7 @@ function TelegramNew() {
       ? whatWentWrong(pairing?.reason, t)
       : start.isError
         ? t("Error al vincular. Intentá de nuevo.")
-        : poll.isError && !poll.data
+        : poll.isError
           ? t("No se pudo contactar el puente. Intentá de nuevo.")
           : undefined;
 
