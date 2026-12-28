@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ContactAddressRow, supabase } from "@/supabase/client";
 import useBoundStore from "@/stores/useBoundStore";
+import { fetchContactAddress } from "./contactAddressBatch";
 import { queryKeys } from "./queryKeys";
 import { formatPhoneNumber } from "@/utils/FormatUtils";
 import type { Database } from "@/supabase/db_types";
@@ -32,18 +33,12 @@ export function useContactAddress(
       service,
       address,
     ),
-    queryFn: async () =>
-      await supabase
-        .from("contacts_addresses")
-        .select()
-        .eq("organization_id", orgId!)
-        .eq("organization_address", orgAddress!)
-        .eq("service", service!)
-        .eq("address", address!)
-        .maybeSingle()
-        .throwOnError(),
+    queryFn: () =>
+      fetchContactAddress(
+        { orgId: orgId!, orgAddress: orgAddress!, service: service! },
+        address!,
+      ),
     enabled: !!userId && !!orgId && !!orgAddress && !!service && !!address,
-    select: (data) => data.data,
     experimental_prefetchInRender: true,
   });
 }
