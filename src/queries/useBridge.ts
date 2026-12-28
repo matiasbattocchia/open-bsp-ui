@@ -131,11 +131,12 @@ export function usePairingStep(
         step,
       );
     },
-    onSuccess: (pairing) => {
-      queryClient.setQueryData(
-        queryKeys.bridge.pairing(orgId, service, sessionId),
-        pairing,
-      );
+    onSuccess: async (pairing) => {
+      const queryKey = queryKeys.bridge.pairing(orgId, service, sessionId);
+      // A poll under way asked before the step was taken: its answer, which can
+      // come later, is of the state the step left behind.
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData(queryKey, pairing);
     },
   });
 }
