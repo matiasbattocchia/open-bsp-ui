@@ -80,10 +80,21 @@ If redirected to organizations/new from this URL, the cancel button returns to S
 - [x] (enhancement) Manual contact creation hardcodes `service: "whatsapp"` for new addresses (useCreateContact / useUpdateContact). A manually created contact won't auto-link to a `whatsapp-web` conversation row — add a service selector or infer it. "Same human" linking across services is the backend's `contacts.contact_id` job.
   - A new contact picks the account it belongs to, and takes its service
 
-- [ ] (bug) A received location renders as JSON (seed: Fox's chat)
+- [x] (bug) A received location renders as JSON (seed: Fox's chat)
+  - Shared contacts too: both show as cards
 
 - [x] (feat) Older messages: scrolling up a chat, or down the list, loads the ones before
   - Comments read in a contact's direct chat still come only with their publication's messages
   - Filters look only in the chats loaded; the search, in all of them, by name, username and number, not by what the messages say
 
 - [ ] (enhancement) WhatsApp Web bridge menus show only their body: the options (`data.options`) and links (`data.links`) don't render (seed: Villager Bank's chat)
+
+- [ ] (enhancement) The chat search can leave active chats out: past 100 results, it keeps the chats created or renamed last, not those with the latest messages (the list says that there may be more)
+  - Needs an RPC in the API that orders them by their latest message, campaigns' left out, as the `latest` CTE of `init_data` does. reefshape takes it, in a PR of its own ([thread](https://github.com/matiasbattocchia/open-bsp-ui/pull/22#discussion_r5078133206))
+
+- [ ] (bug) Coming back to an organization that got some 400 messages or more meanwhile leaves chats with their old preview and place, until the list is scrolled to its end
+  - `loadOlderChats` (`src/hooks/useOlderChats.ts`) stops at the first window with 10 chats to add. On return, it should go on until it reaches the moment the organization was left
+
+- [ ] (enhancement) Check pull-to-refresh on Android: `overscroll-behavior-y: none` (`src/global.css`) should turn it off, and the installed app has no other way to reload
+
+- [ ] (enhancement) Seed a shared contact: `../open-bsp-api/supabase/seed.sql` has a location but no `contacts` message. It can go in the search RPC's PR
