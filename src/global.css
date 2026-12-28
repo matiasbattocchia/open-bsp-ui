@@ -101,6 +101,12 @@
   --color-outgoing-chat-bubble: var(--chat-out);
 }
 
+/* No bounce past the page's edges, which shows the white behind the app. Only
+   vertical: the sideways swipe still goes back. */
+html {
+  overscroll-behavior-y: none;
+}
+
 html,
 body {
   padding: 0;
