@@ -67,6 +67,9 @@ If redirected to organizations/new from this URL, the cancel button returns to S
 
 - [ ] (bug) Re-login does not initializes data, needs to refresh
 
+- [ ] (bug) Signing out leaves the loaded chats in memory. The email form (`/login?email=true`) doesn't reload the page, so whoever signs in next on that tab finds them if they are in the same organization. Google and GitHub sign-in do reload it
+  - `reset()` (`src/stores/useBoundStore.ts`) is there for this, but nothing calls it, and it leaves the drafts and the archived and pinned state (`membershipExtras`)
+
 - [ ] (enhancement) Display email in member view (should be made available at extra so we don't need RLS to read auth.users)
 
 - [x] (enhancement) Show more... could improve (it counts chars but many new lines can make it show more than expected)

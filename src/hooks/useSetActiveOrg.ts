@@ -11,13 +11,14 @@ export const useSetActiveOrg = () => {
   useEffect(() => {
     if (!data) return;
 
-    const orgIds = data
-      .sort((a, b) => +b.created_at - +a.created_at)
-      .map((o) => o.id);
-
     // Keep the current org if it still exists
-    if (activeOrgId && orgIds.includes(activeOrgId)) return;
+    if (activeOrgId && data.some((org) => org.id === activeOrgId)) return;
 
-    setActiveOrg(orgIds.at(-1) || null);
+    // A copy: the menu lists these same rows, by name
+    const latest = [...data]
+      .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
+      .at(0);
+
+    setActiveOrg(latest?.id ?? null);
   }, [data]);
 };
