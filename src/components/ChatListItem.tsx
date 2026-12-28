@@ -22,7 +22,9 @@ import ServiceIcon from "./ServiceIcon";
 import ItemActions from "./ItemActions";
 import dayjs from "dayjs";
 import "dayjs/locale/es";
+import "dayjs/locale/fr";
 import "dayjs/locale/pt";
+import "dayjs/locale/sw";
 import localizedFormat from "dayjs/plugin/localizedFormat";
 dayjs.extend(localizedFormat);
 import { TickContext } from "@/contexts/useTick";
@@ -437,7 +439,7 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
     if (ahead > 0) {
       if (ahead < 2) return t("mañana");
       if (ahead < 7) return dayjsTs.format("dddd");
-      return dayjsTs.format("l");
+      return dayjsTs.format("DD/MM/YYYY");
     }
 
     const days = dayjs().diff(dayjsTs, "day", true);
@@ -448,7 +450,7 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
 
     if (days < 7) return dayjsTs.format("dddd"); // Jueves
 
-    return dayjsTs.format("l"); // 7/5/2024
+    return dayjsTs.format("DD/MM/YYYY"); // 07/05/2024
   }
 
   const { mediaIcon, mediaPreviewContent } = mediaPreview(t, preview);

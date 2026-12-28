@@ -1,7 +1,9 @@
 import { type ReactNode, createContext, useState, useEffect } from "react";
 import dayjs from "dayjs";
 import "dayjs/locale/es";
+import "dayjs/locale/fr";
 import "dayjs/locale/pt";
+import "dayjs/locale/sw";
 import relativeTime from "dayjs/plugin/relativeTime";
 dayjs.extend(relativeTime);
 

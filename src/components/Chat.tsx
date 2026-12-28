@@ -1,7 +1,9 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import dayjs from "dayjs";
 import "dayjs/locale/es";
+import "dayjs/locale/fr";
 import "dayjs/locale/pt";
+import "dayjs/locale/sw";
 import localizedFormat from "dayjs/plugin/localizedFormat";
 dayjs.extend(localizedFormat);
 import useBoundStore from "@/stores/useBoundStore";
@@ -121,7 +123,7 @@ export default function Chat() {
 
     // A scheduled message's day is ahead.
     if (days < -1) {
-      return days < -6 ? dayjsTs.format("l") : dayjsTs.format("dddd");
+      return days < -6 ? dayjsTs.format("DD/MM/YYYY") : dayjsTs.format("dddd");
     }
 
     if (days < 0) return t("mañana");
@@ -132,7 +134,7 @@ export default function Chat() {
 
     if (days < 7) return dayjsTs.format("dddd"); // Jueves
 
-    return dayjsTs.format("l"); // 9/9/2024
+    return dayjsTs.format("DD/MM/YYYY"); // 09/09/2024
   }
 
   function getUniqueAgentIds(messages: MessageRow[] | undefined): Set<string> {
