@@ -193,6 +193,19 @@ export default function Chat() {
     return { agentId, color: colorMap.get(agentId)! };
   }
 
+  // Whether two bubbles in a row read as one author's: on the same side, under
+  // the same name, if any. On our side what I write here and what is written
+  // on the account's phone, which no agent signs, are both nameless.
+  function sameAuthor(a: MessageRow, b: MessageRow): boolean {
+    const side = messageDirection(a, activeAgentId, teamChat);
+
+    return (
+      side === messageDirection(b, activeAgentId, teamChat) &&
+      getAgentAvatar(a)?.agentId === getAgentAvatar(b)?.agentId &&
+      (side === "outgoing" || a.sender_address === b.sender_address)
+    );
+  }
+
   function insertDateSeparators(
     chat: MessageRow[],
   ): (EnvelopeType | SeparatorType)[] {
@@ -206,20 +219,10 @@ export default function Chat() {
       if (!prevMsg) {
         env.first = true;
         env.last = true;
-      } else if (
-        prevMsg.message.agent_id === env.message.agent_id &&
-        messageDirection(prevMsg.message, activeAgentId, teamChat) ===
-          messageDirection(env.message, activeAgentId, teamChat) &&
-        prevMsg.message.sender_address === env.message.sender_address
-      ) {
+      } else if (sameAuthor(prevMsg.message, env.message)) {
         prevMsg.last = false;
         env.last = true;
-      } else if (
-        prevMsg.message.agent_id !== env.message.agent_id ||
-        messageDirection(prevMsg.message, activeAgentId, teamChat) !==
-          messageDirection(env.message, activeAgentId, teamChat) ||
-        prevMsg.message.sender_address !== env.message.sender_address
-      ) {
+      } else {
         prevMsg.last = true;
         env.first = true;
         env.last = true;
