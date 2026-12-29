@@ -23,7 +23,8 @@ import TextAreaField from "@/components/TextAreaField";
 import SectionField from "@/components/SectionField";
 import ToolsSection from "@/components/ToolsSection";
 import ApiKeyWarning from "@/components/ApiKeyWarning";
-import { secretsApart, withSecrets } from "@/utils/AgentUtils";
+import FormError from "@/components/FormError";
+import { agentRefusal, secretsApart, withSecrets } from "@/utils/AgentUtils";
 
 export const Route = createFileRoute("/_auth/agents/$agentId")({
   component: AgentDetail,
@@ -357,17 +358,22 @@ function AgentDetail() {
               {t("Chatea con este agente")}
             </button>
           ) : (
-            <Button
-              form="agent-form"
-              type="submit"
-              disabled={!isAdmin}
-              invalid={!isValid}
-              loading={updateAgent.isPending}
-              disabledReason={t("Requiere permisos de administrador")}
-              className="primary"
-            >
-              {t("Actualizar")}
-            </Button>
+            <>
+              {updateAgent.error && (
+                <FormError>{agentRefusal(updateAgent.error, t)}</FormError>
+              )}
+              <Button
+                form="agent-form"
+                type="submit"
+                disabled={!isAdmin}
+                invalid={!isValid}
+                loading={updateAgent.isPending}
+                disabledReason={t("Requiere permisos de administrador")}
+                className="primary"
+              >
+                {t("Actualizar")}
+              </Button>
+            </>
           )}
         </SectionFooter>
       </>

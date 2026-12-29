@@ -1,3 +1,4 @@
+import { FunctionsHttpError } from "@supabase/supabase-js";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { invokeFunction } from "@/supabase/client";
 import useBoundStore from "@/stores/useBoundStore";
@@ -94,12 +95,30 @@ export function usePairing(service: BridgeService, sessionId: string | null) {
 
   return useQuery({
     queryKey: queryKeys.bridge.pairing(orgId, service, sessionId),
-    queryFn: () =>
-      invoke<Pairing>(
-        service,
-        `sessions/pending/${sessionId}?organization_id=${orgId}`,
-        "GET",
-      ),
+    queryFn: async (): Promise<Pairing> => {
+      try {
+        return await invoke<Pairing>(
+          service,
+          `sessions/pending/${sessionId}?organization_id=${orgId}`,
+          "GET",
+        );
+      } catch (error) {
+        // The bridge holds a pairing until it restarts, or drops it as too
+        // old: one it doesn't know has ended, and its code is worth nothing.
+        if (
+          error instanceof FunctionsHttpError &&
+          (error.context as Response).status === 404
+        ) {
+          return {
+            session_id: sessionId!,
+            status: "error",
+            reason: "unknown_pairing",
+          };
+        }
+
+        throw error;
+      }
+    },
     enabled: !!orgId && !!sessionId,
     refetchInterval: (query) =>
       ["paired", "error"].includes(query.state.data?.status ?? "")

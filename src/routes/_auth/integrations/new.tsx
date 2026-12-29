@@ -44,7 +44,7 @@ function NewIntegration() {
     {
       service: "telegram",
       title: "Telegram",
-      description: t("Conexión no oficial"),
+      description: t("Conexión oficial vía API de Telegram"),
       to: "/integrations/telegram/new",
     },
   ] as const;

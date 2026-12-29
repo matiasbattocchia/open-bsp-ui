@@ -14,7 +14,8 @@ import TextAreaField from "@/components/TextAreaField";
 import SectionField from "@/components/SectionField";
 import ToolsSection from "@/components/ToolsSection";
 import ApiKeyWarning from "@/components/ApiKeyWarning";
-import { secretsApart } from "@/utils/AgentUtils";
+import FormError from "@/components/FormError";
+import { agentRefusal, secretsApart } from "@/utils/AgentUtils";
 
 export const Route = createFileRoute("/_auth/agents/new")({
   component: AddAgent,
@@ -339,6 +340,9 @@ function AddAgent() {
       </SectionBody>
 
       <SectionFooter>
+        {createAgent.error && (
+          <FormError>{agentRefusal(createAgent.error, t)}</FormError>
+        )}
         <Button
           form="create-agent-form"
           type="submit"

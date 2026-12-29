@@ -32,6 +32,10 @@ export const Route = createFileRoute("/_auth/integrations/whatsapp-web/new")({
 
 type Method = "qr" | "code";
 
+// What a pairing whose code nobody used in time ends with: the QR codes ran
+// out, the bridge's own time for it did, or the bridge no longer holds it.
+const EXPIRED = ["timeout", "pairing timed out", "unknown_pairing"];
+
 function WhatsAppWebNew() {
   const { translate: t } = useTranslation();
   const navigate = useNavigate();
@@ -98,9 +102,16 @@ function WhatsAppWebNew() {
     reset();
   };
 
-  const errorMessage =
+  const failure =
     poll.data?.status === "error"
-      ? poll.data.error || t("Error al vincular. Intentá de nuevo.")
+      ? (poll.data.reason ?? poll.data.error ?? "")
+      : undefined;
+
+  const errorMessage =
+    failure !== undefined
+      ? EXPIRED.includes(failure)
+        ? t("La vinculación venció. Empezá de nuevo.")
+        : failure || t("Error al vincular. Intentá de nuevo.")
       : start.isError
         ? t("Error al vincular. Intentá de nuevo.")
         : poll.isError
