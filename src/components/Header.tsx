@@ -20,8 +20,9 @@ export default function Header() {
           to="/conversations/new"
           className="ml-[10px]"
           title={t("Nueva conversación")}
+          solid
         >
-          <MessageSquarePlus className="w-[24px] h-[24px] text-foreground" />
+          <MessageSquarePlus className="w-[24px] h-[24px]" />
         </LinkButton>
       </div>
     </div>

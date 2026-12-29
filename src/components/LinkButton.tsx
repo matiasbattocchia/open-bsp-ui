@@ -7,6 +7,7 @@ interface LinkButtonProps {
   children: ReactNode;
   isActive?: boolean;
   className?: string; // For margin tops etc
+  solid?: boolean; // The page's main action
 }
 
 export function LinkButton({
@@ -15,12 +16,21 @@ export function LinkButton({
   children,
   isActive,
   className = "",
+  solid,
 }: LinkButtonProps) {
   className = className + (isActive ? " bg-muted" : "");
 
   return (
     <Link to={to} hash={(prevHash) => prevHash!} title={title}>
-      <div className={`p-[8px] rounded-full hover:bg-muted ${className}`}>
+      <div
+        className={
+          "p-[8px] rounded-full " +
+          (solid
+            ? "bg-primary text-primary-foreground hover:bg-primary/90 "
+            : "hover:bg-muted ") +
+          className
+        }
+      >
         {children}
       </div>
     </Link>
