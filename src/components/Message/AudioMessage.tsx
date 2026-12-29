@@ -52,6 +52,9 @@ export default function AudioMessage({
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [seekTime, setSeekTime] = useState(0);
+  const [bars] = useState(() =>
+    Array.from({ length: 40 }, () => Math.random() * 60 + 40),
+  );
 
   useEffect(() => {
     // Start the upload right away.
@@ -170,29 +173,22 @@ export default function AudioMessage({
             )}
             {/* REPLACED: AudioVisualizer with simple progress bar for React 19 compatibility */}
             {load.blob && (
-              <div className="relative w-[166px] h-[24px] bg-black/10 dark:bg-white/10 rounded-sm overflow-hidden">
-                {/* Progress indicator */}
-                <div
-                  className="absolute top-0 left-0 h-full bg-primary transition-all duration-100"
-                  style={{
-                    width:
-                      duration > 0
-                        ? `${((seekTime || time) / duration) * 100}%`
-                        : "0%",
-                  }}
-                />
-                {/* Simple waveform-like bars */}
-                <div className="absolute top-0 left-0 w-full h-full flex items-center justify-around px-1">
-                  {Array.from({ length: 40 }).map((_, i) => (
-                    <div
-                      key={i}
-                      className="w-[2px] bg-primary/50 rounded-full"
-                      style={{
-                        height: `${Math.random() * 60 + 40}%`,
-                      }}
-                    />
-                  ))}
-                </div>
+              // Simple waveform-like bars, on the bubble's own background: those
+              // played are solid.
+              <div className="w-[166px] h-[24px] flex items-center justify-around px-1">
+                {bars.map((height, i) => (
+                  <div
+                    key={i}
+                    className={
+                      "w-[2px] rounded-full " +
+                      (duration > 0 &&
+                      (seekTime || time) / duration > i / bars.length
+                        ? "bg-primary"
+                        : "bg-primary/50")
+                    }
+                    style={{ height: `${height}%` }}
+                  />
+                ))}
               </div>
             )}
             {/* ORIGINAL CODE (commented out for reference):
