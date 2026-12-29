@@ -516,7 +516,7 @@ export default function ChatFooter() {
       agentId,
     );
 
-    pushMessageToStore({ ...scheduled(record), conversation_id: filedIn.id });
+    pushMessageToStore(scheduled(record));
     await pushMessageToDb(scheduled(record));
 
     clearReply();

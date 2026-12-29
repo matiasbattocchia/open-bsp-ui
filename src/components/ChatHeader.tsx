@@ -8,6 +8,7 @@ import { useNavigate } from "@tanstack/react-router";
 import {
   contactHandle,
   contactPicture,
+  senderHandle,
   useContactAddress,
 } from "@/queries/useContactsAddresses";
 import { useMediaUrl } from "@/queries/useStoredImage";
@@ -89,9 +90,7 @@ export default function Header() {
   // formatting — a group or channel addresses a container, not a person.
   const displayName =
     convName ||
-    (peer && (service === "whatsapp" || service === "whatsapp-web")
-      ? formatPhoneNumber(peer)
-      : address) ||
+    (peer && service ? senderHandle(service, peer, null) : address) ||
     "?";
 
   const convInitials = nameInitials(convName || "?");

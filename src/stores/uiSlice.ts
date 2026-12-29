@@ -1,6 +1,7 @@
 import type { StateCreator } from "zustand";
 import type { User } from "@supabase/supabase-js";
 import type { AppState } from "./useBoundStore";
+import { idNow } from "./chatSlice";
 import type { ChatType } from "@/utils/chatTypes";
 import dayjs from "dayjs";
 import {
@@ -213,11 +214,12 @@ export const createUISlice: StateCreator<Partial<AppState>> = (
     })),
   setTemplateDraft: (convId: string, draft: TemplateDraft | null) =>
     set((state) => {
+      const id = idNow(state.chat, convId);
       const templateDrafts = new Map(state.ui.templateDrafts);
       if (draft) {
-        templateDrafts.set(convId, draft);
+        templateDrafts.set(id, draft);
       } else {
-        templateDrafts.delete(convId);
+        templateDrafts.delete(id);
       }
       return { ui: { ...state.ui, templateDrafts } };
     }),

@@ -148,7 +148,8 @@ export function contactHandle(row: ContactAddressRow): string {
 
 /**
  * Someone who wrote, when nothing names them: contactHandle once their row is
- * read; until then their number on WhatsApp, else their address.
+ * read; until then their number on WhatsApp, or the one a Telegram account
+ * wrote to first, else their address.
  */
 export function senderHandle(
   service: string,
@@ -156,9 +157,13 @@ export function senderHandle(
   row: ContactAddressRow | null | undefined,
 ): string {
   if (row) return contactHandle(row);
-  return service === "whatsapp" || service === "whatsapp-web"
-    ? formatPhoneNumber(address)
-    : address;
+  const phone =
+    service === "whatsapp" || service === "whatsapp-web"
+      ? address
+      : service === "telegram"
+        ? /^\+(\d+)$/.exec(address)?.[1]
+        : undefined;
+  return phone ? formatPhoneNumber(phone) : address;
 }
 
 /** The most addresses the list reads: the most recently active first. */

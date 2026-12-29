@@ -1,4 +1,4 @@
-import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
 import { postOf } from "@/utils/MessageUtils";
 import useBoundStore from "@/stores/useBoundStore";
 import Menu from "@/components/Menu";
@@ -55,6 +55,7 @@ function AppLayout() {
     );
   });
   const location = useLocation();
+  const navigate = useNavigate();
 
   const [isHoveringFiles, setIsHoveringFiles] = useState(false);
 
@@ -69,10 +70,14 @@ function AppLayout() {
 
   // Sync fragment identifier with activeConvId
   // i.e. /conversations#1234
+  // A chat opened before the database had it goes by its stored id after.
+  const storedId = useBoundStore((state) =>
+    state.chat.storedIds.get(location.hash),
+  );
   useEffect(() => {
-    const convId = location.hash;
-    setActiveConv(convId);
-  }, [location.hash]);
+    if (storedId) void navigate({ hash: storedId, replace: true });
+    else setActiveConv(location.hash);
+  }, [location.hash, storedId]);
 
   console.log("--------");
   console.log("active org ", activeOrgId);

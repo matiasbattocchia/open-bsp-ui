@@ -48,7 +48,7 @@ import {
 } from "@/queries/useContactsAddresses";
 import { useMediaUrl } from "@/queries/useStoredImage";
 import { useSeen } from "@/hooks/useSeen";
-import { formatPhoneNumber, nameInitials } from "@/utils/FormatUtils";
+import { nameInitials } from "@/utils/FormatUtils";
 import { useContactName } from "@/queries/useContacts";
 import { useNavigate } from "@tanstack/react-router";
 import { interactiveText } from "./Message/interactive";
@@ -400,10 +400,8 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
   // formatting — a group or channel addresses a container, not a person.
   const displayName =
     name ||
-    (peer &&
-    (conversation?.service === "whatsapp" ||
-      conversation?.service === "whatsapp-web")
-      ? formatPhoneNumber(peer)
+    (peer && conversation
+      ? senderHandle(conversation.service, peer, null)
       : conversation?.address) ||
     "?";
 

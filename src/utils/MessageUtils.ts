@@ -8,6 +8,7 @@ import {
   supabase,
 } from "@/supabase/client";
 import useBoundStore from "@/stores/useBoundStore";
+import { idNow } from "@/stores/chatSlice";
 import { POST_KINDS } from "@/supabase/types/message_types";
 
 /**
@@ -77,14 +78,7 @@ export function newMessage(
   return {
     id: crypto.randomUUID(),
     organization_id: conv.organization_id,
-    // A conversation that never hit the DB (no updated_at) cannot be named on
-    // an external service — its row is minted by this very message's insert
-    // trigger from the addressing below. `local` conversations and
-    // publications are inserted directly, so their id is valid.
-    conversation_id:
-      conv.updated_at || conv.service === "local" || conv.type === "publication"
-        ? conv.id
-        : undefined,
+    conversation_id: conv.id,
     service: conv.service,
     organization_address: conv.organization_address,
     // The peer the conversation is with — groups included. The UI only ever
@@ -139,13 +133,35 @@ function restatus(message: MessageRow, status: MessageRow["status"]) {
   useBoundStore.getState().chat.pushMessages([{ ...message, status }]);
 }
 
+/**
+ * The conversation a message names in the database. One that never hit it (no
+ * updated_at) cannot be named on an external service: its row is minted by
+ * this very message's insert trigger, from the message's addressing. `local`
+ * conversations and publications are inserted directly, so their id is valid.
+ */
+function storedConversation(record: MessageInsert): string | undefined {
+  if (!record.conversation_id) return;
+  const { chat } = useBoundStore.getState();
+  const id = idNow(chat, record.conversation_id);
+  const conv = chat.conversations.get(id);
+  const unstored =
+    conv &&
+    !conv.updated_at &&
+    conv.service !== "local" &&
+    conv.type !== "publication";
+  return unstored ? undefined : id;
+}
+
 export async function pushMessageToDb(
   record: MessageInsert,
   ignoreDuplicates = true,
 ) {
-  const insertQuery = await supabase.from("messages").upsert(record, {
-    ignoreDuplicates,
-  });
+  const insertQuery = await supabase
+    .from("messages")
+    .upsert(
+      { ...record, conversation_id: storedConversation(record) },
+      { ignoreDuplicates },
+    );
 
   if (insertQuery.error) {
     // The bubble already shows the message: it fails, saying why, and the

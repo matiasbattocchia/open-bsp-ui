@@ -201,6 +201,6 @@ export async function react(
     agentId,
   );
 
-  pushMessageToStore({ ...record, conversation_id: conversation.id });
+  pushMessageToStore(record);
   await pushMessageToDb(record);
 }
