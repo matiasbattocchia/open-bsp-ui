@@ -48,13 +48,14 @@ import type { Json } from "@/supabase/db_types";
 import { useQuotedMessage } from "@/queries/useQuotedMessage";
 import { replyRef } from "@/utils/ReplyUtils";
 import {
+  LIKE,
   type Reaction,
   needsWindow,
   ownReactor,
   react as sendReaction,
   reactRef,
 } from "@/utils/ReactionUtils";
-import { ReactButton, ReactionPill } from "./Reactions";
+import { LikeButton, ReactButton, ReactionPill } from "./Reactions";
 import ScheduledActions from "./ScheduledActions";
 import { postOf } from "@/utils/MessageUtils";
 import PostMetrics from "@/components/metrics/PostMetrics";
@@ -763,8 +764,8 @@ function MessageContent(
 
   const reply = { messageId: props.message.id, quote, onReply };
 
-  // Reacting, where the service takes it from us; one of the viewer's own,
-  // chosen again, is taken away.
+  // Reacting, where the service takes it from us, or liking a comment; one of
+  // the viewer's own, chosen again, is taken away.
   const conversation = useBoundStore((state) =>
     state.chat.conversations.get(props.message.conversation_id),
   );
@@ -774,23 +775,26 @@ function MessageContent(
       (reaction) =>
         reaction.reactor === ownReactor(props.message.service, ownAgentId),
     ) ?? [];
-  const react = reactTarget &&
+  const onReact = (emoji: string) => {
+    if (!conversation || !reactTarget) return;
+
+    sendReaction(
+      conversation,
+      reactTarget,
+      emoji,
+      mine,
+      ownAgentId || undefined,
+    ).catch(console.error);
+  };
+  const react =
+    reactTarget &&
     conversation &&
-    conversation.type !== "publication" &&
-    (props.windowOpen || !needsWindow(props.message.service)) && (
-      <ReactButton
-        mine={mine}
-        onReact={(emoji) =>
-          void sendReaction(
-            conversation,
-            reactTarget,
-            emoji,
-            mine,
-            ownAgentId || undefined,
-          ).catch(console.error)
-        }
-      />
-    );
+    (props.windowOpen || !needsWindow(props.message.service)) &&
+    (props.message.content.kind === "comment" ? (
+      <LikeButton liked={mine.length > 0} onLike={() => onReact(LIKE)} />
+    ) : (
+      <ReactButton mine={mine} onReact={onReact} />
+    ));
   const reactionPill = !!props.reactions?.length && (
     <ReactionPill
       reactions={props.reactions}
