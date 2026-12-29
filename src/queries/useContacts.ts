@@ -95,7 +95,7 @@ export function addressKeys(row: {
  * which, unlike a handle, never changes.
  */
 export function entryOf(row: ContactAddressRow): ContactEntry {
-  const phone = contactPhone(row);
+  const phone = WHATSAPP.includes(row.service) && contactPhone(row);
   return phone
     ? { phone: whatsappNumber(phone) }
     : { service: row.service, address: row.address };
