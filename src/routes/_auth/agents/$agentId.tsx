@@ -46,23 +46,28 @@ function AgentDetail() {
     (address) => address.service === "local",
   );
 
-  useEffect(() => {
-    if (!agent) return;
-    // One that names no provider runs on OpenAI's.
-    const apiUrl = agent.extra?.api_url || "openai";
-    const isKnown = ["openai", "anthropic", "groq", "google"].includes(apiUrl);
-    setProvider(isKnown ? apiUrl : "custom");
-  }, [agent]);
-
   // The form edits the secrets in their places in extra; they are kept in
-  // the agent's vault.
+  // the agent's vault. The provider agent-client gives one that names none is
+  // the form's, so what is saved beside it (a key, a model) is that provider's.
   const normalizedAgent = useMemo(() => {
     if (!agent) return undefined;
+    const { api_url, model, protocol } = agent.extra ?? {};
+    const onOpenAI = model || agent.vault?.api_key || protocol === "responses";
     return {
       ...agent,
-      extra: withSecrets(agent.extra, agent.decrypted_vault),
+      extra: {
+        ...withSecrets(agent.extra, agent.decrypted_vault),
+        api_url: api_url || (onOpenAI ? "openai" : "anthropic"),
+      },
     };
   }, [agent]);
+
+  useEffect(() => {
+    if (!normalizedAgent) return;
+    const { api_url } = normalizedAgent.extra;
+    const isKnown = ["openai", "anthropic", "groq", "google"].includes(api_url);
+    setProvider(isKnown ? api_url : "custom");
+  }, [normalizedAgent]);
 
   const {
     register,
