@@ -10,7 +10,7 @@ export type MediaCategory = "audio" | "image" | "video" | "document";
  * Resolves a file part to the renderer category it should use.
  *
  * Some kinds are unambiguous and map directly regardless of MIME — a sticker is
- * always an image. The rest (a story can be a photo or a video, and the generic
+ * always an image, and so is the picture a comment is. The rest (a story can be a photo or a video, and the generic
  * "media" kind has no fixed shape) are decided by the MIME type. The native IG
  * "file" kind (e.g. a shared pdf) and WhatsApp "document" are always documents.
  *
@@ -26,6 +26,7 @@ export function mediaCategory(
       return "audio";
     case "image":
     case "sticker":
+    case "comment":
       return "image";
     case "video":
       return "video";

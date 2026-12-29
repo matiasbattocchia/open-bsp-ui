@@ -173,10 +173,7 @@ export default function ChatFooter() {
   // A comment is answered in public, under it, whatever the window. In a
   // publication, anything written is a comment: on the post, or under one.
   const comment =
-    replyTo?.message.content.type === "data" &&
-    replyTo.message.content.kind === "comment"
-      ? { ...replyTo.message, content: replyTo.message.content }
-      : undefined;
+    replyTo?.message.content.kind === "comment" ? replyTo.message : undefined;
   const inPublication = conv?.type === "publication";
   const publication = usePublication(conv);
   const editingPost = inPublication && !!editing && !!postOf([editing]);

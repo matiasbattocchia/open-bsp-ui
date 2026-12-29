@@ -737,7 +737,6 @@ function MessageContent(
     }
   });
   const post =
-    props.message.content.type === "data" &&
     props.message.content.kind === "comment"
       ? publicationPost && postQuoteOf(publicationPost)
       : props.message.content.kind === "post" &&
