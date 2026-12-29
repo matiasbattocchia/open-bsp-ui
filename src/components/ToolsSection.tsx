@@ -71,6 +71,119 @@ function useLabelTaken(control: Control<ToolsForm>, index: number) {
   );
 }
 
+/** `name`, numbered if one of these tools is called alike. */
+const freeLabel = (tools: ToolConfig[], name: string) => {
+  const taken = tools.map((tool) =>
+    "label" in tool && tool.label ? labelKey(tool.label.trim()) : "",
+  );
+  let label = name;
+  for (let n = 2; taken.includes(labelKey(label)); n++) label = `${name} ${n}`;
+  return label;
+};
+
+/** Whether the component is still there, for what comes back later. */
+function useMounted() {
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  return mounted;
+}
+
+/**
+ * An editor's header. A tool with nothing in it goes on the way back, and one
+ * that was saved incomplete, or whose key isn't shown to a member, is left as
+ * it was found. Any other has to be complete: `onMissing` has its editor say
+ * what it lacks.
+ */
+function EditorHeader({
+  title,
+  isValid,
+  isEmpty,
+  onMissing,
+  onDelete,
+  onBack,
+}: {
+  title: string;
+  isValid: boolean;
+  isEmpty: boolean;
+  onMissing: () => void;
+  onDelete: () => void;
+  onBack: () => void;
+}) {
+  const { translate: t } = useTranslation();
+  const [foundIncomplete] = useState(!isValid && !isEmpty);
+
+  const handleBack = () => {
+    if (isEmpty) onDelete();
+    else if (isValid || foundIncomplete) onBack();
+    else onMissing();
+  };
+
+  return (
+    <div className="header items-center truncate shrink-0">
+      <button
+        type="button"
+        className="p-[8px] rounded-full hover:bg-muted mr-[8px] ml-[-8px]"
+        title={t("Volver")}
+        onClick={handleBack}
+      >
+        <ArrowLeft className="w-[24px] h-[24px]" />
+      </button>
+      <div className="text-[16px]">{title}</div>
+
+      <button
+        type="button"
+        className="p-[8px] rounded-full hover:bg-muted ml-auto"
+        title={t("Eliminar")}
+        onClick={onDelete}
+      >
+        <Trash2 className="w-[24px] h-[24px]" />
+      </button>
+    </div>
+  );
+}
+
+/** A tool's name, with what is wrong with it. */
+function LabelField({
+  index,
+  register,
+  placeholder,
+  taken,
+  missing,
+}: {
+  index: number;
+  register: UseFormRegister<ToolsForm>;
+  placeholder: string;
+  taken: boolean;
+  missing: boolean;
+}) {
+  const { translate: t } = useTranslation();
+
+  return (
+    <label>
+      <div className="label">{t("Nombre")}</div>
+      <input
+        type="text"
+        className="text"
+        placeholder={placeholder}
+        maxLength={32}
+        {...register(`extra.tools.${index}.label`, {
+          required: true,
+          maxLength: 40,
+        })}
+      />
+      {taken && (
+        <FieldError error={t("Otra herramienta ya tiene este nombre")} />
+      )}
+      {missing && <FieldError error={t("Requerido")} />}
+    </label>
+  );
+}
+
 type ToolsSectionProps = {
   control: Control<ToolsForm>;
   register: UseFormRegister<ToolsForm>;
@@ -547,65 +660,27 @@ function MCPClientEditor({
   const taken = useLabelTaken(control, index);
   const isValid = !taken && label.trim() !== "" && url.trim() !== "";
   const isEmpty = label.trim() === "" && url.trim() === "";
-
-  // Allow back if valid OR if unchanged (empty) - empty tools get deleted
-  const canGoBack = isValid || isEmpty;
-
-  const handleBack = () => {
-    if (isEmpty) {
-      onDelete(); // Delete empty tool
-    } else {
-      onBack();
-    }
-  };
+  const [showMissing, setShowMissing] = useState(false);
 
   return (
     <div className="absolute inset-0 bottom-[80px] z-50 bg-background flex flex-col">
-      <div className="header items-center truncate shrink-0">
-        <button
-          type="button"
-          className="p-[8px] rounded-full hover:bg-muted mr-[8px] ml-[-8px] disabled:opacity-30 disabled:hover:bg-transparent"
-          title={
-            canGoBack
-              ? t("Volver")
-              : t("Volver") + " - " + t("Completa los campos requeridos")
-          }
-          onClick={handleBack}
-          disabled={!canGoBack}
-        >
-          <ArrowLeft className="w-[24px] h-[24px]" />
-        </button>
-        <div className="text-[16px]">
-          {label ? t("Editar cliente MCP") : t("Agregar cliente MCP")}
-        </div>
-
-        <button
-          type="button"
-          className="p-[8px] rounded-full hover:bg-muted ml-auto"
-          title={t("Eliminar")}
-          onClick={onDelete}
-        >
-          <Trash2 className="w-[24px] h-[24px]" />
-        </button>
-      </div>
+      <EditorHeader
+        title={label ? t("Editar cliente MCP") : t("Agregar cliente MCP")}
+        isValid={isValid}
+        isEmpty={isEmpty}
+        onMissing={() => setShowMissing(true)}
+        onDelete={onDelete}
+        onBack={onBack}
+      />
 
       <SectionBody className="gap-[24px] pl-[10px]">
-        <label>
-          <div className="label">{t("Nombre")}</div>
-          <input
-            type="text"
-            className="text"
-            placeholder={t("Mi cliente MCP")}
-            maxLength={32}
-            {...register(`extra.tools.${index}.label`, {
-              required: true,
-              maxLength: 40,
-            })}
-          />
-          {taken && (
-            <FieldError error={t("Otra herramienta ya tiene este nombre")} />
-          )}
-        </label>
+        <LabelField
+          index={index}
+          register={register}
+          placeholder={t("Mi cliente MCP")}
+          taken={taken}
+          missing={showMissing && !label.trim()}
+        />
 
         <label>
           <div className="label">{t("URL")}</div>
@@ -617,6 +692,7 @@ function MCPClientEditor({
               required: true,
             })}
           />
+          {showMissing && !url.trim() && <FieldError error={t("Requerido")} />}
         </label>
 
         <label>
@@ -685,67 +761,34 @@ function HTTPClientEditor({
     }) as string) || "";
 
   const taken = useLabelTaken(control, index);
+  const url =
+    (useWatch({
+      control,
+      name: `extra.tools.${index}.config.url`,
+    }) as string) || "";
   const isValid = !taken && label.trim() !== "";
-  const isEmpty = label.trim() === "";
-
-  // Allow back if valid OR if unchanged (empty) - empty tools get deleted
-  const canGoBack = isValid || isEmpty;
-
-  const handleBack = () => {
-    if (isEmpty) {
-      onDelete(); // Delete empty tool
-    } else {
-      onBack();
-    }
-  };
+  const isEmpty = label.trim() === "" && url.trim() === "";
+  const [showMissing, setShowMissing] = useState(false);
 
   return (
     <div className="absolute inset-0 bottom-[80px] z-50 bg-background flex flex-col">
-      <div className="header items-center truncate shrink-0">
-        <button
-          type="button"
-          className="p-[8px] rounded-full hover:bg-muted mr-[8px] ml-[-8px] disabled:opacity-30 disabled:hover:bg-transparent"
-          title={
-            canGoBack
-              ? t("Volver")
-              : t("Volver") + " - " + t("Completa los campos requeridos")
-          }
-          onClick={handleBack}
-          disabled={!canGoBack}
-        >
-          <ArrowLeft className="w-[24px] h-[24px]" />
-        </button>
-        <div className="text-[16px]">
-          {label ? t("Editar cliente HTTP") : t("Agregar cliente HTTP")}
-        </div>
-
-        <button
-          type="button"
-          className="p-[8px] rounded-full hover:bg-muted ml-auto"
-          title={t("Eliminar")}
-          onClick={onDelete}
-        >
-          <Trash2 className="w-[24px] h-[24px]" />
-        </button>
-      </div>
+      <EditorHeader
+        title={label ? t("Editar cliente HTTP") : t("Agregar cliente HTTP")}
+        isValid={isValid}
+        isEmpty={isEmpty}
+        onMissing={() => setShowMissing(true)}
+        onDelete={onDelete}
+        onBack={onBack}
+      />
 
       <SectionBody className="gap-[24px] pl-[10px]">
-        <label>
-          <div className="label">{t("Nombre")}</div>
-          <input
-            type="text"
-            className="text"
-            placeholder={t("Mi cliente HTTP")}
-            maxLength={32}
-            {...register(`extra.tools.${index}.label`, {
-              required: true,
-              maxLength: 40,
-            })}
-          />
-          {taken && (
-            <FieldError error={t("Otra herramienta ya tiene este nombre")} />
-          )}
-        </label>
+        <LabelField
+          index={index}
+          register={register}
+          placeholder={t("Mi cliente HTTP")}
+          taken={taken}
+          missing={showMissing && !label.trim()}
+        />
 
         <SelectField
           name={`extra.tools.${index}.config.methods`}
@@ -869,9 +912,7 @@ function SQLClientEditor({
     (isLibSQL ? url.trim() !== "" : host.trim() !== "");
   const isEmpty =
     label.trim() === "" && (isLibSQL ? url.trim() === "" : host.trim() === "");
-
-  // Allow back if valid OR if unchanged (empty) - empty tools get deleted
-  const canGoBack = isValid || isEmpty;
+  const [showMissing, setShowMissing] = useState(false);
 
   const handleDriverChange = (newDriver: string) => {
     setValue(
@@ -881,61 +922,25 @@ function SQLClientEditor({
     );
   };
 
-  const handleBack = () => {
-    if (isEmpty) {
-      onDelete(); // Delete empty tool
-    } else {
-      onBack();
-    }
-  };
-
   return (
     <div className="absolute inset-0 bottom-[80px] z-50 bg-background flex flex-col">
-      <div className="header items-center truncate shrink-0">
-        <button
-          type="button"
-          className="p-[8px] rounded-full hover:bg-muted mr-[8px] ml-[-8px] disabled:opacity-30 disabled:hover:bg-transparent"
-          title={
-            canGoBack
-              ? t("Volver")
-              : t("Volver") + " - " + t("Completa los campos requeridos")
-          }
-          onClick={handleBack}
-          disabled={!canGoBack}
-        >
-          <ArrowLeft className="w-[24px] h-[24px]" />
-        </button>
-        <div className="text-[16px]">
-          {label ? t("Editar cliente SQL") : t("Agregar cliente SQL")}
-        </div>
-
-        <button
-          type="button"
-          className="p-[8px] rounded-full hover:bg-muted ml-auto"
-          title={t("Eliminar")}
-          onClick={onDelete}
-        >
-          <Trash2 className="w-[24px] h-[24px]" />
-        </button>
-      </div>
+      <EditorHeader
+        title={label ? t("Editar cliente SQL") : t("Agregar cliente SQL")}
+        isValid={isValid}
+        isEmpty={isEmpty}
+        onMissing={() => setShowMissing(true)}
+        onDelete={onDelete}
+        onBack={onBack}
+      />
 
       <SectionBody className="gap-[24px] pl-[10px]">
-        <label>
-          <div className="label">{t("Nombre")}</div>
-          <input
-            type="text"
-            className="text"
-            placeholder={t("Mi base de datos")}
-            maxLength={32}
-            {...register(`extra.tools.${index}.label`, {
-              required: true,
-              maxLength: 40,
-            })}
-          />
-          {taken && (
-            <FieldError error={t("Otra herramienta ya tiene este nombre")} />
-          )}
-        </label>
+        <LabelField
+          index={index}
+          register={register}
+          placeholder={t("Mi base de datos")}
+          taken={taken}
+          missing={showMissing && !label.trim()}
+        />
 
         <SelectField
           label={t("Driver")}
@@ -962,6 +967,9 @@ function SQLClientEditor({
                   required: true,
                 })}
               />
+              {showMissing && !url.trim() && (
+                <FieldError error={t("Requerido")} />
+              )}
             </label>
 
             <label>
@@ -991,6 +999,9 @@ function SQLClientEditor({
                   required: true,
                 })}
               />
+              {showMissing && !host.trim() && (
+                <FieldError error={t("Requerido")} />
+              )}
             </label>
 
             <label>
@@ -1098,8 +1109,11 @@ function GoogleMCPClientEditor({
       name: `extra.tools.${index}.config.allowed_tools`,
     }) as string[]) || [];
 
+  const tools = useWatch({ control, name: "extra.tools" }) ?? [];
+
   // Keep a ref with fresh values that the callback can access
   const currentValuesRef = useRef({
+    tools,
     label,
     token,
     email,
@@ -1108,6 +1122,7 @@ function GoogleMCPClientEditor({
     product,
   });
   currentValuesRef.current = {
+    tools,
     label,
     token,
     email,
@@ -1119,17 +1134,8 @@ function GoogleMCPClientEditor({
   const taken = useLabelTaken(control, index);
   const isValid = !taken && label.trim() !== "" && token.trim() !== "";
   const isEmpty = label.trim() === "" && token.trim() === "";
-
-  // Allow back if valid OR if unchanged (empty) - empty tools get deleted
-  const canGoBack = isValid || isEmpty;
-
-  const handleBack = () => {
-    if (isEmpty) {
-      onDelete(); // Delete empty tool
-    } else {
-      onBack();
-    }
-  };
+  const [showMissing, setShowMissing] = useState(false);
+  const mounted = useMounted();
 
   const handleGetToken = () => {
     // Open popup
@@ -1154,8 +1160,13 @@ function GoogleMCPClientEditor({
       if (event.origin !== window.location.origin) return;
 
       if (event.data?.type === "oauth-callback" && event.data.apiKey) {
+        window.removeEventListener("message", handleMessage);
+        // The tool was taken away meanwhile: its place may be another's.
+        if (!mounted.current) return;
+
         // Build tool from fresh ref values (not stale closure data)
         const {
+          tools: freshTools,
           label: freshLabel,
           email: freshEmail,
           files: freshFiles,
@@ -1166,7 +1177,12 @@ function GoogleMCPClientEditor({
         const updatedTool: LocalMCPToolConfig = {
           provider: "local",
           type: "mcp",
-          label: freshLabel,
+          label:
+            freshLabel.trim() ||
+            freeLabel(
+              freshTools,
+              freshProduct === "calendar" ? "Google Calendar" : "Google Sheets",
+            ),
           config: {
             url: event.data.url || "https://g.mcp.openbsp.dev/mcp",
             product: freshProduct as "calendar" | "sheets",
@@ -1190,9 +1206,6 @@ function GoogleMCPClientEditor({
           newToken,
           { shouldDirty: true, shouldValidate: true, shouldTouch: true },
         );
-
-        // Remove listener
-        window.removeEventListener("message", handleMessage);
       }
     };
 
@@ -1227,55 +1240,29 @@ function GoogleMCPClientEditor({
 
   return (
     <div className="absolute inset-0 bottom-[80px] z-50 bg-background flex flex-col">
-      <div className="header items-center truncate shrink-0">
-        <button
-          type="button"
-          className="p-[8px] rounded-full hover:bg-muted mr-[8px] ml-[-8px] disabled:opacity-30 disabled:hover:bg-transparent"
-          title={
-            canGoBack
-              ? t("Volver")
-              : t("Volver") + " - " + t("Completa los campos requeridos")
-          }
-          onClick={handleBack}
-          disabled={!canGoBack}
-        >
-          <ArrowLeft className="w-[24px] h-[24px]" />
-        </button>
-        <div className="text-[16px]">
-          {product === "calendar" ? t("Google Calendar") : t("Google Sheets")}
-        </div>
-
-        <button
-          type="button"
-          className="p-[8px] rounded-full hover:bg-muted ml-auto"
-          title={t("Eliminar")}
-          onClick={onDelete}
-        >
-          <Trash2 className="w-[24px] h-[24px]" />
-        </button>
-      </div>
+      <EditorHeader
+        title={
+          product === "calendar" ? t("Google Calendar") : t("Google Sheets")
+        }
+        isValid={isValid}
+        isEmpty={isEmpty}
+        onMissing={() => setShowMissing(true)}
+        onDelete={onDelete}
+        onBack={onBack}
+      />
 
       <SectionBody className="gap-[24px] pl-[10px]">
-        <label>
-          <div className="label">{t("Nombre")}</div>
-          <input
-            type="text"
-            className="text"
-            placeholder={
-              product === "calendar"
-                ? t("Mi calendario")
-                : t("Mi hoja de cálculo")
-            }
-            maxLength={32}
-            {...register(`extra.tools.${index}.label`, {
-              required: true,
-              maxLength: 40,
-            })}
-          />
-          {taken && (
-            <FieldError error={t("Otra herramienta ya tiene este nombre")} />
-          )}
-        </label>
+        <LabelField
+          index={index}
+          register={register}
+          placeholder={
+            product === "calendar"
+              ? t("Mi calendario")
+              : t("Mi hoja de cálculo")
+          }
+          taken={taken}
+          missing={showMissing && !label.trim()}
+        />
 
         <p>
           {t(
@@ -1287,10 +1274,13 @@ function GoogleMCPClientEditor({
           .
         </p>
 
-        <button type="button" className="chip" onClick={handleGetToken}>
-          {token && <Check className="w-4 h-4" />}
-          {token ? email || t("Autorizado") : t("Autorizar")}
-        </button>
+        <div>
+          <button type="button" className="chip" onClick={handleGetToken}>
+            {token && <Check className="w-4 h-4" />}
+            {token ? email || t("Autorizado") : t("Autorizar")}
+          </button>
+          {showMissing && !token && <FieldError error={t("Requerido")} />}
+        </div>
 
         {/* Hidden input to register field for setValue to work */}
         <input
@@ -1352,9 +1342,13 @@ function OpenBSPMCPClientEditor({
   const { data: currentAgent } = useCurrentAgent();
   const isOwner = currentAgent?.role === "owner";
 
-  const { data: apiKeys } = useApiKeys();
+  const { data: apiKeys, isError: keysFailed } = useApiKeys();
   const { mutateAsync: createApiKey } = useCreateApiKey();
-  const [autoAuthDone, setAutoAuthDone] = useState(false);
+  const [autoAuthFailed, setAutoAuthFailed] = useState(false);
+  const mounted = useMounted();
+  // An owner's key is found or made for them. Anybody else writes one, and so
+  // does an owner whose key could not be had.
+  const autoAuth = isOwner && !autoAuthFailed && !keysFailed;
 
   const label =
     (useWatch({
@@ -1367,10 +1361,15 @@ function OpenBSPMCPClientEditor({
       name: `extra.tools.${index}.config.headers.api-key`,
     }) as string) || "";
 
-  // Auto-auth for owners: find or create an "OpenBSP MCP" API key
+  const tools = useWatch({ control, name: "extra.tools" }) ?? [];
+  const current = useRef({ label, tools });
+  current.current = { label, tools };
+
+  // Auto-auth for owners: find or create an "OpenBSP MCP" API key. The tool
+  // is named with it, so adding it takes nothing else.
   const hasToken = token.trim() !== "";
   useEffect(() => {
-    if (!isOwner || autoAuthDone || hasToken || !apiKeys) return;
+    if (!autoAuth || hasToken || !apiKeys) return;
 
     const existing = apiKeys.find((k) => k.name === "OpenBSP MCP");
     void (
@@ -1381,29 +1380,33 @@ function OpenBSPMCPClientEditor({
           )
     )
       .then((key) => {
-        if (key) {
-          setValue(`extra.tools.${index}.config.headers.api-key`, key, {
-            shouldDirty: true,
-          });
+        // The tool was taken away meanwhile: its place may be another's.
+        if (!mounted.current) return;
+        if (!key) throw new Error("The API key could not be read");
+
+        setValue(`extra.tools.${index}.config.headers.api-key`, key, {
+          shouldDirty: true,
+          shouldValidate: true,
+        });
+        if (!current.current.label.trim()) {
+          setValue(
+            `extra.tools.${index}.label`,
+            freeLabel(current.current.tools, "OpenBSP"),
+            { shouldDirty: true, shouldValidate: true },
+          );
         }
       })
-      .catch(console.error)
-      .finally(() => setAutoAuthDone(true));
+      .catch((error) => {
+        console.error(error);
+        setAutoAuthFailed(true);
+      });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOwner, apiKeys, autoAuthDone, hasToken]);
+  }, [autoAuth, apiKeys, hasToken]);
 
   const taken = useLabelTaken(control, index);
   const isValid = !taken && label.trim() !== "" && hasToken;
   const isEmpty = label.trim() === "" && !hasToken;
-  const canGoBack = isValid || isEmpty;
-
-  const handleBack = () => {
-    if (isEmpty) {
-      onDelete();
-    } else {
-      onBack();
-    }
-  };
+  const [showMissing, setShowMissing] = useState(false);
 
   const allowedToolsOptions = [
     { value: "status", label: t("Estado") },
@@ -1419,51 +1422,25 @@ function OpenBSPMCPClientEditor({
 
   return (
     <div className="absolute inset-0 bottom-[80px] z-50 bg-background flex flex-col">
-      <div className="header items-center truncate shrink-0">
-        <button
-          type="button"
-          className="p-[8px] rounded-full hover:bg-muted mr-[8px] ml-[-8px] disabled:opacity-30 disabled:hover:bg-transparent"
-          title={
-            canGoBack
-              ? t("Volver")
-              : t("Volver") + " - " + t("Completa los campos requeridos")
-          }
-          onClick={handleBack}
-          disabled={!canGoBack}
-        >
-          <ArrowLeft className="w-[24px] h-[24px]" />
-        </button>
-        <div className="text-[16px]">OpenBSP</div>
-
-        <button
-          type="button"
-          className="p-[8px] rounded-full hover:bg-muted ml-auto"
-          title={t("Eliminar")}
-          onClick={onDelete}
-        >
-          <Trash2 className="w-[24px] h-[24px]" />
-        </button>
-      </div>
+      <EditorHeader
+        title="OpenBSP"
+        isValid={isValid}
+        isEmpty={isEmpty}
+        onMissing={() => setShowMissing(true)}
+        onDelete={onDelete}
+        onBack={onBack}
+      />
 
       <SectionBody className="gap-[24px] pl-[10px]">
-        <label>
-          <div className="label">{t("Nombre")}</div>
-          <input
-            type="text"
-            className="text"
-            placeholder="Mis chats"
-            maxLength={32}
-            {...register(`extra.tools.${index}.label`, {
-              required: true,
-              maxLength: 32,
-            })}
-          />
-          {taken && (
-            <FieldError error={t("Otra herramienta ya tiene este nombre")} />
-          )}
-        </label>
+        <LabelField
+          index={index}
+          register={register}
+          placeholder={t("Mis chats")}
+          taken={taken}
+          missing={showMissing && !label.trim()}
+        />
 
-        {isOwner ? (
+        {autoAuth ? (
           <div className="flex items-center gap-[8px] text-[14px]">
             {hasToken ? (
               <>
@@ -1492,11 +1469,12 @@ function OpenBSPMCPClientEditor({
             <p className="hint">
               {t("Obtén una API key en Configuración > API Keys")}
             </p>
+            {showMissing && !hasToken && <FieldError error={t("Requerido")} />}
           </label>
         )}
 
         {/* Hidden input for owner auth */}
-        {isOwner && (
+        {autoAuth && (
           <input
             type="hidden"
             {...register(`extra.tools.${index}.config.headers.api-key`, {
