@@ -352,7 +352,7 @@ function Avatar({
   if (display === "name") {
     return (
       <div
-        className={`text-[12.8px] p-[6px] pb-0 ${
+        className={`text-[12.8px] truncate ${
           (color && AVATAR_TEXT_COLORS[color]) || ""
         }`}
       >
@@ -437,7 +437,7 @@ function PostLink({
       href={url}
       target="_blank"
       rel="noopener noreferrer"
-      className="flex items-center gap-1 px-[6px] pt-[3px] pb-[5px] text-[13px] text-primary hover:underline w-fit"
+      className="shrink-0 flex items-center gap-1 text-[13px] text-primary hover:underline w-fit"
     >
       <ExternalLink className="w-[14px] h-[14px]" />
       {label}
@@ -445,11 +445,17 @@ function PostLink({
   );
 }
 
-// The message answered, atop the answer. A media bubble keeps its own width:
-// the quote fits in it.
-function QuoteSlot({ quote, text }: { quote: ReactNode; text?: boolean }) {
+// What goes atop a bubble's content: the message answered, a post's link and
+// values. A media bubble keeps its media's width, so what is atop fits in it.
+function TopSlot({
+  text,
+  className = "",
+  children,
+}: PropsWithChildren<{ text?: boolean; className?: string }>) {
   return (
-    <div className={"mb-[2px]" + (text ? "" : " w-0 min-w-full")}>{quote}</div>
+    <div className={className + (text ? "" : " w-0 min-w-full")}>
+      {children}
+    </div>
   );
 }
 
@@ -460,6 +466,8 @@ type BubbleExtras = {
   reactionPill?: ReactNode;
   // What the message's own side can do to it: a scheduled one's edit and cancel.
   manage?: ReactNode;
+  // Where the account's post is on its service, beside who published it.
+  postLink?: ReactNode;
 };
 
 // The space under a bubble: more after the last of a run, and room for its
@@ -512,13 +520,21 @@ export function InMessage({
             </svg>
           </>
         )}
-        {avatar && first && <Avatar {...avatar} display="name" />}
+        {avatar && first && (
+          <div className="p-[6px] pb-0">
+            <Avatar {...avatar} display="name" />
+          </div>
+        )}
         {first && senderName && (
           <div className="text-[12.8px] p-[6px] pb-0 text-primary font-medium">
             {senderName}
           </div>
         )}
-        {quote && <QuoteSlot quote={quote} text={text} />}
+        {quote && (
+          <TopSlot text={text} className="mb-[2px]">
+            {quote}
+          </TopSlot>
+        )}
         {children}
         <MessageActions onReply={onReply} react={react} side="right" />
         {reactionPill}
@@ -540,7 +556,10 @@ export function OutMessage({
   react,
   reactionPill,
   manage,
+  postLink,
 }: PropsWithChildren<UIMessage & BubbleExtras>) {
+  const name = !!avatar && first && <Avatar {...avatar} display="name" />;
+
   return (
     <div
       id={messageId && `message-${messageId}`}
@@ -576,8 +595,27 @@ export function OutMessage({
             </svg>
           </>
         )}
-        {!!avatar && first && <Avatar {...avatar} display="name" />}
-        {quote && <QuoteSlot quote={quote} text={text} />}
+        {postLink ? (
+          <TopSlot
+            text={text}
+            className="flex items-center gap-[5px] px-[6px] pt-[4px] pb-[5px]"
+          >
+            {name && (
+              <>
+                {name}
+                <span className="text-muted-foreground">·</span>
+              </>
+            )}
+            {postLink}
+          </TopSlot>
+        ) : (
+          name && <div className="p-[6px] pb-0">{name}</div>
+        )}
+        {quote && (
+          <TopSlot text={text} className="mb-[2px]">
+            {quote}
+          </TopSlot>
+        )}
         {children}
         <MessageActions
           onReply={onReply}
@@ -770,7 +808,6 @@ function MessageContent(
     (conversation?.type !== "publication" || isPost) && (
       <ScheduledActions message={props.message} publication={isPost} />
     );
-  const extras = { react, reactionPill, manage };
 
   let content;
   let text = false;
@@ -860,7 +897,9 @@ function MessageContent(
     const share = props.message.content.data;
     content = (
       <>
-        <PostLink url={share.url} kind={share.type} />
+        <div className="px-[6px] pt-[3px] pb-[5px]">
+          <PostLink url={share.url} kind={share.type} />
+        </div>
         <TextMessage
           header={headerText}
           body={share.title ?? ""}
@@ -1180,20 +1219,20 @@ function MessageContent(
     (POST_KINDS as readonly string[]).includes(props.message.content.kind) &&
     props.message.content.type !== "data" &&
     (props.message.content as { data?: { url?: string } }).data?.url;
-  if (postUrl || isPost) {
+  const postLink = postUrl && (
+    <PostLink url={postUrl} kind={props.message.content.kind as PostKind} />
+  );
+  if (isPost) {
     content = (
       <>
-        {postUrl && (
-          <PostLink
-            url={postUrl}
-            kind={props.message.content.kind as PostKind}
-          />
-        )}
-        {isPost && <PostMetrics post={props.message} />}
+        <TopSlot text={text}>
+          <PostMetrics post={props.message} />
+        </TopSlot>
         {content}
       </>
     );
   }
+  const extras = { react, reactionPill, manage, postLink };
 
   // What a deleted message said stays, faded: its time says it's deleted.
   if ((props.message.status as { deleted?: string } | null)?.deleted) {
