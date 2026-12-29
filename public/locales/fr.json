@@ -763,7 +763,7 @@
   "Instagram aún no da acceso a las métricas de esta cuenta. Cuando lo haga, vuelve a conectarla para leerlas.": "Instagram ne donne pas encore accès aux statistiques de ce compte. Quand ce sera le cas, reconnectez-le pour les lire.",
   "Esta cuenta no dio acceso a sus métricas: vuelve a conectarla para leerlas.": "Ce compte n'a pas donné accès à ses statistiques : reconnectez-le pour les lire.",
   "90 días": "90 jours",
-  "Aún no hay métricas: se leen una vez al día.": "Pas encore de statistiques : elles sont lues une fois par jour.",
+  "Aún no hay métricas: se leen al conectar la cuenta y luego una vez al día.": "Pas encore de statistiques : elles sont lues à la connexion du compte, puis une fois par jour.",
   "Publicaciones": "Publications",
   "Recientes": "Récentes",
   "Más vistas": "Les plus vues",

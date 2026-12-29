@@ -135,7 +135,9 @@ function AccountMetrics() {
 
             {empty && (
               <div className="text-muted-foreground text-center py-[20px]">
-                {t("Aún no hay métricas: se leen una vez al día.")}
+                {t(
+                  "Aún no hay métricas: se leen al conectar la cuenta y luego una vez al día.",
+                )}
               </div>
             )}
 

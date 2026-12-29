@@ -763,7 +763,7 @@
   "Instagram aún no da acceso a las métricas de esta cuenta. Cuando lo haga, vuelve a conectarla para leerlas.": "Instagram doesn't give access to this account's metrics yet. Once it does, reconnect the account to read them.",
   "Esta cuenta no dio acceso a sus métricas: vuelve a conectarla para leerlas.": "This account didn't give access to its metrics: reconnect it to read them.",
   "90 días": "90 days",
-  "Aún no hay métricas: se leen una vez al día.": "No metrics yet: they are read once a day.",
+  "Aún no hay métricas: se leen al conectar la cuenta y luego una vez al día.": "No metrics yet: they are read when the account connects, then once a day.",
   "Publicaciones": "Posts",
   "Recientes": "Recent",
   "Más vistas": "Most viewed",

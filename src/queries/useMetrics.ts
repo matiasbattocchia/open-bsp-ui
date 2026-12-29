@@ -19,6 +19,10 @@ const PAGE = 1000;
 const DAY_MS = 86_400_000;
 // A metric changes once a day at most: no need to ask again sooner.
 const STALE_MS = 5 * 60_000;
+// An account that just connected is read in the background, in seconds: while
+// it has nothing, it is asked for again, for about a minute.
+const FIRST_READ_MS = 5_000;
+const FIRST_READ_TRIES = 12;
 // Far more than one read of an account's audience (Instagram's cities, the
 // most of its parts, are some fifty).
 const AUDIENCE_ROWS = 600;
@@ -58,6 +62,16 @@ function newestMetrics(orgId: string, account: MetricsAccount, since: string) {
     p_since: since,
   });
 }
+
+/** When to ask again for what a first read may still be bringing. */
+const untilRead =
+  <T>(isEmpty: (data: T) => boolean) =>
+  ({ state }: { state: { data?: T; dataUpdateCount: number } }) =>
+    state.data !== undefined &&
+    isEmpty(state.data) &&
+    state.dataUpdateCount < FIRST_READ_TRIES
+      ? FIRST_READ_MS
+      : false;
 
 const keyOf = (account: MetricsAccount | undefined) =>
   account && `${account.service}:${account.address}`;
@@ -111,6 +125,9 @@ export function useAccountMetrics(
     },
     enabled: !!orgId && !!account,
     staleTime: STALE_MS,
+    refetchInterval: untilRead(
+      ({ daily, totals }) => !daily.length && !totals.length,
+    ),
     placeholderData: (previous) => previous,
   });
 }
@@ -150,6 +167,7 @@ export function useAccountAudience(account: MetricsAccount | undefined) {
     },
     enabled: !!orgId && !!account,
     staleTime: STALE_MS,
+    refetchInterval: untilRead((rows) => !rows.length),
   });
 }
 
@@ -265,5 +283,6 @@ export function useFollowers(
     },
     enabled: !!orgId && !!account && !!metric,
     staleTime: STALE_MS,
+    refetchInterval: untilRead((followers) => followers === null),
   });
 }
