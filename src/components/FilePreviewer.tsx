@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "@/hooks/useTranslation";
 import { X, Plus } from "lucide-react";
-import PillToggle from "@/components/PillToggle";
+import PillToggle, { type PillOption } from "@/components/PillToggle";
 import PostOptionsPicker, { pick } from "@/components/PostOptionsPicker";
 import type {
   OutgoingMessage,
@@ -19,13 +20,17 @@ import {
 } from "@/components/Message/DocumentMessage";
 import {
   attachmentUri,
+  cancelPublication,
   newMessage,
   pushMessageToDb,
   pushMessageToStore,
   uploadAttachment,
 } from "@/utils/MessageUtils";
-import { saveDraft } from "@/utils/ConversationUtils";
-import { pushConversationToDb } from "@/utils/ConversationUtils";
+import {
+  POST_MEDIA,
+  pushConversationToDb,
+  saveDraft,
+} from "@/utils/ConversationUtils";
 import { useCurrentAgent } from "@/queries/useAgents";
 import { textLength, useTextLength } from "@/queries/useTextLimit";
 import { moveCursorToEnd } from "@/utils/UtilityFunctions";
@@ -37,17 +42,9 @@ import dayjs from "dayjs";
 
 const isVideo = (type: string) => type.startsWith("video/");
 
-/**
- * What a post's media may be, as each service's publishing API takes them:
- * Instagram a JPEG image or a video, TikTok a JPEG or WebP photo or a video.
- */
-export const POST_MEDIA: Record<string, string> = {
-  instagram: "image/jpeg,video/mp4,video/quicktime",
-  tiktok: "image/jpeg,image/webp,video/mp4,video/quicktime,video/webm",
-};
-
 const FilePreviewer = () => {
   const { translate: t, currentLanguage } = useTranslation();
+  const navigate = useNavigate();
   const { data: agent } = useCurrentAgent();
   const agentId = agent?.id;
   const activeConvId = useBoundStore((store) => store.ui.activeConvId);
@@ -73,6 +70,10 @@ const FilePreviewer = () => {
     store.chat.membershipExtras.get(store.ui.activeConvId || ""),
   )?.draft;
   const setMediaLoad = useBoundStore((store) => store.chat.setMediaLoad);
+  const removeConversation = useBoundStore(
+    (store) => store.chat.removeConversation,
+  );
+  const removeMessage = useBoundStore((store) => store.chat.removeMessage);
   // The time the composer schedules its next message for: the files go then.
   const at = useBoundStore(
     (store) => store.chat.scheduleDrafts.get(store.ui.activeConvId || "")?.at,
@@ -87,18 +88,27 @@ const FilePreviewer = () => {
   // and an order, which dragging a thumbnail changes.
   const posting = conv?.type === "publication";
   const captionIndex = posting ? 0 : previewIndex;
-  const [chosenKind, setKind] = useState<PostKind>("post");
-  const [chosenOptions, setOptions] = useState<PostOptions>({});
+  // What was chosen for each post being written, by its publication.
+  const [choices, setChoices] = useState<
+    Record<string, { kind?: PostKind; options?: PostOptions }>
+  >({});
+  const chosen = choices[activeConvId || ""] ?? {};
+  const choose = (choice: typeof chosen) =>
+    setChoices({ ...choices, [activeConvId || ""]: { ...chosen, ...choice } });
   const [dragged, setDragged] = useState<number>();
   const [sending, setSending] = useState(false);
   // Why the post didn't go: its media didn't upload, or the database refused it.
   const [failed, setFailed] = useState<string>();
+  // Closing a post with a caption asks first.
+  const [discarding, setDiscarding] = useState(false);
 
   const editableDiv = useRef<HTMLDivElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setPreviewIndex(0);
+    setFailed(undefined);
+    setDiscarding(false);
   }, [activeConvId]);
 
   useEffect(() => {
@@ -140,6 +150,24 @@ const FilePreviewer = () => {
     resetFiles();
   };
 
+  // A post is its files: closing them discards it, back to where it started.
+  // One the database refused may have left its publication there.
+  const discardPost = async () => {
+    if (!activeConvId || sending) return;
+    await navigate({ to: "/conversations/new" });
+    setConversationFileDrafts(activeConvId, []);
+    setScheduleDraft(activeConvId);
+    if (!failed || !(await cancelPublication(activeConvId))) {
+      removeConversation(activeConvId);
+    }
+  };
+
+  const close = () => {
+    if (!posting) quitPreviewer();
+    else if (drafts?.[0].caption) setDiscarding(true);
+    else discardPost().catch(console.error);
+  };
+
   const removeFile = (index: number) => {
     if (!activeConvId || !drafts) {
       return;
@@ -152,6 +180,10 @@ const FilePreviewer = () => {
 
     const draftsCopy = Array.from(drafts);
     draftsCopy.splice(index, 1); // or just use Array.toSpliced instead of shallow copying
+    if (posting) {
+      // The caption is the post's, on whatever file is first.
+      draftsCopy[0] = { ...draftsCopy[0], caption: drafts[0].caption };
+    }
 
     setConversationFileDrafts(activeConvId, draftsCopy);
 
@@ -162,6 +194,11 @@ const FilePreviewer = () => {
 
   const addFiles = (files: FileList | null) => {
     if (!files || !activeConvId || !drafts) {
+      return;
+    }
+
+    // Published, a publication takes no more files.
+    if (posting && !drafts.length) {
       return;
     }
 
@@ -194,26 +231,50 @@ const FilePreviewer = () => {
 
   const previewDraft = drafts && drafts[previewIndex];
 
-  // What the post is published as: one medium on Instagram picks among its
-  // kinds; several make a carousel (a TikTok photo post), a post.
+  // What the post is published as. Instagram's kinds always show, those its
+  // files can't be with why; several files make a carousel, a post. TikTok has
+  // no kinds.
   const single = drafts?.length === 1;
   const video = !!drafts?.some((draft) => isVideo(draft.file.type));
-  const kinds: PostKind[] =
-    conv?.service === "instagram" && single
-      ? video
-        ? ["reel", "story"]
-        : ["post", "story"]
-      : ["post"];
-  const kind = kinds.includes(chosenKind) ? chosenKind : kinds[0];
+  const carousel = `${t("Carrusel")} · ${drafts?.length}`;
+  const kinds: PillOption<PostKind>[] =
+    conv?.service === "instagram"
+      ? [
+          {
+            value: "post",
+            label: single ? t("Publicación") : carousel,
+            ...(single &&
+              video && {
+                disabled: true,
+                title: t("Instagram publica un solo video como reel"),
+              }),
+          },
+          {
+            value: "reel",
+            label: t("Reel"),
+            ...(!(single && video) && {
+              disabled: true,
+              title: t("Un reel es un solo video"),
+            }),
+          },
+          {
+            value: "story",
+            label: t("Historia"),
+            ...(!single && {
+              disabled: true,
+              title: t("Una historia es una sola foto o un solo video"),
+            }),
+          },
+        ]
+      : [];
+  const possible = kinds.filter((kind) => !kind.disabled);
+  const kind =
+    (possible.find(({ value }) => value === chosen.kind) ?? possible[0])
+      ?.value ?? "post";
   // Instagram publishes no text on a story: what was written stays for a
   // post, should the kind change back.
   const captioned = !(posting && kind === "story");
-  const options = pick(conv?.service ?? "", kind, video, chosenOptions);
-  const kindLabels: Record<PostKind, string> = {
-    post: t("Publicación"),
-    reel: t("Reel"),
-    story: t("Historia"),
-  };
+  const options = pick(conv?.service ?? "", kind, video, chosen.options ?? {});
 
   // Dropped on another thumbnail, a file takes its place.
   const move = (from: number, to: number) => {
@@ -345,13 +406,20 @@ const FilePreviewer = () => {
       const record = newMessage(conv, content as OutgoingMessage, agentId);
       const stamped = at ? { ...record, timestamp: at } : record;
       pushMessageToStore(stamped);
-      await pushMessageToDb(stamped);
+      try {
+        await pushMessageToDb(stamped);
+      } catch (error) {
+        // Refused, it is still being written.
+        removeMessage(stamped.id!);
+        throw error;
+      }
 
       setScheduleDraft(activeConvId);
       setConversationTextDraft(activeConvId, "");
       resetFiles();
     } catch (error) {
-      setFailed(error instanceof Error ? error.message : String(error));
+      // The database's errors are plain objects.
+      setFailed((error as { message?: string }).message ?? String(error));
       throw error;
     } finally {
       setSending(false);
@@ -377,28 +445,41 @@ const FilePreviewer = () => {
       <div className="flex flex-col bg-background text-foreground z-50 absolute top-[60px] h-[calc(100dvh-60px)] w-full">
         {/* Close button - Filename */}
         <div className="py-[8px] px-[16px] min-h-[60px] flex justify-between items-center">
-          <button
-            className="p-[8px] rounded-full hover:bg-muted mr-[8px] ml-[-8px]"
-            title={t("Cerrar")}
-            onClick={quitPreviewer}
-          >
-            <X className="w-[24px] h-[24px]" />
-          </button>
+          {discarding ? (
+            <button
+              className="shrink-0 px-[14px] py-[6px] rounded-full border border-destructive text-destructive text-[14px]"
+              onMouseLeave={() => setDiscarding(false)}
+              onClick={() => void discardPost().catch(console.error)}
+            >
+              {t("¿Descartar publicación?")}
+            </button>
+          ) : (
+            <button
+              className="p-[8px] rounded-full hover:bg-muted mr-[8px] ml-[-8px] disabled:opacity-50"
+              title={t("Cerrar")}
+              // On its way out, a post can't be discarded.
+              disabled={sending}
+              onClick={close}
+            >
+              <X className="w-[24px] h-[24px]" />
+            </button>
+          )}
 
-          <div className="grow flex justify-center items-center mx-[16px] pr-[24px]">
-            {posting && kinds.length > 1 ? (
+          <div
+            className={
+              "grow justify-center items-center md:mx-[16px] md:pr-[24px]" +
+              // On a phone there is no room for both.
+              (discarding ? " hidden md:flex" : " flex")
+            }
+          >
+            {posting && kinds.length ? (
               <PillToggle
-                options={kinds.map((value) => ({
-                  value,
-                  label: kindLabels[value],
-                }))}
+                options={kinds}
                 value={kind}
-                onChange={setKind}
+                onChange={(kind) => choose({ kind })}
               />
             ) : posting && !single ? (
-              <span className="text-[14px]">
-                {t("Carrusel")} · {drafts.length}
-              </span>
+              <span className="text-[14px]">{carousel}</span>
             ) : (
               <span className="text-[14px]">{previewDraft.file.name}</span>
             )}
@@ -410,7 +491,7 @@ const FilePreviewer = () => {
               kind={kind}
               video={video}
               options={options}
-              onChange={setOptions}
+              onChange={(options) => choose({ options })}
             />
           )}
         </div>
@@ -448,7 +529,7 @@ const FilePreviewer = () => {
         </div>
 
         {/* Caption input */}
-        <div className="shrink-0 py-[8px] mx-[80px] flex justify-center items-center">
+        <div className="shrink-0 py-[8px] mx-[16px] md:mx-[80px] flex justify-center items-center">
           {!captioned && (
             <div className="grow max-w-[650px] py-[10px] px-[16px] text-[15px] leading-[24px] text-center text-muted-foreground">
               {t("Instagram no publica texto en las historias")}
@@ -512,7 +593,7 @@ const FilePreviewer = () => {
         {/* Carousel */}
         <div className="flex justify-between items-center mx-[16px] py-[16px]">
           {/* Files */}
-          <div className="grow flex justify-center items-center mx-[16px] mt-[4px] min-w-0 pl-[60px]">
+          <div className="grow flex justify-center items-center md:mx-[16px] mt-[4px] min-w-0 md:pl-[60px]">
             <div className="flex justify-center items-center overflow-x-auto">
               {drafts.map((draft, index) => {
                 return (
@@ -535,15 +616,18 @@ const FilePreviewer = () => {
                       setDragged(undefined);
                     }}
                   >
-                    <button
-                      className="top-[1px] right-[1px] absolute z-10 hidden group-hover:block cursor-pointer"
-                      onClick={(e) => {
-                        e.stopPropagation(); // prevent image being deleted from being selected
-                        removeFile(index);
-                      }}
-                    >
-                      <X className="w-[14px] h-[14px] text-white" />
-                    </button>
+                    {/* A post keeps one file at least. */}
+                    {!(posting && single) && (
+                      <button
+                        className="top-[1px] right-[1px] absolute z-10 hidden group-hover:block cursor-pointer"
+                        onClick={(e) => {
+                          e.stopPropagation(); // prevent image being deleted from being selected
+                          removeFile(index);
+                        }}
+                      >
+                        <X className="w-[14px] h-[14px] text-white" />
+                      </button>
+                    )}
 
                     {isImage(draft.file.type) ? (
                       <img

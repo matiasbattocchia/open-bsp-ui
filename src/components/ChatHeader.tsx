@@ -137,14 +137,15 @@ export default function Header() {
           {displayName}
         </div>
         <div className="text-[13px] text-muted-foreground truncate">
-          {/* A publication: what it is (unless its name says it already),
-              on which account, how many comments it has (a story takes
-              none: its replies are DMs), and where it is. */}
+          {/* A publication: what it is, on which account, how many comments
+              it has (a story takes none: its replies are DMs), and where it
+              is. A new post says only its account: the rest is being chosen. */}
           {publication &&
             [
-              publication.name !== publication.label && publication.label,
+              publication.post && publication.label,
               account && accountLabel(account),
-              publication.kind !== "story" &&
+              publication.post &&
+                publication.kind !== "story" &&
                 comments !== undefined &&
                 `${comments} ${comments === 1 ? t("comentario") : t("comentarios")}`,
             ]

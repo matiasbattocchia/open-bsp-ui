@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ImagePlus, MessageCircle } from "lucide-react";
 import {
@@ -8,7 +8,11 @@ import {
 import useBoundStore from "@/stores/useBoundStore";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useDebounced } from "@/hooks/useDebounced";
-import { openConversation, startPublication } from "@/utils/ConversationUtils";
+import {
+  openConversation,
+  POST_MEDIA,
+  startPublication,
+} from "@/utils/ConversationUtils";
 import { isIncludedIn } from "@/utils/FormatUtils";
 import SectionHeader from "@/components/SectionHeader";
 import SectionBody from "@/components/SectionBody";
@@ -118,10 +122,54 @@ function isAt(entry: ContactEntry, row: ContactAddressRow): boolean {
 }
 
 /**
+ * A new post on an account: chooses its photos or videos, which open in the
+ * file previewer, where what it is published as is picked.
+ */
+function NewPost({ account }: { account: OrganizationAddressRow }) {
+  const { translate: t } = useTranslation();
+  const navigate = useNavigate();
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  return (
+    <>
+      <SectionItem
+        title={
+          account.service === "instagram"
+            ? t("Publicación, reel o historia")
+            : t("Nueva publicación")
+        }
+        description={`${SERVICE_NAMES[account.service]} · ${accountLabel(account)}`}
+        aside={
+          <div className="p-[8px] bg-primary/10 rounded-full">
+            <ImagePlus className="w-[24px] h-[24px] text-primary" />
+          </div>
+        }
+        onClick={() => fileInput.current?.click()}
+      />
+      <input
+        ref={fileInput}
+        type="file"
+        multiple
+        accept={POST_MEDIA[account.service]}
+        className="hidden"
+        onChange={(event) => {
+          const files = Array.from(event.target.files ?? []);
+          if (!files.length) return;
+          void navigate({
+            to: "/conversations",
+            hash: startPublication(account, files),
+          });
+        }}
+      />
+    </>
+  );
+}
+
+/**
  * Who to write to, from one of the accounts that can write first: a contact,
  * an address the account has seen, or somebody never written to. Opens the
  * chat there is, else a new one, which its first message starts. Or a new
- * publication, on an account that publishes, which its post starts.
+ * post, on an account that publishes.
  */
 function NewChat() {
   const { translate: t } = useTranslation();
@@ -264,22 +312,7 @@ function NewChat() {
       <SectionBody>
         {!term &&
           publishing.map((row) => (
-            <SectionItem
-              key={`${row.service}:${row.address}`}
-              title={t("Nueva publicación")}
-              description={`${SERVICE_NAMES[row.service]} · ${accountLabel(row)}`}
-              aside={
-                <div className="p-[8px] bg-primary/10 rounded-full">
-                  <ImagePlus className="w-[24px] h-[24px] text-primary" />
-                </div>
-              }
-              onClick={() =>
-                navigate({
-                  to: "/conversations",
-                  hash: startPublication(row),
-                })
-              }
-            />
+            <NewPost key={`${row.service}:${row.address}`} account={row} />
           ))}
 
         {/* The account that writes, when there is more than one. */}
