@@ -34,7 +34,7 @@ export function useAccountDelete(
     deleteLoading: remove.isPending,
     deleteConfirmName: name,
     deleteWarning: t(
-      "Sus conversaciones, mensajes, archivos, contactos y registros se borran en segundo plano.",
+      "Se borra la cuenta con todos sus mensajes, contactos y métricas. No se puede deshacer.",
     ),
   };
 }

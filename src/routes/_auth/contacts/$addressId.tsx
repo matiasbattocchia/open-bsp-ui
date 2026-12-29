@@ -114,7 +114,7 @@ function ContactDetail() {
         deleteLoading={erase.isPending}
         deleteConfirmName={name || contactHandle(entry)}
         deleteWarning={t(
-          "Su chat, lo que escribió en grupos y canales y sus comentarios en esta cuenta se borran en segundo plano.",
+          "Se borra el contacto con todos sus mensajes en esta cuenta, también los de grupos y sus comentarios. No se puede deshacer.",
         )}
       />
 
