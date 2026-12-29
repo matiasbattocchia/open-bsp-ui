@@ -113,6 +113,12 @@ export function unsupportedLabel(
   return t("Mensaje no compatible");
 }
 
+/** What a comment with no text says: a sticker's comes that way from TikTok,
+ * with nothing that tells what it was. */
+export function blankCommentLabel(t: Translate): string {
+  return t("Comentario sin texto (quizás un sticker)");
+}
+
 /**
  * What a bundle shows of each of its parts, in order: a photo or a video in
  * its grid, any other file below it, and a gap where a medium was not stored.

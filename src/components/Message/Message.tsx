@@ -14,7 +14,7 @@ import VideoMessage from "./VideoMessage";
 import PartsMessage from "./PartsMessage";
 import ContactsMessage from "./ContactsMessage";
 import LocationMessage from "./LocationMessage";
-import { mediaCategory, unsupportedLabel } from "./media";
+import { blankCommentLabel, mediaCategory, unsupportedLabel } from "./media";
 import MessageTime from "./MessageTime";
 import { MessageContext, useMark } from "./MessageContext";
 import Quote, { PostQuote, type PostQuoteData } from "./Quote";
@@ -978,7 +978,7 @@ function MessageContent(
     content = (
       <TextMessage
         header={headerText}
-        body={props.message.content.text ?? ""}
+        body={props.message.content.text || `_${blankCommentLabel(t)}_`}
         type="markdown"
         direction={direction}
         timestamp={props.message.timestamp}

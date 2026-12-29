@@ -23,6 +23,7 @@ import { scrollToMessage } from "@/utils/ReplyUtils";
 import { plainText } from "@/utils/markdown";
 import { mediaPreview } from "../ChatListItem";
 import {
+  blankCommentLabel,
   bundleMedia,
   contactsLabel,
   isAnimatedSticker,
@@ -58,7 +59,11 @@ function summary(
   if (content.type === "text") return { text: plainText(content.text) };
 
   if (content.kind === "comment") {
-    return { text: `${t("Comentario")}: ${plainText(content.text ?? "")}` };
+    return {
+      text: content.text
+        ? `${t("Comentario")}: ${plainText(content.text)}`
+        : blankCommentLabel(t),
+    };
   }
   if (content.kind === "share") {
     return {
