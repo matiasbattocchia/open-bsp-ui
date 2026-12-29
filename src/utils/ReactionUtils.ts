@@ -55,11 +55,23 @@ export function isRemoval(row: MessageRow): boolean {
   return reactionEvent(row)?.action === "removed";
 }
 
+/**
+ * An emoji in its color form. Telegram sends some bare ("❤", "❤‍🔥", "🤷‍♂"),
+ * which reads as a text symbol, and as another emoji than "❤️".
+ */
+function colorEmoji(emoji: string): string {
+  return emoji.replace(
+    /(?!\p{Emoji_Presentation})\p{Extended_Pictographic}(?!\ufe0e|\ufe0f|\p{Emoji_Modifier})/gu,
+    "$&\ufe0f",
+  );
+}
+
 /** What a reaction row shows: its emoji, or nothing for a removal. */
 export function reactionEmoji(row: MessageRow): string | undefined {
   const event = reactionEvent(row);
   if (!event || event.action === "removed") return;
-  return event.unicode || (event.name && `:${event.name}:`) || undefined;
+  if (event.unicode) return colorEmoji(event.unicode);
+  return event.name && `:${event.name}:`;
 }
 
 /**
