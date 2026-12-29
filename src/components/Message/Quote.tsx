@@ -25,6 +25,7 @@ import { mediaPreview } from "../ChatListItem";
 import {
   bundleMedia,
   contactsLabel,
+  isAnimatedSticker,
   locationLabel,
   mediaCategory,
   shareLabel,
@@ -152,6 +153,7 @@ export default function Quote({
   );
   const image =
     message.content.type === "file" &&
+    !isAnimatedSticker(message.content) &&
     mediaCategory(
       message.content.kind,
       message.content.file.mime_type || "",

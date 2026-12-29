@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import StatusIcon from "./StatusIcon";
+import MessageTime from "./MessageTime";
 import { useMedia } from "@/hooks/useMedia";
 import Avatar from "../Avatar";
 // COMMENTED OUT: react-audio-visualize is not compatible with React 19
@@ -144,8 +144,9 @@ export default function AudioMessage({
             )}
           </button>
 
-          {/* Progress bar */}
-          <div className="relative px-[12px]">
+          {/* Progress bar: its place is kept while there is no audio, for the
+          time below it. */}
+          <div className="relative px-[12px] min-w-[190px] min-h-[24px]">
             {audio && (
               <input
                 className="left-[6px] h-full absolute cursor-pointer [&::-moz-range-thumb]:bg-primary [&::-webkit-slider-thumb]::bg-primary"
@@ -220,10 +221,14 @@ export default function AudioMessage({
                 (direction === "incoming" ? " right-0" : " -right-[7px]")
               }
             >
-              {dayjs(message.timestamp).format("HH:mm")}
-              {direction === "outgoing" && (
-                <StatusIcon {...(message.status as OutgoingStatus)} />
-              )}
+              <MessageTime
+                timestamp={message.timestamp}
+                status={
+                  direction === "outgoing"
+                    ? (message.status as OutgoingStatus)
+                    : undefined
+                }
+              />
             </div>
           </div>
         </div>

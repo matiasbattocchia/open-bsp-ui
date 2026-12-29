@@ -13,7 +13,7 @@ SW="$ROOT/public/locales/sw.json"
 FR="$ROOT/public/locales/fr.json"
 
 # ── 1. Extract all t("...") keys from source ────────────────────────────────
-CODE_KEYS=$(grep -roh 't("[^"]*")' "$ROOT/src/" --include='*.tsx' --include='*.ts' \
+CODE_KEYS=$(grep -roh '\bt("[^"]*")' "$ROOT/src/" --include='*.tsx' --include='*.ts' \
   | sed 's/^t("//;s/")$//' \
   | sort -u)
 

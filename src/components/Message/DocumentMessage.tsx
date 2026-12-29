@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import StatusIcon from "./StatusIcon";
+import MessageTime from "./MessageTime";
 import { useMedia } from "@/hooks/useMedia";
 import {
   type MessageRow,
@@ -8,7 +8,6 @@ import {
   messageDirection,
 } from "@/supabase/client";
 import useBoundStore from "@/stores/useBoundStore";
-import dayjs from "dayjs";
 import { Markdown } from "./Message";
 import { useTranslation } from "@/hooks/useTranslation";
 
@@ -222,10 +221,14 @@ export default function DocumentMessage(message: MessageRow) {
 
       {/* Timestamp */}
       <div className="text-[11px] text-muted-foreground absolute bottom-[0px] right-[7px] flex items-center">
-        {dayjs(message.timestamp).format("HH:mm")}
-        {direction === "outgoing" && (
-          <StatusIcon {...(message.status as OutgoingStatus)} />
-        )}
+        <MessageTime
+          timestamp={message.timestamp}
+          status={
+            direction === "outgoing"
+              ? (message.status as OutgoingStatus)
+              : undefined
+          }
+        />
       </div>
     </div>
   );

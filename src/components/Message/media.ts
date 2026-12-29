@@ -42,6 +42,14 @@ export function mediaCategory(
   return "document";
 }
 
+/** Whether a file is a sticker an <img> can't show: a video (Telegram's), or
+ * a Lottie animation (Telegram's .tgs, WhatsApp's .was). A WebP that moves is
+ * an image. */
+export function isAnimatedSticker(part: FilePart): boolean {
+  const mime = part.file.mime_type;
+  return part.kind === "sticker" && !!mime && !mime.startsWith("image/");
+}
+
 type Translate = (text: string) => string;
 
 /** What a shared post is, by where it's from. */

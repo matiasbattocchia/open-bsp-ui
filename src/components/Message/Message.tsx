@@ -15,8 +15,8 @@ import PartsMessage from "./PartsMessage";
 import ContactsMessage from "./ContactsMessage";
 import LocationMessage from "./LocationMessage";
 import { mediaCategory, unsupportedLabel } from "./media";
-import StatusIcon from "./StatusIcon";
-import { MessageContext } from "./MessageContext";
+import MessageTime from "./MessageTime";
+import { MessageContext, useMark } from "./MessageContext";
 import Quote, { PostQuote, type PostQuoteData } from "./Quote";
 import dayjs from "dayjs";
 import { md } from "@/utils/markdown";
@@ -99,12 +99,19 @@ export function Markdown({
   onInput?: FormEventHandler<HTMLDivElement>;
   withoutEndingSpace?: boolean;
 }) {
+  const mark = useMark();
+
   // Hack to induce some space to not to overwrite the timestamp.
   if (!withoutEndingSpace) {
     content += "&emsp;&emsp;&emsp;";
 
     if (direction === "outgoing") {
       content += "&emsp;";
+    }
+
+    // The mark's letters are some 6px wide, and an em space 14.
+    if (mark) {
+      content += "&emsp;".repeat(Math.ceil((mark.word.length * 6) / 14));
     }
   }
 
@@ -182,6 +189,7 @@ export function TextMessage({
 }) {
   const [expanded, setExpanded] = useState(false);
   const { translate: t } = useTranslation();
+  const mark = useMark();
 
   // Long is how tall it shows, not how many characters it holds: a link's
   // address is written but not shown, and a wide bubble fits more per line.
@@ -241,6 +249,7 @@ export function TextMessage({
               {/* This invisible inline element does not play well with Markdown block elements. */}
               {!!footer && (
                 <span className="text-[11px] mx-[4px] invisible">
+                  {mark && `${mark.word} `}
                   {dayjs(timestamp).format("HH:mm")}
                   {direction === "outgoing" && (
                     <span className="px-[8px] ml-[3px]"></span>
@@ -281,6 +290,7 @@ export function TextMessage({
             <div className="text-[13px] text-muted-foreground mt-1">
               {footer}
               <span className="text-[11px] mx-[4px] invisible">
+                {mark && `${mark.word} `}
                 {dayjs(timestamp).format("HH:mm")}
                 {direction === "outgoing" && !!status && (
                   <span className="px-[8px] ml-[3px]"></span>
@@ -292,8 +302,10 @@ export function TextMessage({
 
         {/* Timestamp */}
         <div className="text-[11px] text-muted-foreground absolute bottom-[0px] right-[7px] flex items-center">
-          {dayjs(timestamp).format("HH:mm")}
-          {direction === "outgoing" && !!status && <StatusIcon {...status} />}
+          <MessageTime
+            timestamp={timestamp}
+            status={direction === "outgoing" ? status : undefined}
+          />
         </div>
       </div>
 
@@ -1181,6 +1193,11 @@ function MessageContent(
         {content}
       </>
     );
+  }
+
+  // What a deleted message said stays, faded: its time says it's deleted.
+  if ((props.message.status as { deleted?: string } | null)?.deleted) {
+    content = <div className="opacity-60">{content}</div>;
   }
 
   return (

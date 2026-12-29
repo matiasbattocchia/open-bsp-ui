@@ -1,7 +1,6 @@
-import dayjs from "dayjs";
 import { User } from "lucide-react";
 import Avatar from "../Avatar";
-import StatusIcon from "./StatusIcon";
+import MessageTime from "./MessageTime";
 import { sharedContactName } from "./media";
 import { formatPhoneNumber, nameInitials } from "@/utils/FormatUtils";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -62,8 +61,10 @@ export default function ContactsMessage({
       {/* A line of its own for the time. */}
       <div className="h-[14px]" />
       <div className="text-[11px] text-muted-foreground absolute bottom-[0px] right-[7px] flex items-center">
-        {dayjs(timestamp).format("HH:mm")}
-        {direction === "outgoing" && !!status && <StatusIcon {...status} />}
+        <MessageTime
+          timestamp={timestamp}
+          status={direction === "outgoing" ? status : undefined}
+        />
       </div>
     </div>
   );

@@ -29,6 +29,7 @@
     "idb-keyval": "^6.2.2",
     "isomorphic-dompurify": "^2.35.0",
     "libphonenumber-js": "^1.12.36",
+    "lottie-web": "^5.13.0",
     "lucide-react": "^0.554.0",
     "pretty-print-json": "^3.0.6",
     "qrcode.react": "^4.2.0",

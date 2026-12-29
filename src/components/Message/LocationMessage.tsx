@@ -1,6 +1,5 @@
-import dayjs from "dayjs";
 import { ExternalLink, MapPin } from "lucide-react";
-import StatusIcon from "./StatusIcon";
+import MessageTime from "./MessageTime";
 import { locationUrl } from "./media";
 import { useTranslation } from "@/hooks/useTranslation";
 import type { Direction, OutgoingStatus } from "@/supabase/client";
@@ -49,8 +48,10 @@ export default function LocationMessage({
       </a>
 
       <div className="text-[11px] text-muted-foreground absolute bottom-[0px] right-[7px] flex items-center">
-        {dayjs(timestamp).format("HH:mm")}
-        {direction === "outgoing" && !!status && <StatusIcon {...status} />}
+        <MessageTime
+          timestamp={timestamp}
+          status={direction === "outgoing" ? status : undefined}
+        />
       </div>
     </div>
   );
