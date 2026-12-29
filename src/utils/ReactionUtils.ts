@@ -136,8 +136,9 @@ const UNREACTABLE = ["reaction", "poll_vote", "comment", ...POST_KINDS];
 /**
  * The id a reaction to a message names, where the service takes one from
  * us: WhatsApp on what the contact sent, within 30 days; Instagram, WhatsApp
- * Web and Slack on either side's. TikTok takes none. A service with a window
- * (WhatsApp, Instagram) takes it only while it is open: see needsWindow.
+ * Web, Slack and Telegram on either side's. TikTok takes none. A service with
+ * a window (WhatsApp, Instagram) takes it only while it is open: see
+ * needsWindow.
  */
 export function reactRef(
   message: MessageRow,
@@ -156,6 +157,7 @@ export function reactRef(
     case "instagram":
     case "whatsapp-web":
     case "slack":
+    case "telegram":
       return message.external_id;
   }
 }
@@ -199,6 +201,6 @@ export async function react(
     agentId,
   );
 
-  pushMessageToStore({ ...record, conversation_id: conversation.id });
+  pushMessageToStore(record);
   await pushMessageToDb(record);
 }

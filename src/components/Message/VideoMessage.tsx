@@ -1,9 +1,8 @@
 import { type ReactEventHandler, useEffect, useRef, useState } from "react";
 import { Play } from "lucide-react";
-import StatusIcon from "./StatusIcon";
+import MessageTime from "./MessageTime";
 import { useMedia } from "@/hooks/useMedia";
 import { fileSize } from "./DocumentMessage";
-import dayjs from "dayjs";
 import {
   type MessageRow,
   type OutgoingStatus,
@@ -273,10 +272,14 @@ export default function VideoMessage(message: MessageRow) {
             : " text-muted-foreground bottom-[0px]")
         }
       >
-        {dayjs(message.timestamp).format("HH:mm")}
-        {direction === "outgoing" && (
-          <StatusIcon {...(message.status as OutgoingStatus)} />
-        )}
+        <MessageTime
+          timestamp={message.timestamp}
+          status={
+            direction === "outgoing"
+              ? (message.status as OutgoingStatus)
+              : undefined
+          }
+        />
       </div>
     </>
   );

@@ -10,4 +10,6 @@ interface ImportMetaEnv {
   readonly VITE_META_APP_ID?: string;
   /** Optional: Tech Provider login flow. */
   readonly VITE_FB_LOGIN_CONFIG_ID?: string;
+  /** Optional: the same, for test accounts. */
+  readonly VITE_FB_LOGIN_TEST_CONFIG_ID?: string;
 }

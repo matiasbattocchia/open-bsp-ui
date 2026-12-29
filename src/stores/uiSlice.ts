@@ -1,6 +1,7 @@
 import type { StateCreator } from "zustand";
 import type { User } from "@supabase/supabase-js";
 import type { AppState } from "./useBoundStore";
+import { idNow } from "./chatSlice";
 import type { ChatType } from "@/utils/chatTypes";
 import dayjs from "dayjs";
 import {
@@ -156,6 +157,11 @@ export const createUISlice: StateCreator<Partial<AppState>> = (
         ...state.ui,
         activeOrgId,
       },
+      // Realtime follows the active organization only: what was loaded without
+      // holes in the one left, or in this one before, may have them by now.
+      ...(activeOrgId !== state.ui.activeOrgId && {
+        chat: { ...state.chat, histories: new Map(), olderChats: new Map() },
+      }),
     })),
   setActiveConv: (activeConvId: string | null) =>
     set((state) => ({
@@ -208,11 +214,12 @@ export const createUISlice: StateCreator<Partial<AppState>> = (
     })),
   setTemplateDraft: (convId: string, draft: TemplateDraft | null) =>
     set((state) => {
+      const id = idNow(state.chat, convId);
       const templateDrafts = new Map(state.ui.templateDrafts);
       if (draft) {
-        templateDrafts.set(convId, draft);
+        templateDrafts.set(id, draft);
       } else {
-        templateDrafts.delete(convId);
+        templateDrafts.delete(id);
       }
       return { ui: { ...state.ui, templateDrafts } };
     }),

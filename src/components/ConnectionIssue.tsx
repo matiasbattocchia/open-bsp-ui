@@ -8,6 +8,7 @@ import type {
   OrganizationAddressRow,
   TikTokOrganizationAddressExtra,
   SlackOrganizationAddressExtra,
+  TelegramOrganizationAddressExtra,
   WhatsAppOrganizationAddressExtra,
   WhatsAppWebProfile,
 } from "@/supabase/client";
@@ -109,14 +110,22 @@ export function accountLabel(row: OrganizationAddressRow) {
     const extra = row.extra as SlackOrganizationAddressExtra | null;
     return extra?.team_name || "Slack";
   }
+  if (row.service === "telegram") {
+    // Its address is the account's id, no number to format.
+    const extra = row.extra as TelegramOrganizationAddressExtra | null;
+    return extra?.phone_number
+      ? formatPhoneNumber(extra.phone_number)
+      : row.address;
+  }
   const extra = row.extra as { phone_number?: string } | null;
   return formatPhoneNumber(extra?.phone_number || row.address);
 }
 
 /**
  * What the account is called on its service, beside what it reads as (see
- * accountLabel): a WhatsApp number's verified name, an Instagram or TikTok
- * profile's display name. Undefined while the service names it nothing.
+ * accountLabel): a WhatsApp number's verified name (on WhatsApp Web, else the
+ * name its person goes by), an Instagram, TikTok or Telegram profile's name.
+ * Undefined while the service names it nothing.
  */
 export function accountName(row: OrganizationAddressRow): string | undefined {
   switch (row.service) {
@@ -125,21 +134,20 @@ export function accountName(row: OrganizationAddressRow): string | undefined {
         (row.extra as WhatsAppOrganizationAddressExtra | null)?.verified_name ||
         undefined
       );
-    case "whatsapp-web":
-      return (
-        (
-          (row.extra as WhatsAppOrganizationAddressExtra | null)?.profile as
-            | WhatsAppWebProfile
-            | undefined
-        )?.verified_name || undefined
-      );
+    case "whatsapp-web": {
+      const extra = row.extra as WhatsAppOrganizationAddressExtra | null;
+      const profile = extra?.profile as WhatsAppWebProfile | undefined;
+      return profile?.verified_name || extra?.name || undefined;
+    }
     case "instagram":
     case "tiktok":
+    case "telegram":
       return (
         (
           row.extra as
             | InstagramOrganizationAddressExtra
             | TikTokOrganizationAddressExtra
+            | TelegramOrganizationAddressExtra
             | null
         )?.name || undefined
       );
@@ -228,6 +236,9 @@ function cause(
   );
   switch (issue.reason) {
     case "logged_out":
+      if (row.service === "telegram") {
+        return [t("Se cerró la sesión desde la app de Telegram.")];
+      }
       return [
         t(
           "WhatsApp desvinculó el dispositivo: se cerró la sesión desde el teléfono, o el teléfono estuvo demasiado tiempo sin conectarse.",
@@ -241,6 +252,9 @@ function cause(
           ),
           reinstated,
         ];
+      }
+      if (row.service === "telegram") {
+        return [t("Telegram bloqueó la cuenta.")];
       }
       return [
         issue.until
@@ -259,6 +273,13 @@ function cause(
         reinstated,
       ];
     case "restricted":
+      if (row.service === "telegram") {
+        return [
+          t(
+            "Telegram congeló la cuenta: recibe mensajes, pero no puede mandar. La app de Telegram dice por qué.",
+          ),
+        ];
+      }
       return [
         `${
           issue.until

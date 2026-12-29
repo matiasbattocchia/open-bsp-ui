@@ -65,6 +65,8 @@ export type WhatsAppOrganizationAddressExtra = {
   // whatsapp-web (also when WhatsApp says the account's picture or about
   // changed).
   profile?: WhatsAppBusinessProfile | WhatsAppWebProfile;
+  // whatsapp-web only: the name its person goes by, read with the profile.
+  name?: string;
 };
 
 // A Cloud API number's business profile, as the Business Profile API says it.
@@ -189,6 +191,16 @@ export type SlackOrganizationAddressExtra = {
   new_scopes?: string[];
 };
 
+// The address is the account's user id on Telegram.
+export type TelegramOrganizationAddressExtra = {
+  phone_number?: string; // digits, without the +
+  // What Telegram shows of the account, as the bridge reads it when it
+  // connects, daily since, and when Telegram says it changed.
+  name?: string;
+  username?: string; // without the @
+  profile?: TelegramProfile;
+};
+
 // A vault column as it reads: `true` for each value held, at its place.
 export type VaultKeys<T> = {
   [K in keyof T]?: NonNullable<T[K]> extends string
@@ -258,7 +270,8 @@ export type OrganizationAddressExtra =
   | WhatsAppOrganizationAddressExtra
   | InstagramOrganizationAddressExtra
   | SlackOrganizationAddressExtra
-  | TikTokOrganizationAddressExtra;
+  | TikTokOrganizationAddressExtra
+  | TelegramOrganizationAddressExtra;
 
 /**
  * Only the service role writes this on every service but `local` — RLS grants
@@ -273,12 +286,16 @@ export type ConversationExtra = {
   /**
    * UI preferences, org-wide — which is not what they mean. Per-member is
    * where they belong, and not on conversations_agents: rows there GRANT
-   * VISIBILITY, so writing one is gated on the conversation being visible
-   * without it (05-12), and a preference must be settable on anything you can
-   * see. They need a table of their own.
+   * VISIBILITY, so members write that table on `local` alone (05-12), while a
+   * preference must be settable on anything you can see. They need a table of
+   * their own.
+   *
+   * `archived` is when a member did it; true or false, as `muted` is, where a
+   * bridge says how the account has the chat on its phone.
    */
-  archived?: string;
+  archived?: string | boolean;
   pinned?: string;
+  muted?: boolean;
   /**
    * A member-defined room (`type` = 'direct') with more than two people —
    * Slack's mpim. The arity a mirror service's opaque channel id cannot show;
@@ -336,6 +353,36 @@ export type WhatsAppWebProfile = {
   read_at: string; // ISO
 };
 
+// A person's profile as the Telegram bridge posts it, whole at each read.
+export type TelegramProfile = {
+  about: string;
+  // "YYYY-MM-DD", or "--MM-DD" when it says no year; only on an account's own.
+  birthday?: string;
+  picture_id: string; // Telegram's id of the picture
+  picture: string; // the picture as stored (internal://)
+  // Telegram's flags of the picture, when there is one: whether the account
+  // set it for them itself (personal), and whether they are its contact.
+  visibility?: {
+    personal: boolean;
+    min: boolean;
+    contact: boolean;
+    mutual: boolean;
+  };
+  read_at: string; // ISO
+};
+
+// The address is the person's user id on Telegram; their number or @handle for
+// one the account wrote to by it first.
+export type TelegramContactAddressExtra = {
+  name?: string;
+  username?: string;
+  phone_number?: string; // digits, without the +, when Telegram shows it
+  // Their id, on a contact whose address is their number or @handle: what
+  // comes from the id is filed under this contact.
+  user_id?: string;
+  profile?: TelegramProfile;
+};
+
 export type InstagramContactAddressExtra = {
   name?: string;
   username?: string;
@@ -380,7 +427,8 @@ export type ContactAddressExtra =
   | WhatsAppContactAddressExtra
   | InstagramContactAddressExtra
   | SlackContactAddressExtra
-  | TikTokContactAddressExtra;
+  | TikTokContactAddressExtra
+  | TelegramContactAddressExtra;
 
 // The display name of a contacts_addresses row: the name the user saved in
 // the service's address book (synced) wins over the name the contact set for

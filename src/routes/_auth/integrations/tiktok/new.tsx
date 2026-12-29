@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
 import SectionHeader from "@/components/SectionHeader";
 import SectionBody from "@/components/SectionBody";
 import SectionFooter from "@/components/SectionFooter";
@@ -10,6 +11,9 @@ import { useConnectionScope } from "@/hooks/useConnectionScope";
 import AccountLimitAlert from "@/components/usage/AccountLimitAlert";
 import { useCanConnectAccount } from "@/queries/useBilling";
 import FormError from "@/components/FormError";
+import AdvancedOptions from "@/components/AdvancedOptions";
+import TestAccountSwitch from "@/components/TestAccountSwitch";
+import { useTestScopes } from "@/queries/useTestScopes";
 
 export const Route = createFileRoute("/_auth/integrations/tiktok/new")({
   component: TikTokNew,
@@ -20,6 +24,8 @@ function TikTokNew() {
   const { scope, setScope, isAdmin, agentId, allowed } = useConnectionScope();
   const canConnect = useCanConnectAccount();
   const { connect, loading, error } = useTikTokConnect();
+  const testScopes = useTestScopes("tiktok");
+  const [test, setTest] = useState(false);
 
   return (
     <>
@@ -61,6 +67,16 @@ function TikTokNew() {
             feminine
           />
         </label>
+
+        {testScopes.length > 0 && (
+          <AdvancedOptions>
+            <TestAccountSwitch
+              checked={test}
+              onChange={setTest}
+              scopes={testScopes}
+            />
+          </AdvancedOptions>
+        )}
       </SectionBody>
 
       <SectionFooter>
@@ -73,7 +89,7 @@ function TikTokNew() {
               : t("Requiere permisos de administrador")
           }
           className="primary bg-foreground hover:bg-foreground/90 text-background w-full"
-          onClick={() => connect(agentId)}
+          onClick={() => connect(agentId, test)}
         >
           {t("Continuar con TikTok")}
         </Button>

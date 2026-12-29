@@ -8,6 +8,7 @@ import type { Database } from "@/supabase/db_types";
 import type {
   InstagramContactAddressExtra,
   SlackContactAddressExtra,
+  TelegramContactAddressExtra,
   TikTokContactAddressExtra,
   WhatsAppContactAddressExtra,
 } from "@/supabase/types/extra_types";
@@ -45,18 +46,23 @@ export function useContactAddress(
 
 /**
  * A contact's picture: a stored file (internal://) or the service's link.
- * WhatsApp Web keeps it in the profile the bridge read; Instagram and TikTok
- * in `picture`, their own expiring link standing in until a profile read
- * stores one; Slack links it. Undefined when the service gives none.
+ * WhatsApp Web and Telegram keep it in the profile the bridge read; Instagram
+ * and TikTok in `picture`, their own expiring link standing in until a profile
+ * read stores one; Slack links it. Undefined when the service gives none.
  */
 export function contactPicture(
   row: ContactAddressRow | null | undefined,
 ): string | undefined {
   switch (row?.service) {
     case "whatsapp-web":
+    case "telegram":
       return (
-        (row.extra as WhatsAppContactAddressExtra | null)?.profile?.picture ||
-        undefined
+        (
+          row.extra as
+            | WhatsAppContactAddressExtra
+            | TelegramContactAddressExtra
+            | null
+        )?.profile?.picture || undefined
       );
     case "instagram":
     case "tiktok": {
@@ -80,13 +86,21 @@ export function contactUsername(
 }
 
 /**
- * A WhatsApp contact's number, its digits: the address they are filed under,
- * unless that is their BSUID (a user with a username whose number WhatsApp
- * hides), then the number WhatsApp sent beside it, if any.
+ * A contact's number, its digits. On WhatsApp, the address they are filed
+ * under, unless that is their BSUID (a user with a username whose number
+ * WhatsApp hides), then the number WhatsApp sent beside it, if any. On
+ * Telegram, the number it shows of them, or the one the account wrote to
+ * first, which is their address.
  */
 export function contactPhone(
   row: ContactAddressRow | null | undefined,
 ): string | undefined {
+  if (row?.service === "telegram") {
+    return (
+      (row.extra as TelegramContactAddressExtra | null)?.phone_number ||
+      /^\+(\d+)$/.exec(row.address)?.[1]
+    );
+  }
   if (row?.service !== "whatsapp" && row?.service !== "whatsapp-web") return;
   const extra = row.extra as WhatsAppContactAddressExtra | null;
   return extra?.address_type === "bsuid"
@@ -95,7 +109,7 @@ export function contactPhone(
 }
 
 /**
- * What a contact says of themself: WhatsApp's about, as the WhatsApp Web
+ * What a contact says of themself: WhatsApp's or Telegram's about, as the
  * bridge reads it, or an Instagram biography. Undefined when the service
  * gives none (the Cloud API, TikTok and Slack never do).
  */
@@ -104,9 +118,14 @@ export function contactBio(
 ): string | undefined {
   switch (row?.service) {
     case "whatsapp-web":
+    case "telegram":
       return (
-        (row.extra as WhatsAppContactAddressExtra | null)?.profile?.about ||
-        undefined
+        (
+          row.extra as
+            | WhatsAppContactAddressExtra
+            | TelegramContactAddressExtra
+            | null
+        )?.profile?.about || undefined
       );
     case "instagram":
       return (
@@ -117,8 +136,8 @@ export function contactBio(
 }
 
 /**
- * A contact as a list reads them, after their name: their number on WhatsApp,
- * else their username, else their address.
+ * A contact as a list reads them, after their name: their number, else their
+ * username, else their address.
  */
 export function contactHandle(row: ContactAddressRow): string {
   const phone = contactPhone(row);
@@ -129,7 +148,8 @@ export function contactHandle(row: ContactAddressRow): string {
 
 /**
  * Someone who wrote, when nothing names them: contactHandle once their row is
- * read; until then their number on WhatsApp, else their address.
+ * read; until then their number on WhatsApp, or the one a Telegram account
+ * wrote to first, else their address.
  */
 export function senderHandle(
   service: string,
@@ -137,9 +157,13 @@ export function senderHandle(
   row: ContactAddressRow | null | undefined,
 ): string {
   if (row) return contactHandle(row);
-  return service === "whatsapp" || service === "whatsapp-web"
-    ? formatPhoneNumber(address)
-    : address;
+  const phone =
+    service === "whatsapp" || service === "whatsapp-web"
+      ? address
+      : service === "telegram"
+        ? /^\+(\d+)$/.exec(address)?.[1]
+        : undefined;
+  return phone ? formatPhoneNumber(phone) : address;
 }
 
 /** The most addresses the list reads: the most recently active first. */
@@ -195,23 +219,34 @@ export function useContactsAddresses({
 
       if (term) {
         // A number as it is written (+54 9 11 …) is searched by its digits,
-        // and an Argentine mobile written without its 9 also with it.
+        // and an Argentine mobile both with its 9 and without it: WhatsApp
+        // keeps it, Telegram doesn't.
         const digits = /^[\d\s()+.-]+$/.test(term)
           ? term.replace(/\D/g, "")
           : "";
         const values = digits
-          ? [...new Set([digits, digits.replace(/^54(?=[123])/, "549")])]
+          ? [
+              ...new Set([
+                digits,
+                digits.replace(/^54(?=[123])/, "549"),
+                digits.replace(/^549(?=[123])/, "54"),
+              ]),
+            ]
           : [term];
         query = query.or(
           values
-            .map((value) => quoted(`*${value}*`))
-            .flatMap((like) => [
-              `extra->>name.ilike.${like}`,
-              `extra->synced->>name.ilike.${like}`,
-              `extra->>username.ilike.${like}`,
-              `extra->>phone_number.ilike.${like}`,
-              `address.ilike.${like}`,
-            ])
+            .flatMap((value) => {
+              const like = quoted(`*${value}*`);
+              // Usernames are kept without their @.
+              const handle = quoted(`*${value.replace(/^@/, "")}*`);
+              return [
+                `extra->>name.ilike.${like}`,
+                `extra->synced->>name.ilike.${like}`,
+                `extra->>username.ilike.${handle}`,
+                `extra->>phone_number.ilike.${like}`,
+                `address.ilike.${like}`,
+              ];
+            })
             .join(","),
         );
       }

@@ -6,7 +6,9 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import {
+  contactHandle,
   contactPicture,
+  senderHandle,
   useContactAddress,
 } from "@/queries/useContactsAddresses";
 import { useMediaUrl } from "@/queries/useStoredImage";
@@ -76,7 +78,11 @@ export default function Header() {
     personName ||
     contactName(contactAddress?.extra) ||
     (igExtra?.username ? `@${igExtra.username}` : undefined) ||
-    conversation?.name;
+    conversation?.name ||
+    // An id tells nothing where the service gives a number or a username.
+    (service === "telegram" && contactAddress
+      ? contactHandle(contactAddress)
+      : undefined);
 
   const address = conversation?.address;
 
@@ -84,9 +90,7 @@ export default function Header() {
   // formatting — a group or channel addresses a container, not a person.
   const displayName =
     convName ||
-    (peer && (service === "whatsapp" || service === "whatsapp-web")
-      ? formatPhoneNumber(peer)
-      : address) ||
+    (peer && service ? senderHandle(service, peer, null) : address) ||
     "?";
 
   const convInitials = nameInitials(convName || "?");
@@ -133,14 +137,15 @@ export default function Header() {
           {displayName}
         </div>
         <div className="text-[13px] text-muted-foreground truncate">
-          {/* A publication: what it is (unless its name says it already),
-              on which account, how many comments it has (a story takes
-              none: its replies are DMs), and where it is. */}
+          {/* A publication: what it is, on which account, how many comments
+              it has (a story takes none: its replies are DMs), and where it
+              is. A new post says only its account: the rest is being chosen. */}
           {publication &&
             [
-              publication.name !== publication.label && publication.label,
+              publication.post && publication.label,
               account && accountLabel(account),
-              publication.kind !== "story" &&
+              publication.post &&
+                publication.kind !== "story" &&
                 comments !== undefined &&
                 `${comments} ${comments === 1 ? t("comentario") : t("comentarios")}`,
             ]
@@ -169,6 +174,9 @@ export default function Header() {
           {(service === "instagram" || service === "tiktok") &&
             igExtra?.username &&
             `@${igExtra.username}`}
+          {service === "telegram" &&
+            contactAddress &&
+            contactHandle(contactAddress)}
         </div>
       </div>
 

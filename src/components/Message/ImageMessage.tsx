@@ -1,5 +1,6 @@
 import { type ReactEventHandler, useEffect, useState } from "react";
-import StatusIcon from "./StatusIcon";
+import AnimatedSticker from "./AnimatedSticker";
+import MessageTime from "./MessageTime";
 import { useMedia } from "@/hooks/useMedia";
 import { fileSize } from "./DocumentMessage";
 import dayjs from "dayjs";
@@ -21,7 +22,7 @@ import {
 } from "@/supabase/client";
 import useBoundStore from "@/stores/useBoundStore";
 import { Markdown } from "./Message";
-import { mediaCategory } from "./media";
+import { isAnimatedSticker, mediaCategory } from "./media";
 import { useTranslation } from "@/hooks/useTranslation";
 
 const PORTRAIT_WIDTH = 240;
@@ -56,10 +57,14 @@ export default function ImageMessage(message: MessageRow) {
   }
 
   const media = content.file;
+  const animated = isAnimatedSticker(content);
 
   const { load, startLoad, cancelLoad, handleLoad } = useMedia(message);
   const [width, setWidth] = useState(PORTRAIT_WIDTH);
-  const [height, setHeight] = useState(MAX_PORTRAIT_HEIGHT);
+  // An animated sticker is square.
+  const [height, setHeight] = useState(
+    animated ? PORTRAIT_WIDTH : MAX_PORTRAIT_HEIGHT,
+  );
   const [showAnnotation, setShowAnnotation] = useState(false);
 
   const { translate: t } = useTranslation();
@@ -114,8 +119,13 @@ export default function ImageMessage(message: MessageRow) {
           }
         }}
       >
+        {/* Animated sticker */}
+        {load.blob && animated && (
+          <AnimatedSticker blob={load.blob} mime={media.mime_type} />
+        )}
+
         {/* Image */}
-        {load.blob && (
+        {load.blob && !animated && (
           <>
             <div className="absolute top-0">
               {" "}
@@ -277,15 +287,20 @@ export default function ImageMessage(message: MessageRow) {
           "z-[2] text-[11px] absolute bottom-[0px] right-[7px] flex items-center" +
           (content.text ||
           (content.artifacts && content.artifacts.length > 0) ||
-          !load.blob
+          !load.blob ||
+          animated
             ? " text-muted-foreground"
             : " text-white bottom-[3px]")
         }
       >
-        {dayjs(message.timestamp).format("HH:mm")}
-        {direction === "outgoing" && (
-          <StatusIcon {...(message.status as OutgoingStatus)} />
-        )}
+        <MessageTime
+          timestamp={message.timestamp}
+          status={
+            direction === "outgoing"
+              ? (message.status as OutgoingStatus)
+              : undefined
+          }
+        />
       </div>
     </>
   );

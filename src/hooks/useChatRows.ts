@@ -37,7 +37,7 @@ export function accountKey(row: {
  * place when one lands in it, and one only a campaign wrote to waits for the
  * contact's answer. It still shows inside the chat.
  */
-function datesChat(msg: MessageRow) {
+export function datesChat(msg: MessageRow) {
   const content = msg.content as { campaign_id?: string } | null;
   return !content?.campaign_id;
 }
@@ -76,6 +76,17 @@ export function useChatRows() {
       )
     : undefined;
 
+  // A chat a search brought may be older than those the list has loaded, with
+  // others missing in between: outside a search, it waits for its page.
+  const older = useBoundStore((state) =>
+    state.chat.olderChats.get(activeOrgId || ""),
+  );
+  const isSearching = useBoundStore((state) => !!state.ui.searchPattern);
+  const since =
+    !isSearching && older?.until && !older.done
+      ? Date.parse(older.until)
+      : -Infinity;
+
   const all: ChatRow[] = [];
   for (const [convId, conv] of conversations) {
     if (conv.organization_id !== activeOrgId) continue;
@@ -89,6 +100,9 @@ export function useChatRows() {
       }
     }
     const next = scheduled.get(convId)?.values().next().value;
+    if (mostRecentMsg && Date.parse(mostRecentMsg.timestamp) < since) {
+      mostRecentMsg = undefined;
+    }
     if (!mostRecentMsg && !next) continue;
     let said =
       mostRecentMsg && !isReaction(mostRecentMsg) ? mostRecentMsg : undefined;

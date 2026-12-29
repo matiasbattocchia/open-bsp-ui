@@ -23,7 +23,8 @@ import TextAreaField from "@/components/TextAreaField";
 import SectionField from "@/components/SectionField";
 import ToolsSection from "@/components/ToolsSection";
 import ApiKeyWarning from "@/components/ApiKeyWarning";
-import { secretsApart, withSecrets } from "@/utils/AgentUtils";
+import FormError from "@/components/FormError";
+import { agentRefusal, secretsApart, withSecrets } from "@/utils/AgentUtils";
 
 export const Route = createFileRoute("/_auth/agents/$agentId")({
   component: AgentDetail,
@@ -46,22 +47,28 @@ function AgentDetail() {
     (address) => address.service === "local",
   );
 
-  useEffect(() => {
-    if (!agent) return;
-    const apiUrl = agent.extra?.api_url || "";
-    const isKnown = ["openai", "anthropic", "groq", "google"].includes(apiUrl);
-    setProvider(isKnown ? apiUrl : "custom");
-  }, [agent]);
-
   // The form edits the secrets in their places in extra; they are kept in
-  // the agent's vault.
+  // the agent's vault. The provider agent-client gives one that names none is
+  // the form's, so what is saved beside it (a key, a model) is that provider's.
   const normalizedAgent = useMemo(() => {
     if (!agent) return undefined;
+    const { api_url, model, protocol } = agent.extra ?? {};
+    const onOpenAI = model || agent.vault?.api_key || protocol === "responses";
     return {
       ...agent,
-      extra: withSecrets(agent.extra, agent.decrypted_vault),
+      extra: {
+        ...withSecrets(agent.extra, agent.decrypted_vault),
+        api_url: api_url || (onOpenAI ? "openai" : "anthropic"),
+      },
     };
   }, [agent]);
+
+  useEffect(() => {
+    if (!normalizedAgent) return;
+    const { api_url } = normalizedAgent.extra;
+    const isKnown = ["openai", "anthropic", "groq", "google"].includes(api_url);
+    setProvider(isKnown ? api_url : "custom");
+  }, [normalizedAgent]);
 
   const {
     register,
@@ -170,11 +177,10 @@ function AgentDetail() {
                     protocols[val as keyof typeof protocols];
                   setValue("extra.protocol", availableProtocols[0]);
 
-                  if (val !== "custom") {
-                    setValue("extra.api_url", val, { shouldDirty: true });
-                  } else {
-                    setValue("extra.api_url", "", { shouldDirty: true });
-                  }
+                  setValue("extra.api_url", val === "custom" ? "" : val, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  });
                 }}
                 label={t("Proveedor")}
                 options={[
@@ -203,10 +209,10 @@ function AgentDetail() {
                 <label>
                   <div className="label">{t("API URL")}</div>
                   <input
-                    type="text"
+                    type="url"
                     className="text"
                     placeholder="https://api.example.com/v1"
-                    {...register("extra.api_url")}
+                    {...register("extra.api_url", { required: true })}
                   />
                 </label>
               )}
@@ -352,17 +358,22 @@ function AgentDetail() {
               {t("Chatea con este agente")}
             </button>
           ) : (
-            <Button
-              form="agent-form"
-              type="submit"
-              disabled={!isAdmin}
-              invalid={!isValid}
-              loading={updateAgent.isPending}
-              disabledReason={t("Requiere permisos de administrador")}
-              className="primary"
-            >
-              {t("Actualizar")}
-            </Button>
+            <>
+              {updateAgent.error && (
+                <FormError>{agentRefusal(updateAgent.error, t)}</FormError>
+              )}
+              <Button
+                form="agent-form"
+                type="submit"
+                disabled={!isAdmin}
+                invalid={!isValid}
+                loading={updateAgent.isPending}
+                disabledReason={t("Requiere permisos de administrador")}
+                className="primary"
+              >
+                {t("Actualizar")}
+              </Button>
+            </>
           )}
         </SectionFooter>
       </>

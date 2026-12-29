@@ -49,7 +49,6 @@ import {
 } from "@/utils/TemplateVariables";
 import Quote from "./Message/Quote";
 import SchedulePicker from "./SchedulePicker";
-import { POST_MEDIA } from "./FilePreviewer";
 import { useStoredTemplate } from "@/queries/useTemplates";
 
 function TemplateVarInput({
@@ -179,11 +178,7 @@ export default function ChatFooter() {
       ? { ...replyTo.message, content: replyTo.message.content }
       : undefined;
   const inPublication = conv?.type === "publication";
-  // A publication with no post yet is where its post is written: the text is
-  // its caption, and its media are attached. Its post, once there, is what an
-  // edit of it rewrites.
   const publication = usePublication(conv);
-  const writingPost = inPublication && !publication?.post;
   const editingPost = inPublication && !!editing && !!postOf([editing]);
   // A story takes no comments: a reply to it comes as a DM. Nor text: one
   // being edited changes its time only.
@@ -217,7 +212,7 @@ export default function ChatFooter() {
   // out as several.
   const text = useTextLength(
     conv?.service,
-    writingPost || editingPost || editing?.content.type === "file"
+    editingPost || editing?.content.type === "file"
       ? "file"
       : publicly || inPublication
         ? "comment"
@@ -457,14 +452,7 @@ export default function ChatFooter() {
   }, [replyTo?.message.id]);
 
   const sendTextMessage = async () => {
-    if (
-      !activeConvId ||
-      !conv ||
-      (!message && !captionOnly) ||
-      text.over ||
-      // A post goes with its media, from the file previewer.
-      writingPost
-    ) {
+    if (!activeConvId || !conv || (!message && !captionOnly) || text.over) {
       return;
     }
 
@@ -516,7 +504,7 @@ export default function ChatFooter() {
       agentId,
     );
 
-    pushMessageToStore({ ...scheduled(record), conversation_id: filedIn.id });
+    pushMessageToStore(scheduled(record));
     await pushMessageToDb(scheduled(record));
 
     clearReply();
@@ -770,14 +758,11 @@ export default function ChatFooter() {
                     publicly ||
                     !!privately ||
                     !!editing ||
-                    (inPublication && !writingPost)
+                    inPublication
                   }
                   className={
                     "p-[8px] rounded-full" +
-                    (publicly ||
-                    privately ||
-                    editing ||
-                    (inPublication && !writingPost)
+                    (publicly || privately || editing || inPublication
                       ? " opacity-50"
                       : !canSend
                         ? ""
@@ -797,14 +782,9 @@ export default function ChatFooter() {
               type="file"
               multiple={true}
               className="hidden"
-              // TikTok sends JPG and PNG images, nothing else; a post takes
-              // what its service publishes.
+              // TikTok sends JPG and PNG images, nothing else.
               accept={
-                writingPost
-                  ? POST_MEDIA[conv.service]
-                  : conv?.service === "tiktok"
-                    ? "image/jpeg,image/png"
-                    : "*/*"
+                conv?.service === "tiktok" ? "image/jpeg,image/png" : "*/*"
               }
               onChange={(event) => {
                 if (!event.target.files?.length) {
@@ -941,17 +921,6 @@ export default function ChatFooter() {
                         )
                       ) : comment ? (
                         <span>{t("Responder en público al comentario")}</span>
-                      ) : writingPost ? (
-                        <>
-                          <span className="lg:hidden">
-                            {t("Texto de la publicación")}
-                          </span>
-                          <span className="hidden lg:inline">
-                            {t(
-                              "Escribe el texto de la publicación y agrega sus fotos o videos con +",
-                            )}
-                          </span>
-                        </>
                       ) : editingStory ? (
                         <span>
                           {t("Instagram no publica texto en las historias")}
@@ -1018,11 +987,7 @@ export default function ChatFooter() {
                 onChange={(at) =>
                   setScheduleDraft(activeConvId, { ...schedule, at })
                 }
-                title={
-                  writingPost || editingPost
-                    ? t("Programar publicación")
-                    : undefined
-                }
+                title={editingPost ? t("Programar publicación") : undefined}
               />
             )}
 
@@ -1030,9 +995,7 @@ export default function ChatFooter() {
             <button
               disabled={
                 quotaReached ||
-                (templateDraft
-                  ? !allVarsFilled
-                  : !canSend || text.over || writingPost)
+                (templateDraft ? !allVarsFilled : !canSend || text.over)
               }
               className={
                 "p-[8px] rounded-full bg-primary disabled:opacity-50" +
@@ -1056,17 +1019,15 @@ export default function ChatFooter() {
                 }
               }}
               title={
-                writingPost
-                  ? t("Agrega una foto o un video para publicar")
-                  : at
-                    ? t("Programar")
-                    : templateDraft
-                      ? t("Enviar plantilla")
-                      : text.over
-                        ? comment
-                          ? t("Demasiado largo para un comentario")
-                          : t("Demasiado largo: divídelo en varios mensajes")
-                        : t("Enviar mensaje")
+                at
+                  ? t("Programar")
+                  : templateDraft
+                    ? t("Enviar plantilla")
+                    : text.over
+                      ? comment
+                        ? t("Demasiado largo para un comentario")
+                        : t("Demasiado largo: divídelo en varios mensajes")
+                      : t("Enviar mensaje")
               }
             >
               <svg className="w-[24px] h-[24px] transition text-primary-foreground">

@@ -95,7 +95,7 @@ export function addressKeys(row: {
  * which, unlike a handle, never changes.
  */
 export function entryOf(row: ContactAddressRow): ContactEntry {
-  const phone = contactPhone(row);
+  const phone = WHATSAPP.includes(row.service) && contactPhone(row);
   return phone
     ? { phone: whatsappNumber(phone) }
     : { service: row.service, address: row.address };
@@ -219,6 +219,60 @@ export function useContactName(
   return contactsHolding(contacts, row ?? null)[0]?.name;
 }
 
+/** Entries in one request: each takes several filters, in its URL. */
+const ENTRIES_PER_REQUEST = 20;
+
+/** The contact addresses that may be some entries (see useEntryAddresses). */
+async function fetchEntryAddresses(
+  orgId: string,
+  entries: ContactEntry[],
+): Promise<ContactAddressRow[]> {
+  const filters: string[] = [];
+
+  // A number also finds an Argentine mobile filed without its 9.
+  const phones = entries
+    .flatMap((entry) =>
+      "phone" in entry
+        ? [entry.phone, entry.phone.replace(/^549(?=[123]\d{9}$)/, "54")]
+        : [],
+    )
+    .map(quoted)
+    .join(",");
+  if (phones) {
+    filters.push(
+      `and(service.in.(whatsapp,whatsapp-web),address.in.(${phones}))`,
+      `and(service.in.(whatsapp,whatsapp-web),extra->>phone_number.in.(${phones}))`,
+    );
+  }
+  for (const entry of entries) {
+    if ("address" in entry) {
+      filters.push(
+        `and(service.eq.${entry.service},address.eq.${quoted(entry.address)})`,
+      );
+    } else if ("username" in entry) {
+      // Case aside, as the services tell handles; an exact match below.
+      for (const handle of [entry.username, `@${entry.username}`]) {
+        filters.push(
+          `and(service.eq.${entry.service},extra->>username.ilike.${quoted(handle)})`,
+        );
+      }
+    }
+  }
+
+  if (!filters.length) return [];
+
+  const { data } = await supabase
+    .from("contacts_addresses")
+    .select()
+    .eq("organization_id", orgId)
+    .or(filters.join(","))
+    .order("updated_at", { ascending: false })
+    .limit(200)
+    .throwOnError();
+
+  return data;
+}
+
 /**
  * The contact addresses a contact's entries are, the most recently active
  * first: a number on whatsapp and whatsapp-web (filed under it, or beside a
@@ -232,53 +286,21 @@ export function useEntryAddresses(entries: ContactEntry[]) {
   return useQuery({
     queryKey: queryKeys.contactsAddresses.matching(orgId, keys),
     queryFn: async () => {
-      const filters: string[] = [];
-
-      // A number also finds an Argentine mobile filed without its 9.
-      const phones = entries
-        .flatMap((entry) =>
-          "phone" in entry
-            ? [entry.phone, entry.phone.replace(/^549(?=[123]\d{9}$)/, "54")]
-            : [],
-        )
-        .map(quoted)
-        .join(",");
-      if (phones) {
-        filters.push(
-          `and(service.in.(whatsapp,whatsapp-web),address.in.(${phones}))`,
-          `and(service.in.(whatsapp,whatsapp-web),extra->>phone_number.in.(${phones}))`,
+      const requests = [];
+      for (let i = 0; i < entries.length; i += ENTRIES_PER_REQUEST) {
+        requests.push(
+          fetchEntryAddresses(
+            orgId!,
+            entries.slice(i, i + ENTRIES_PER_REQUEST),
+          ),
         );
       }
-      for (const entry of entries) {
-        if ("address" in entry) {
-          filters.push(
-            `and(service.eq.${entry.service},address.eq.${quoted(entry.address)})`,
-          );
-        } else if ("username" in entry) {
-          // Case aside, as the services tell handles; an exact match below.
-          for (const handle of [entry.username, `@${entry.username}`]) {
-            filters.push(
-              `and(service.eq.${entry.service},extra->>username.ilike.${quoted(handle)})`,
-            );
-          }
-        }
-      }
-
-      if (!filters.length) return [];
-
-      const { data } = await supabase
-        .from("contacts_addresses")
-        .select()
-        .eq("organization_id", orgId!)
-        .or(filters.join(","))
-        .order("updated_at", { ascending: false })
-        .limit(200)
-        .throwOnError();
+      const rows = (await Promise.all(requests)).flat();
 
       const wanted = new Set(keys);
-      return data.filter((row) =>
-        addressKeys(row).some((key) => wanted.has(key)),
-      );
+      return rows
+        .filter((row) => addressKeys(row).some((key) => wanted.has(key)))
+        .sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at));
     },
     enabled: !!userId && !!orgId,
     placeholderData: (previous) => previous,

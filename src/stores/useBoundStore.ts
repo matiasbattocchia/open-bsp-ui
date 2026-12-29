@@ -84,6 +84,8 @@ export function reset() {
         conversations: new Map(),
         messages: new Map(),
         scheduled: new Map(),
+        histories: new Map(),
+        olderChats: new Map(),
       },
     };
   });

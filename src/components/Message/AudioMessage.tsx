@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import StatusIcon from "./StatusIcon";
+import MessageTime from "./MessageTime";
 import { useMedia } from "@/hooks/useMedia";
 import Avatar from "../Avatar";
 // COMMENTED OUT: react-audio-visualize is not compatible with React 19
@@ -52,6 +52,9 @@ export default function AudioMessage({
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [seekTime, setSeekTime] = useState(0);
+  const [bars] = useState(() =>
+    Array.from({ length: 40 }, () => Math.random() * 60 + 40),
+  );
 
   useEffect(() => {
     // Start the upload right away.
@@ -144,8 +147,9 @@ export default function AudioMessage({
             )}
           </button>
 
-          {/* Progress bar */}
-          <div className="relative px-[12px]">
+          {/* Progress bar: its place is kept while there is no audio, for the
+          time below it. */}
+          <div className="relative px-[12px] min-w-[190px] min-h-[24px]">
             {audio && (
               <input
                 className="left-[6px] h-full absolute cursor-pointer [&::-moz-range-thumb]:bg-primary [&::-webkit-slider-thumb]::bg-primary"
@@ -169,29 +173,22 @@ export default function AudioMessage({
             )}
             {/* REPLACED: AudioVisualizer with simple progress bar for React 19 compatibility */}
             {load.blob && (
-              <div className="relative w-[166px] h-[24px] bg-black/10 dark:bg-white/10 rounded-sm overflow-hidden">
-                {/* Progress indicator */}
-                <div
-                  className="absolute top-0 left-0 h-full bg-primary transition-all duration-100"
-                  style={{
-                    width:
-                      duration > 0
-                        ? `${((seekTime || time) / duration) * 100}%`
-                        : "0%",
-                  }}
-                />
-                {/* Simple waveform-like bars */}
-                <div className="absolute top-0 left-0 w-full h-full flex items-center justify-around px-1">
-                  {Array.from({ length: 40 }).map((_, i) => (
-                    <div
-                      key={i}
-                      className="w-[2px] bg-primary/50 rounded-full"
-                      style={{
-                        height: `${Math.random() * 60 + 40}%`,
-                      }}
-                    />
-                  ))}
-                </div>
+              // Simple waveform-like bars, on the bubble's own background: those
+              // played are solid.
+              <div className="w-[166px] h-[24px] flex items-center justify-around px-1">
+                {bars.map((height, i) => (
+                  <div
+                    key={i}
+                    className={
+                      "w-[2px] rounded-full " +
+                      (duration > 0 &&
+                      (seekTime || time) / duration > i / bars.length
+                        ? "bg-primary"
+                        : "bg-primary/50")
+                    }
+                    style={{ height: `${height}%` }}
+                  />
+                ))}
               </div>
             )}
             {/* ORIGINAL CODE (commented out for reference):
@@ -220,10 +217,14 @@ export default function AudioMessage({
                 (direction === "incoming" ? " right-0" : " -right-[7px]")
               }
             >
-              {dayjs(message.timestamp).format("HH:mm")}
-              {direction === "outgoing" && (
-                <StatusIcon {...(message.status as OutgoingStatus)} />
-              )}
+              <MessageTime
+                timestamp={message.timestamp}
+                status={
+                  direction === "outgoing"
+                    ? (message.status as OutgoingStatus)
+                    : undefined
+                }
+              />
             </div>
           </div>
         </div>

@@ -21,8 +21,8 @@ export type Publication = {
   label: string;
   /**
    * What it is called: its caption's first line, its words without marks;
-   * without one, when it goes out, as Instagram's archive dates stories; its
-   * kind until it has a post. Uncut: where it shows, the room it has cuts it.
+   * without one, when it goes out, as Instagram's archive dates stories; a new
+   * post until it has one. Uncut: where it shows, the room it has cuts it.
    */
   name: string;
   /** The image it shows as (see postImage). */
@@ -61,7 +61,11 @@ export function usePublication(
     label,
     name:
       plainText((content?.text ?? "").split("\n")[0]) ||
-      (post ? dated(post.timestamp, currentLanguage) : label),
+      (post
+        ? dated(post.timestamp, currentLanguage)
+        : conversation.updated_at
+          ? label
+          : t("Nueva publicación")),
     image: post && postImage(post),
     url: content?.data?.url,
   };

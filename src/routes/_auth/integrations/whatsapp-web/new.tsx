@@ -13,10 +13,7 @@ import AccountLimitAlert from "@/components/usage/AccountLimitAlert";
 import { useCanConnectAccount } from "@/queries/useBilling";
 import { useOrganizationAddress } from "@/queries/useOrganizationsAddresses";
 import { useCurrentAgent } from "@/queries/useAgents";
-import {
-  useStartWhatsAppWebSession,
-  usePendingWhatsAppWebSession,
-} from "@/queries/useWhatsAppWeb";
+import { usePairing, useStartPairing } from "@/queries/useBridge";
 import { isValidPhoneNumber } from "@/utils/FormatUtils";
 import FormError from "@/components/FormError";
 import PillToggle from "@/components/PillToggle";
@@ -34,6 +31,10 @@ export const Route = createFileRoute("/_auth/integrations/whatsapp-web/new")({
 });
 
 type Method = "qr" | "code";
+
+// What a pairing whose code nobody used in time ends with: the QR codes ran
+// out, the bridge's own time for it did, or the bridge no longer holds it.
+const EXPIRED = ["timeout", "pairing timed out", "unknown_pairing"];
 
 function WhatsAppWebNew() {
   const { translate: t } = useTranslation();
@@ -59,8 +60,8 @@ function WhatsAppWebNew() {
   const [historyDays, setHistoryDays] = useState(DEFAULT_HISTORY_DAYS);
   const [sessionId, setSessionId] = useState<string | null>(null);
 
-  const start = useStartWhatsAppWebSession();
-  const poll = usePendingWhatsAppWebSession(sessionId);
+  const start = useStartPairing("whatsapp-web");
+  const poll = usePairing("whatsapp-web", sessionId);
 
   // Latest pairing state: polled value once available, else the start response.
   const live = poll.data ?? start.data;
@@ -101,9 +102,16 @@ function WhatsAppWebNew() {
     reset();
   };
 
-  const errorMessage =
+  const failure =
     poll.data?.status === "error"
-      ? poll.data.error || t("Error al vincular. Intentá de nuevo.")
+      ? (poll.data.reason ?? poll.data.error ?? "")
+      : undefined;
+
+  const errorMessage =
+    failure !== undefined
+      ? EXPIRED.includes(failure)
+        ? t("La vinculación venció. Empezá de nuevo.")
+        : failure || t("Error al vincular. Intentá de nuevo.")
       : start.isError
         ? t("Error al vincular. Intentá de nuevo.")
         : poll.isError

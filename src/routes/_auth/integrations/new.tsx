@@ -14,7 +14,8 @@ function NewIntegration() {
   const navigate = useNavigate();
 
   // Each service's next step: connecting an account here, or a link for
-  // someone else to connect theirs. WhatsApp Web has no links: it connects.
+  // someone else to connect theirs. WhatsApp Web and Telegram have no links:
+  // they connect.
   const services = [
     {
       service: "whatsapp",
@@ -39,6 +40,12 @@ function NewIntegration() {
       title: "TikTok",
       description: t("Conexión oficial vía API de TikTok"),
       to: "/integrations/tiktok",
+    },
+    {
+      service: "telegram",
+      title: "Telegram",
+      description: t("Conexión oficial vía API de Telegram"),
+      to: "/integrations/telegram/new",
     },
   ] as const;
 

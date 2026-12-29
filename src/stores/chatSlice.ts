@@ -119,6 +119,126 @@ function fileInChats(
   }
 }
 
+/** A chat's messages with others filed in, most recent first. Of a message
+ * that is there already, the later version stays. */
+function withMessages(
+  chat: Map<string, MessageRow> | undefined,
+  msgs: Iterable<MessageRow>,
+): Map<string, MessageRow> {
+  /* PART A: Conciliation */
+  const byId = new Map(chat);
+
+  for (const msg of msgs) {
+    // skip push when the cached msg is more recent than the incoming msg
+    const cachedUpdatedAt = byId.get(msg.id)?.updated_at;
+
+    if (
+      cachedUpdatedAt &&
+      +new Date(cachedUpdatedAt) > +new Date(msg.updated_at)
+    ) {
+      continue;
+    }
+
+    byId.set(msg.id, msg);
+  }
+
+  /* PART B: Sorting (most recent first) */
+  return new Map(
+    Array.from(byId.values())
+      .sort(timestampDescending)
+      .map((msg) => [msg.id, msg]),
+  );
+}
+
+/** The id a chat goes by now (see ChatState.storedIds). */
+export function idNow(chat: ChatState, convId: string): string {
+  return chat.storedIds.get(convId) ?? convId;
+}
+
+/**
+ * A chat opened with somebody never written to (openConversation) goes by an
+ * id made here until its first message is stored, for which the database makes
+ * the conversation under an id of its own. Once that row arrives they are one
+ * chat: what was kept under the first id moves to the stored one, the open
+ * chat included.
+ */
+function settle(
+  { chat, ui }: AppState,
+  rows: ConversationRow[],
+): Pick<AppState, "chat" | "ui"> {
+  const identity = (conv: ConversationRow) =>
+    [
+      conv.organization_id,
+      conv.service,
+      conv.organization_address,
+      conv.address,
+    ].join("|");
+
+  const unstored = new Map<string, string>();
+  for (const conv of chat.conversations.values()) {
+    if (!conv.updated_at) unstored.set(identity(conv), conv.id);
+  }
+  if (!unstored.size) return { chat, ui };
+
+  const moves = new Map<string, string>();
+  for (const conv of rows) {
+    const id = conv.updated_at && unstored.get(identity(conv));
+    if (id && id !== conv.id) moves.set(id, conv.id);
+  }
+  if (!moves.size) return { chat, ui };
+
+  const moved = <T>(byConv: Map<string, T>) => {
+    const next = new Map(byConv);
+    for (const [from, to] of moves) {
+      if (!next.has(from)) continue;
+      next.set(to, next.get(from)!);
+      next.delete(from);
+    }
+    return next;
+  };
+
+  const conversations = new Map(chat.conversations);
+  const histories = new Map(chat.histories);
+  const messages = new Map(chat.messages);
+  const scheduled = new Map(chat.scheduled);
+  for (const [from, to] of moves) {
+    const taken = (byConv: typeof messages) => {
+      const msgs = [...(byConv.get(from)?.values() ?? [])];
+      byConv.delete(from);
+      return msgs.map((msg) => ({ ...msg, conversation_id: to }));
+    };
+
+    conversations.delete(from);
+    histories.delete(from);
+    const said = withMessages(messages.get(to), taken(messages));
+    if (said.size) messages.set(to, said);
+    const waiting = withMessages(scheduled.get(to), taken(scheduled));
+    if (waiting.size) scheduled.set(to, new Map([...waiting].reverse()));
+  }
+
+  return {
+    chat: {
+      ...chat,
+      conversations,
+      histories,
+      messages,
+      scheduled,
+      membershipExtras: moved(chat.membershipExtras),
+      textDrafts: moved(chat.textDrafts),
+      fileDrafts: moved(chat.fileDrafts),
+      replyDrafts: moved(chat.replyDrafts),
+      scheduleDrafts: moved(chat.scheduleDrafts),
+      dismissedReplies: moved(chat.dismissedReplies),
+      storedIds: new Map([...chat.storedIds, ...moves]),
+    },
+    ui: {
+      ...ui,
+      activeConvId: moves.get(ui.activeConvId ?? "") ?? ui.activeConvId,
+      templateDrafts: moved(ui.templateDrafts),
+    },
+  };
+}
+
 export type FileDraft = {
   file: File;
   caption?: string;
@@ -142,8 +262,32 @@ type MediaLoad = {
   handledOnce?: boolean;
 };
 
+/**
+ * How far back a conversation's messages are loaded without holes: from the
+ * newest to `before`, or to its first when `done`. The store may hold older
+ * ones too, from the initial fetch, with others missing in between.
+ */
+export type ChatHistory = {
+  before?: { timestamp: string; id: string };
+  done?: boolean;
+  status: "idle" | "loading" | "error";
+};
+
+/**
+ * How far down an organization's list of chats is loaded: those with a message
+ * since `until`, or all of them when `done`.
+ */
+export type OlderChats = {
+  until?: string;
+  done?: boolean;
+  status: "idle" | "loading" | "error";
+};
+
 export type ChatState = {
   conversations: Map<string, ConversationRow>;
+  // The database's id of each chat this session opened under one made here
+  // (see settle): what was under way when it changed still names the first.
+  storedIds: Map<string, string>;
   // The caller's own agent id in the active org, and their per-conversation
   // state (conversations_agents.extra rows): archived/pinned/draft.
   ownAgentId: string | null;
@@ -152,6 +296,8 @@ export type ChatState = {
   // Per conversation, its messages waiting for their time (isScheduled),
   // soonest first.
   scheduled: Map<string, Map<string, MessageRow>>;
+  histories: Map<string, ChatHistory>;
+  olderChats: Map<string, OlderChats>;
   textDrafts: Map<string, string>;
   fileDrafts: Map<string, FileDraft[]>;
   replyDrafts: Map<string, ReplyDraft>;
@@ -173,6 +319,8 @@ export type ChatActions = {
     rows: { conversation_id: string; extra: ConversationAgentExtra | null }[],
   ) => void;
   pushMessages: (msgs: MessageRow[]) => void;
+  setHistory: (convId: string, history: ChatHistory) => void;
+  setOlderChats: (orgId: string, olderChats: OlderChats) => void;
   setMediaLoad: (messageId: string, mediaLoad: MediaLoad) => void;
   setConversationTextDraft: (convId: string, textDraft: string) => void;
   setConversationFileDrafts: (convId: string, drafts: FileDraft[]) => void;
@@ -203,10 +351,13 @@ export const createChatSlice: StateCreator<Partial<AppState>> = (
   ) => void,
 ) => ({
   conversations: new Map(),
+  storedIds: new Map(),
   ownAgentId: null,
   membershipExtras: new Map(),
   messages: new Map(),
   scheduled: new Map(),
+  histories: new Map(),
+  olderChats: new Map(),
   textDrafts: new Map(),
   fileDrafts: new Map(),
   replyDrafts: new Map(),
@@ -239,7 +390,8 @@ export const createChatSlice: StateCreator<Partial<AppState>> = (
     }),
   pushConversations: (convs: ConversationRow[]) =>
     set((state) => {
-      const conversations = new Map(state.chat.conversations);
+      const { chat, ui } = settle(state, convs);
+      const conversations = new Map(chat.conversations);
 
       for (const conv of convs) {
         // skip push when the cached conv is more recent than the incoming conv
@@ -259,12 +411,10 @@ export const createChatSlice: StateCreator<Partial<AppState>> = (
       // comments that arrived before it are filed in their chats.
       const filing = convs.some(
         (conv) =>
-          !state.chat.conversations.has(conv.id) &&
+          !chat.conversations.has(conv.id) &&
           (conv.service === "instagram" || conv.service === "tiktok"),
       );
-      const messages = filing
-        ? new Map(state.chat.messages)
-        : state.chat.messages;
+      const messages = filing ? new Map(chat.messages) : chat.messages;
       if (filing) {
         for (const [id, conv] of conversations) {
           if (conv.type === "publication") {
@@ -277,13 +427,7 @@ export const createChatSlice: StateCreator<Partial<AppState>> = (
         }
       }
 
-      return {
-        chat: {
-          ...state.chat,
-          conversations,
-          messages,
-        },
-      };
+      return { ui, chat: { ...chat, conversations, messages } };
     }),
   pushMessages: (msgsMixedVersions: MessageRow[]) =>
     set((state) => {
@@ -291,7 +435,13 @@ export const createChatSlice: StateCreator<Partial<AppState>> = (
         .map((m) =>
           m.content.version === "1" ? m : toV1(m as unknown as MessageRowV0),
         )
-        .filter(Boolean) as MessageRow[];
+        .filter((m): m is MessageRow => !!m)
+        .map((m) => {
+          const conversation_id = idNow(state.chat, m.conversation_id);
+          return conversation_id === m.conversation_id
+            ? m
+            : { ...m, conversation_id };
+        });
 
       const messages = new Map(state.chat.messages);
 
@@ -333,34 +483,29 @@ export const createChatSlice: StateCreator<Partial<AppState>> = (
       const msgsByConv = groupBy(due, (msg: MessageRow) => msg.conversation_id);
 
       for (const [convId, convMsgs] of Object.entries(msgsByConv)) {
-        /* PART A: Conciliation */
-        const messagesByConv = new Map(messages.get(convId));
-
-        for (const msg of convMsgs!) {
-          // skip push when the cached msg is more recent than the incoming msg
-          const cachedUpdatedAt = messagesByConv.get(msg.id)?.updated_at;
-
-          if (
-            cachedUpdatedAt &&
-            +new Date(cachedUpdatedAt) > +new Date(msg.updated_at)
-          ) {
-            continue;
-          }
-
-          messagesByConv.set(msg.id, msg);
-        }
-
-        /* PART B: Sorting (most recent first) */
-        const sortedMessagesByConv = new Map(
-          Array.from(messagesByConv.values())
-            .sort(timestampDescending)
-            .map((msg) => [msg.id, msg]),
-        );
-
-        messages.set(convId, sortedMessagesByConv);
+        messages.set(convId, withMessages(messages.get(convId), convMsgs!));
       }
 
-      fileInChats(due, state.chat.conversations, messages);
+      // Pages come newest first: an answer may have loaded before the comment
+      // it answers, which says whose chat it is read in.
+      const comments = new Map<string, Set<string>>();
+      for (const msg of due) {
+        if (msg.content.kind !== "comment" || !msg.sender_address) continue;
+        if (!msg.external_id) continue;
+        const ids = comments.get(msg.conversation_id) ?? new Set();
+        comments.set(msg.conversation_id, ids.add(msg.external_id));
+      }
+      const answers: MessageRow[] = [];
+      for (const [convId, ids] of comments) {
+        for (const msg of messages.get(convId)?.values() ?? []) {
+          const answered = msg.content.re_message_id;
+          if (!msg.sender_address && answered && ids.has(answered)) {
+            answers.push(msg);
+          }
+        }
+      }
+
+      fileInChats([...due, ...answers], state.chat.conversations, messages);
 
       return {
         chat: {
@@ -369,6 +514,18 @@ export const createChatSlice: StateCreator<Partial<AppState>> = (
           scheduled,
         },
       };
+    }),
+  setHistory: (convId: string, history: ChatHistory) =>
+    set((state) => {
+      const histories = new Map(state.chat.histories);
+      histories.set(convId, history);
+      return { chat: { ...state.chat, histories } };
+    }),
+  setOlderChats: (orgId: string, older: OlderChats) =>
+    set((state) => {
+      const olderChats = new Map(state.chat.olderChats);
+      olderChats.set(orgId, older);
+      return { chat: { ...state.chat, olderChats } };
     }),
   setMediaLoad: (messageId: string, mediaLoad: MediaLoad) => {
     set((state) => {
@@ -388,7 +545,7 @@ export const createChatSlice: StateCreator<Partial<AppState>> = (
     set((state) => {
       const textDrafts = new Map(state.chat.textDrafts);
 
-      textDrafts.set(convId, textDraft);
+      textDrafts.set(idNow(state.chat, convId), textDraft);
 
       return {
         chat: {
@@ -402,7 +559,7 @@ export const createChatSlice: StateCreator<Partial<AppState>> = (
     set((state) => {
       const fileDrafts = new Map(state.chat.fileDrafts);
 
-      fileDrafts.set(convId, fileDraftArray);
+      fileDrafts.set(idNow(state.chat, convId), fileDraftArray);
 
       return {
         chat: {
@@ -414,12 +571,13 @@ export const createChatSlice: StateCreator<Partial<AppState>> = (
   },
   setConversationReplyDraft: (convId: string, draft?: ReplyDraft) => {
     set((state) => {
+      const id = idNow(state.chat, convId);
       const replyDrafts = new Map(state.chat.replyDrafts);
 
       if (draft) {
-        replyDrafts.set(convId, draft);
+        replyDrafts.set(id, draft);
       } else {
-        replyDrafts.delete(convId);
+        replyDrafts.delete(id);
       }
 
       return { chat: { ...state.chat, replyDrafts } };
@@ -427,12 +585,13 @@ export const createChatSlice: StateCreator<Partial<AppState>> = (
   },
   setConversationScheduleDraft: (convId: string, draft?: ScheduleDraft) => {
     set((state) => {
+      const id = idNow(state.chat, convId);
       const scheduleDrafts = new Map(state.chat.scheduleDrafts);
 
       if (draft) {
-        scheduleDrafts.set(convId, draft);
+        scheduleDrafts.set(id, draft);
       } else {
-        scheduleDrafts.delete(convId);
+        scheduleDrafts.delete(id);
       }
 
       return { chat: { ...state.chat, scheduleDrafts } };
@@ -480,7 +639,7 @@ export const createChatSlice: StateCreator<Partial<AppState>> = (
   dismissReply: (convId: string, messageId: string) => {
     set((state) => {
       const dismissedReplies = new Map(state.chat.dismissedReplies);
-      dismissedReplies.set(convId, messageId);
+      dismissedReplies.set(idNow(state.chat, convId), messageId);
       return { chat: { ...state.chat, dismissedReplies } };
     });
   },

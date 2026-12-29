@@ -75,6 +75,8 @@ https://github.com/user-attachments/assets/1ef30dde-9de1-4f5a-856a-db34ca2e3063
    - **VITE_SUPABASE_ANON_KEY**
    - **VITE_META_APP_ID** — Optional. Needed for WhatsApp Embedded Signup.
    - **VITE_FB_LOGIN_CONFIG_ID** — Optional. Needed for Tech Provider flow.
+   - **VITE_FB_LOGIN_TEST_CONFIG_ID** — Optional. A second configuration, with
+     permissions Meta hasn't approved yet, for WhatsApp test accounts.
 5. **Save and deploy**
 
 You are live! 🚀
@@ -98,6 +100,7 @@ VITE_SUPABASE_URL=http://localhost:54321     # or your Supabase project URL
 VITE_SUPABASE_ANON_KEY=your-anon-key
 # VITE_META_APP_ID=                          # optional, for WhatsApp Embedded Signup
 # VITE_FB_LOGIN_CONFIG_ID=                   # optional, for Tech Provider flow
+# VITE_FB_LOGIN_TEST_CONFIG_ID=              # optional, for WhatsApp test accounts
 ```
 
 Start the dev server:

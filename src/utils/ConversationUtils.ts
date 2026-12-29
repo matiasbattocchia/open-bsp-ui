@@ -37,15 +37,28 @@ export function startConversation(conv: ConversationInsert): string {
 }
 
 /**
- * Starts a publication on an Instagram or TikTok account: a conversation of
- * type `publication`, which the composer's first message, its post, writes
- * to the database. Returns its id to navigate to.
+ * What a post's media may be, as each service's publishing API takes them:
+ * Instagram a JPEG image or a video, TikTok a JPEG or WebP photo or a video.
  */
-export function startPublication(account: {
-  organization_id: string;
-  service: ConversationRow["service"];
-  address: string;
-}): string {
+export const POST_MEDIA: Record<string, string> = {
+  instagram: "image/jpeg,video/mp4,video/quicktime",
+  tiktok: "image/jpeg,image/webp,video/mp4,video/quicktime,video/webm",
+};
+
+/**
+ * Starts a publication on an Instagram or TikTok account: a conversation of
+ * type `publication`, which its post writes to the database. Its files, if
+ * given, open in the file previewer, where the post is written. Returns its
+ * id to navigate to.
+ */
+export function startPublication(
+  account: {
+    organization_id: string;
+    service: ConversationRow["service"];
+    address: string;
+  },
+  files: File[] = [],
+): string {
   const id = crypto.randomUUID();
 
   pushConversationToStore({
@@ -56,6 +69,13 @@ export function startPublication(account: {
     type: "publication",
     address: id,
   });
+
+  if (files.length) {
+    useBoundStore.getState().chat.setConversationFileDrafts(
+      id,
+      files.map((file) => ({ file })),
+    );
+  }
 
   return id;
 }

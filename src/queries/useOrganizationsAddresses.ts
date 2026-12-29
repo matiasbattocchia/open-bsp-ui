@@ -5,6 +5,7 @@ import { queryKeys } from "./queryKeys";
 import type { OrganizationAddressRow } from "@/supabase/types/database_types";
 import type {
   InstagramOrganizationAddressExtra,
+  TelegramOrganizationAddressExtra,
   TikTokOrganizationAddressExtra,
   WhatsAppOrganizationAddressExtra,
 } from "@/supabase/types/extra_types";
@@ -72,8 +73,8 @@ export function useOrganizationAddress(address: string | null | undefined) {
 
 /**
  * An account's own picture, as stored (internal://): Instagram and TikTok keep
- * it in `picture`, WhatsApp in the profile it reads. Undefined until a profile
- * read stores one, and when the account has none.
+ * it in `picture`, WhatsApp and Telegram in the profile they read. Undefined
+ * until a profile read stores one, and when the account has none.
  */
 export function accountPicture(
   row: OrganizationAddressRow | null | undefined,
@@ -83,6 +84,11 @@ export function accountPicture(
     case "whatsapp-web":
       return (
         (row.extra as WhatsAppOrganizationAddressExtra | null)?.profile
+          ?.picture || undefined
+      );
+    case "telegram":
+      return (
+        (row.extra as TelegramOrganizationAddressExtra | null)?.profile
           ?.picture || undefined
       );
     case "instagram":

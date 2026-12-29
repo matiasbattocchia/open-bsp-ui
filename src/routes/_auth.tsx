@@ -1,5 +1,4 @@
-import { createFileRoute, Outlet } from "@tanstack/react-router";
-import { postOf } from "@/utils/MessageUtils";
+import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
 import useBoundStore from "@/stores/useBoundStore";
 import Menu from "@/components/Menu";
 import Chat from "@/components/Chat";
@@ -38,23 +37,22 @@ function AppLayout() {
   const hasAiAgents = agents?.some((a) => a.user_id === null);
   const activeConvId = useBoundStore((state) => state.ui.activeConvId);
   const setActiveConv = useBoundStore((state) => state.ui.setActiveConv);
-  // A post not published yet (scheduled, or failed) is on no platform: there
-  // is nothing to comment on, while it isn't being edited. A publication with
-  // no post yet is where its post is written.
+  const inPublication = useBoundStore(
+    (state) =>
+      state.chat.conversations.get(activeConvId || "")?.type === "publication",
+  );
+  // A post not published yet (being written, scheduled, or failed) is on no
+  // platform: there is nothing to comment on, while it isn't being edited.
   const unpublished = useBoundStore((state) => {
     const id = activeConvId || "";
-    const conv = state.chat.conversations.get(id);
     return (
-      conv?.type === "publication" &&
-      !conv.external_id &&
-      !state.chat.scheduleDrafts.get(id)?.replaces &&
-      !!postOf([
-        ...(state.chat.messages.get(id)?.values() ?? []),
-        ...(state.chat.scheduled.get(id)?.values() ?? []),
-      ])
+      inPublication &&
+      !state.chat.conversations.get(id)?.external_id &&
+      !state.chat.scheduleDrafts.get(id)?.replaces
     );
   });
   const location = useLocation();
+  const navigate = useNavigate();
 
   const [isHoveringFiles, setIsHoveringFiles] = useState(false);
 
@@ -69,10 +67,14 @@ function AppLayout() {
 
   // Sync fragment identifier with activeConvId
   // i.e. /conversations#1234
+  // A chat opened before the database had it goes by its stored id after.
+  const storedId = useBoundStore((state) =>
+    state.chat.storedIds.get(location.hash),
+  );
   useEffect(() => {
-    const convId = location.hash;
-    setActiveConv(convId);
-  }, [location.hash]);
+    if (storedId) void navigate({ hash: storedId, replace: true });
+    else setActiveConv(location.hash);
+  }, [location.hash, storedId]);
 
   console.log("--------");
   console.log("active org ", activeOrgId);
@@ -116,11 +118,20 @@ function AppLayout() {
         onDragEnter={(event) =>
           event.dataTransfer.types.includes("Files") && setIsHoveringFiles(true)
         }
-        onDrop={() => setIsHoveringFiles(false)}
+        // Dropped where nothing takes them, the browser would open them.
+        onDragOver={(event) =>
+          event.dataTransfer.types.includes("Files") && event.preventDefault()
+        }
+        onDrop={(event) => {
+          if (event.dataTransfer.types.includes("Files"))
+            event.preventDefault();
+          setIsHoveringFiles(false);
+        }}
       >
         {activeConvId ? (
           <>
-            {isHoveringFiles && !unpublished && (
+            {/* A publication's files are its post's, chosen before it opens. */}
+            {isHoveringFiles && !inPublication && (
               <FilePicker setHovering={setIsHoveringFiles} />
             )}
             <FilePreviewer />

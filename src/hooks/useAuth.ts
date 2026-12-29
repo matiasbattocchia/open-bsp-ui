@@ -1,5 +1,6 @@
 import { supabase } from "@/supabase/client";
 import useBoundStore from "@/stores/useBoundStore";
+import { Filters } from "@/stores/uiSlice";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { Route } from "@/routes/__root";
@@ -47,6 +48,15 @@ export function useAuth() {
         // Clear all queries and org state
         queryClient.clear();
         setActiveOrg(null);
+
+        // And the search and filters: the browser keeps them, and whoever signs
+        // in next would find them applied
+        const { ui } = useBoundStore.getState();
+        ui.setSearchPattern("");
+        ui.setFilter(Filters.ALL);
+        ui.setAccountFilter(null);
+        ui.setTypeFilter(null);
+        ui.setContactsAccountFilter(null);
 
         void navigate({
           to: "/login",

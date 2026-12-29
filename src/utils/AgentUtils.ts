@@ -90,3 +90,13 @@ export function secretsApart(
     vault: { api_key: apiKey || null, tools },
   };
 }
+
+/**
+ * Why an AI agent was not saved. The database holds its settings to a size,
+ * which only the instructions get to.
+ */
+export function agentRefusal(error: Error, t: (text: string) => string) {
+  return error.message.includes("agents_extra_size")
+    ? t("El agente supera los 128 KB. Acortá las instrucciones.")
+    : t("No se pudo guardar el agente. Intentá de nuevo.");
+}

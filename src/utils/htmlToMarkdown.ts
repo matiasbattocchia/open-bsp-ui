@@ -8,6 +8,10 @@ const turndownService = new TurndownService({
   emDelimiter: "*", // Use * for emphasis (italic) to match standard markdown
 });
 
+// What is typed is Markdown as it is, like what the API and the agents write:
+// an escape would go out as a backslash, since no dispatcher takes it off.
+turndownService.escape = (text) => text;
+
 /**
  * Sanitizes HTML to prevent XSS and converts it to Markdown.
  * Useful for converting contenteditable HTML input to safe Markdown for storage/sending.

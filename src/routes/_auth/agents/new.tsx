@@ -14,7 +14,8 @@ import TextAreaField from "@/components/TextAreaField";
 import SectionField from "@/components/SectionField";
 import ToolsSection from "@/components/ToolsSection";
 import ApiKeyWarning from "@/components/ApiKeyWarning";
-import { secretsApart } from "@/utils/AgentUtils";
+import FormError from "@/components/FormError";
+import { agentRefusal, secretsApart } from "@/utils/AgentUtils";
 
 export const Route = createFileRoute("/_auth/agents/new")({
   component: AddAgent,
@@ -190,11 +191,10 @@ function AddAgent() {
                     protocols[val as keyof typeof protocols];
                   setValue("extra.protocol", availableProtocols[0]);
 
-                  if (val !== "custom") {
-                    setValue("extra.api_url", val, { shouldDirty: true });
-                  } else {
-                    setValue("extra.api_url", "", { shouldDirty: true });
-                  }
+                  setValue("extra.api_url", val === "custom" ? "" : val, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  });
                 }}
                 label={t("Proveedor")}
                 options={[
@@ -226,7 +226,7 @@ function AddAgent() {
                     type="url"
                     className="text"
                     placeholder="https://api.example.com/v1"
-                    {...register("extra.api_url")}
+                    {...register("extra.api_url", { required: true })}
                   />
                 </label>
               )}
@@ -340,6 +340,9 @@ function AddAgent() {
       </SectionBody>
 
       <SectionFooter>
+        {createAgent.error && (
+          <FormError>{agentRefusal(createAgent.error, t)}</FormError>
+        )}
         <Button
           form="create-agent-form"
           type="submit"

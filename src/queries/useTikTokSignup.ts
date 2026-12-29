@@ -16,15 +16,18 @@ export const TIKTOK_REGION = FunctionRegion.UsEast1;
  * Builds the TikTok account holder authorize URL server-side (the client_key
  * and scopes live in the backend). `state` carries CSRF protection / the
  * onboarding token. The endpoint is public, so the anon key is enough — used by
- * both the in-app connect and the public onboarding-link flows.
+ * both the in-app connect and the public onboarding-link flows. `test` is a
+ * test account's login (see useTestScopes).
  */
 export async function getTikTokAuthorizeUrl(
   redirect_uri: string,
   state: string,
+  test = false,
 ): Promise<string> {
   const url = new URL(`${FUNCTIONS_URL}/tiktok-management/authorize-url`);
   url.searchParams.set("redirect_uri", redirect_uri);
   url.searchParams.set("state", state);
+  if (test) url.searchParams.set("test", "true");
 
   const res = await fetch(url, {
     headers: {

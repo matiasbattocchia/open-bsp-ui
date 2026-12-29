@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import dayjs from "dayjs";
 import "dayjs/locale/es";
 import "dayjs/locale/pt";
@@ -19,6 +19,14 @@ import { useCurrentAgent } from "@/queries/useAgents";
 import { AVATAR_COLORS } from "@/utils/colors";
 import { foldReactions, isReaction } from "@/utils/ReactionUtils";
 import { useServiceWindow } from "@/hooks/useServiceWindow";
+import { useChatHistory } from "@/hooks/useChatHistory";
+import Spinner from "./Spinner";
+
+// How close to the top the reader gets before older messages load.
+const LOAD_AHEAD = 600;
+
+// How far from the bottom still counts as being there.
+const AT_BOTTOM = 80;
 
 type EnvelopeType = { message: MessageRow; first: boolean; last: boolean };
 type SeparatorType = { text: string; first: true; last: true };
@@ -49,11 +57,26 @@ function Separator({ text }: { text: string }) {
 
 export default function Chat() {
   const activeConvId = useBoundStore((store) => store.ui.activeConvId);
-  const messages = Array.from(
+  const scroller = useRef<HTMLDivElement>(null);
+  // How far from the bottom the reader is as older messages come in, to leave
+  // them there: what loads above doesn't move what they are reading.
+  const fromBottom = useRef<number | null>(null);
+  const { history, loadOlder } = useChatHistory(activeConvId, () => {
+    if (!scroller.current) return;
+    fromBottom.current =
+      scroller.current.scrollHeight - scroller.current.scrollTop;
+  });
+  const loaded = Array.from(
     useBoundStore((store) =>
       store.chat.messages.get(store.ui.activeConvId || ""),
     )?.values() || [],
   );
+  // Messages older than what is loaded without holes wait for their page.
+  const since =
+    history?.before && !history.done
+      ? Date.parse(history.before.timestamp)
+      : -Infinity;
+  const messages = loaded.filter((m) => Date.parse(m.timestamp) >= since);
   // What waits for its time follows the last message, soonest first.
   const scheduled = Array.from(
     useBoundStore((store) =>
@@ -77,9 +100,17 @@ export default function Chat() {
   const activeAgentId = useBoundStore((store) => store.chat.ownAgentId);
   const isAdmin = ["admin", "owner"].includes(agent?.role || "");
 
-  const scroller = useRef<HTMLDivElement>(null);
-  // What moves the scroll: a message, not a reaction to one.
-  const said = messages.filter((m) => !isReaction(m)).length;
+  // What moves the scroll: a new message, not a reaction to one. One that
+  // arrives late goes in above the last, so they are counted too.
+  const saidRows = messages.filter((m) => !isReaction(m));
+  const lastSaid = saidRows[0];
+  const said = lastSaid?.id;
+  const saidCount = saidRows.length;
+  const shown = useRef<{ convId: string | null; said?: string }>(null);
+  // Whether the reader is at the bottom, to be kept there: until they scroll
+  // up, so that the scroll sliding down to a new message doesn't count.
+  const atBottom = useRef(true);
+  const lastTop = useRef(0);
 
   const { translate: t, currentLanguage } = useTranslation();
 
@@ -162,6 +193,19 @@ export default function Chat() {
     return { agentId, color: colorMap.get(agentId)! };
   }
 
+  // Whether two bubbles in a row read as one author's: on the same side, under
+  // the same name, if any. On our side what I write here and what is written
+  // on the account's phone, which no agent signs, are both nameless.
+  function sameAuthor(a: MessageRow, b: MessageRow): boolean {
+    const side = messageDirection(a, activeAgentId, teamChat);
+
+    return (
+      side === messageDirection(b, activeAgentId, teamChat) &&
+      getAgentAvatar(a)?.agentId === getAgentAvatar(b)?.agentId &&
+      (side === "outgoing" || a.sender_address === b.sender_address)
+    );
+  }
+
   function insertDateSeparators(
     chat: MessageRow[],
   ): (EnvelopeType | SeparatorType)[] {
@@ -175,20 +219,10 @@ export default function Chat() {
       if (!prevMsg) {
         env.first = true;
         env.last = true;
-      } else if (
-        prevMsg.message.agent_id === env.message.agent_id &&
-        messageDirection(prevMsg.message, activeAgentId, teamChat) ===
-          messageDirection(env.message, activeAgentId, teamChat) &&
-        prevMsg.message.sender_address === env.message.sender_address
-      ) {
+      } else if (sameAuthor(prevMsg.message, env.message)) {
         prevMsg.last = false;
         env.last = true;
-      } else if (
-        prevMsg.message.agent_id !== env.message.agent_id ||
-        messageDirection(prevMsg.message, activeAgentId, teamChat) !==
-          messageDirection(env.message, activeAgentId, teamChat) ||
-        prevMsg.message.sender_address !== env.message.sender_address
-      ) {
+      } else {
         prevMsg.last = true;
         env.first = true;
         env.last = true;
@@ -253,10 +287,6 @@ export default function Chat() {
     }
   }, [said, activeConvId]);
 
-  useEffect(() => {
-    scrollToBottom(false);
-  }, [activeConvId]);
-
   // Keep the scroll at the bottom when new messages are added
   // prevent the scroll from jumping when the user is reading old messages
   useEffect(() => {
@@ -264,13 +294,74 @@ export default function Chat() {
     if (!scrollRef) {
       return;
     }
-    scrollToBottom();
-  }, [said]);
+    // A conversation opens at the bottom. What comes after slides in, unless
+    // the reader is up in the history: only their own message takes them down.
+    const open = shown.current?.convId === activeConvId && !!shown.current.said;
+    // Older messages that load above change the count, not the last one.
+    const own =
+      !!activeAgentId &&
+      lastSaid?.agent_id === activeAgentId &&
+      shown.current?.said !== said;
+    shown.current = { convId: activeConvId, said };
+    if (!open || own || atBottom.current) {
+      atBottom.current = true;
+      scrollToBottom(open);
+    }
+    // At its bottom now, a chat too short to scroll asks for its next page.
+    if (!open) loadNearTop();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [said, saidCount, activeConvId]);
 
-  // Adjust scroll when visual viewport resizes (e.g. mobile keyboard opens)
+  // The composer changes height (a draft, a closed window's notice): the last
+  // message stays in sight.
+  useEffect(() => {
+    if (!scroller.current) return;
+    const observer = new ResizeObserver(() => {
+      if (atBottom.current) scrollToBottom(false);
+    });
+    observer.observe(scroller.current);
+    return () => observer.disconnect();
+  }, [activeConvId]);
+
+  const loadNearTop = () => {
+    // Until a chat is taken to its bottom, it is at the top only because it
+    // just opened.
+    const opened =
+      shown.current?.convId === activeConvId && (!!shown.current.said || !said);
+    if (opened && history?.status === "idle" && scroller.current) {
+      if (scroller.current.scrollTop < LOAD_AHEAD) void loadOlder();
+    }
+  };
+
+  const handleScroll = () => {
+    const el = scroller.current;
+    if (!el) return;
+    if (el.scrollHeight - el.scrollTop - el.clientHeight < AT_BOTTOM) {
+      atBottom.current = true;
+    } else if (el.scrollTop < lastTop.current) {
+      atBottom.current = false;
+    }
+    lastTop.current = el.scrollTop;
+    loadNearTop();
+  };
+
+  // A page came in: the reader stays where they were, and if it left them near
+  // the top still (few of its rows show), the next one follows.
+  useLayoutEffect(() => {
+    if (fromBottom.current !== null && scroller.current) {
+      scroller.current.scrollTop =
+        scroller.current.scrollHeight - fromBottom.current;
+      fromBottom.current = null;
+    }
+    loadNearTop();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [history, activeConvId]);
+
+  // Adjust scroll when visual viewport resizes (e.g. mobile keyboard opens),
+  // unless the reader is up in the history.
   useEffect(() => {
     const handleResize = () => {
-      scrollToBottom(false);
+      if (atBottom.current) scrollToBottom(false);
     };
 
     if (window.visualViewport) {
@@ -319,9 +410,24 @@ export default function Chat() {
     activeConvId && (
       <div
         ref={scroller}
+        onScroll={handleScroll}
         className="grow pb-[8px] overflow-y-auto [scrollbar-gutter:stable]"
       >
         <div className="min-h-[12px]" />
+        {/* The same height whatever it shows, so it moves nothing. */}
+        {history && !history.done && (
+          <div className="h-[32px] flex items-center justify-center text-muted-foreground">
+            {history.status === "loading" && <Spinner />}
+            {history.status === "error" && (
+              <button
+                className="text-[13px] text-primary"
+                onClick={() => void loadOlder()}
+              >
+                {t("Reintentar")}
+              </button>
+            )}
+          </div>
+        )}
         <div className="flex flex-col">
           {envelopesAndSeparators.map((envOrSep, index) =>
             "message" in envOrSep ? (

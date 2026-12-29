@@ -24,13 +24,13 @@ export const TT_ONBOARD_STATE_PREFIX = "onboard:";
  * Connects a TikTok account, or connects one again: a plain redirect OAuth.
  * The whole tab goes to TikTok so the token exchange happens back in this
  * same tab — scoped to the active org. `agentId` makes the account personal;
- * absent is the organization's.
+ * absent is the organization's. `test` is a test account's login.
  */
 export function useTikTokConnect() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
 
-  const connect = (agentId: string | undefined) => {
+  const connect = (agentId: string | undefined, test = false) => {
     setError(false);
     setLoading(true);
 
@@ -44,7 +44,7 @@ export function useTikTokConnect() {
       localStorage.removeItem(TT_OAUTH_AGENT_KEY);
     }
 
-    getTikTokAuthorizeUrl(redirect_uri, state)
+    getTikTokAuthorizeUrl(redirect_uri, state, test)
       .then((url) => window.location.assign(url))
       .catch(() => {
         setLoading(false);

@@ -90,6 +90,9 @@ function EditOrganization() {
         }
         deleteLoading={deleteOrg.isPending}
         deleteConfirmName={org?.name}
+        deleteWarning={t(
+          "Se borra todo: cuentas, mensajes, contactos, métricas, agentes y miembros. No se puede deshacer.",
+        )}
       />
 
       <SectionBody>

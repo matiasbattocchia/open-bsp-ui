@@ -1,4 +1,8 @@
 import type { FilePart, Part } from "@/supabase/client";
+import type {
+  Contact,
+  Location,
+} from "@/supabase/types/whatsapp_webhook_message_types";
 
 export type MediaCategory = "audio" | "image" | "video" | "document";
 
@@ -38,6 +42,14 @@ export function mediaCategory(
   return "document";
 }
 
+/** Whether a file is a sticker an <img> can't show: a video (Telegram's), or
+ * a Lottie animation (Telegram's .tgs, WhatsApp's .was). A WebP that moves is
+ * an image. */
+export function isAnimatedSticker(part: FilePart): boolean {
+  const mime = part.file.mime_type;
+  return part.kind === "sticker" && !!mime && !mime.startsWith("image/");
+}
+
 type Translate = (text: string) => string;
 
 /** What a shared post is, by where it's from. */
@@ -51,6 +63,29 @@ export function shareLabel(type: string, t: Translate): string {
     default:
       return t("Publicación");
   }
+}
+
+/** A shared contact's name, if its card has one. */
+export function sharedContactName(contact: Contact): string | undefined {
+  return contact.name?.formatted_name || contact.name?.first_name || undefined;
+}
+
+/** Shared contacts in a line: the first one's name, and how many more. */
+export function contactsLabel(contacts: Contact[], t: Translate): string {
+  const name = (contacts[0] && sharedContactName(contacts[0])) || t("Contacto");
+  return `👤 ${name}${contacts.length > 1 ? ` +${contacts.length - 1}` : ""}`;
+}
+
+/** A shared location in a line: its name, else its address. */
+export function locationLabel(location: Location, t: Translate): string {
+  return `📍 ${location.name || location.address || t("Ubicación")}`;
+}
+
+/** Where a shared location is on a map. By its coordinates: the `url` it may
+ * carry is the sender's, often the place's own website. */
+export function locationUrl({ latitude, longitude }: Location): string {
+  const query = encodeURIComponent(`${latitude},${longitude}`);
+  return `https://www.google.com/maps/search/?api=1&query=${query}`;
 }
 
 /** Why a message can't be shown: the service's region rule, or its type. */

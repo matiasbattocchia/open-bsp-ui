@@ -67,12 +67,17 @@ export const queryKeys = {
     all: (orgId: NullableId, service: string) =>
       [orgId, "onboarding_tokens", service] as const,
   },
-  whatsappWeb: {
-    pendingSession: (orgId: NullableId, sessionId: NullableId) =>
-      [orgId, "whatsapp_web", "pending_session", sessionId] as const,
-    health: (orgId: NullableId, address: NullableId) =>
-      [orgId, "whatsapp_web", "health", address] as const,
+  // The services a bridge holds: whatsapp-web and telegram.
+  bridge: {
+    pairing: (orgId: NullableId, service: string, sessionId: NullableId) =>
+      [orgId, "bridge", service, "pairing", sessionId] as const,
+    health: (orgId: NullableId, service: string, address: NullableId) =>
+      [orgId, "bridge", service, "health", address] as const,
   },
+  // The chats a search finds, by the addresses of the people it names.
+  chatSearch: (orgId: NullableId, term: string, peers: string[]) =>
+    [orgId, "chat_search", term, peers] as const,
+  testScopes: (service: string) => ["test_scopes", service] as const,
   textLimit: (service: NullableId, type: string) =>
     ["text_limit", service, type] as const,
   // A publication's comments, counted again as the store holds more of them.
