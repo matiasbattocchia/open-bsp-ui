@@ -124,7 +124,7 @@ export function accountLabel(row: OrganizationAddressRow) {
 /**
  * What the account is called on its service, beside what it reads as (see
  * accountLabel): a WhatsApp number's verified name (on WhatsApp Web, else the
- * name its person goes by), an Instagram or TikTok profile's display name.
+ * name its person goes by), an Instagram, TikTok or Telegram profile's name.
  * Undefined while the service names it nothing.
  */
 export function accountName(row: OrganizationAddressRow): string | undefined {
@@ -135,17 +135,19 @@ export function accountName(row: OrganizationAddressRow): string | undefined {
         undefined
       );
     case "whatsapp-web": {
-      const profile = (row.extra as WhatsAppOrganizationAddressExtra | null)
-        ?.profile as WhatsAppWebProfile | undefined;
-      return profile?.verified_name || profile?.push_name || undefined;
+      const extra = row.extra as WhatsAppOrganizationAddressExtra | null;
+      const profile = extra?.profile as WhatsAppWebProfile | undefined;
+      return profile?.verified_name || extra?.name || undefined;
     }
     case "instagram":
     case "tiktok":
+    case "telegram":
       return (
         (
           row.extra as
             | InstagramOrganizationAddressExtra
             | TikTokOrganizationAddressExtra
+            | TelegramOrganizationAddressExtra
             | null
         )?.name || undefined
       );

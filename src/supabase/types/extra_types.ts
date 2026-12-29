@@ -65,6 +65,8 @@ export type WhatsAppOrganizationAddressExtra = {
   // whatsapp-web (also when WhatsApp says the account's picture or about
   // changed).
   profile?: WhatsAppBusinessProfile | WhatsAppWebProfile;
+  // whatsapp-web only: the name its person goes by, read with the profile.
+  name?: string;
 };
 
 // A Cloud API number's business profile, as the Business Profile API says it.
@@ -194,6 +196,8 @@ export type TelegramOrganizationAddressExtra = {
   phone_number?: string; // digits, without the +
   // What Telegram shows of the account, as the bridge reads it when it
   // connects, daily since, and when Telegram says it changed.
+  name?: string;
+  username?: string; // without the @
   profile?: TelegramProfile;
 };
 
@@ -282,12 +286,16 @@ export type ConversationExtra = {
   /**
    * UI preferences, org-wide — which is not what they mean. Per-member is
    * where they belong, and not on conversations_agents: rows there GRANT
-   * VISIBILITY, so writing one is gated on the conversation being visible
-   * without it (05-12), and a preference must be settable on anything you can
-   * see. They need a table of their own.
+   * VISIBILITY, so members write that table on `local` alone (05-12), while a
+   * preference must be settable on anything you can see. They need a table of
+   * their own.
+   *
+   * `archived` is when a member did it; true or false, as `muted` is, where a
+   * bridge says how the account has the chat on its phone.
    */
-  archived?: string;
+  archived?: string | boolean;
   pinned?: string;
+  muted?: boolean;
   /**
    * A member-defined room (`type` = 'direct') with more than two people —
    * Slack's mpim. The arity a mirror service's opaque channel id cannot show;
@@ -336,8 +344,6 @@ export type WhatsAppContactAddressExtra = {
 // every field is present, empty when WhatsApp says nothing of it.
 export type WhatsAppWebProfile = {
   about: string;
-  // The name its person goes by; only on an account's own profile.
-  push_name?: string;
   verified_name: string; // a business's
   verified_level: string;
   picture_id: string; // WhatsApp's id of the picture
@@ -350,6 +356,8 @@ export type WhatsAppWebProfile = {
 // A person's profile as the Telegram bridge posts it, whole at each read.
 export type TelegramProfile = {
   about: string;
+  // "YYYY-MM-DD", or "--MM-DD" when it says no year; only on an account's own.
+  birthday?: string;
   picture_id: string; // Telegram's id of the picture
   picture: string; // the picture as stored (internal://)
   // Telegram's flags of the picture, when there is one: whether the account

@@ -34,6 +34,18 @@ const PAIRING_PAGES = {
   telegram: "/integrations/telegram/new",
 } as const;
 
+/** A birthday in words: "1990-05-17", or "--05-17" when it says no year. */
+function birthdayText(birthday: string, language: string): string {
+  const yearless = birthday.startsWith("--");
+  // A leap year stands in, for February 29.
+  const day = new Date(`${birthday.replace(/^--/, "2000-")}T00:00`);
+  return day.toLocaleDateString(language, {
+    day: "numeric",
+    month: "long",
+    ...(!yearless && { year: "numeric" }),
+  });
+}
+
 /** The page of an account a bridge holds: WhatsApp Web's and Telegram's. */
 export default function BridgeAccount({
   service,
@@ -42,7 +54,7 @@ export default function BridgeAccount({
   service: BridgeService;
   address: string;
 }) {
-  const { translate: t } = useTranslation();
+  const { translate: t, currentLanguage } = useTranslation();
   const navigate = useNavigate();
   const { data: integration } = useOrganizationAddress(address);
   // Live health exists only for a working account: a disconnected one has
@@ -58,6 +70,10 @@ export default function BridgeAccount({
     | TelegramOrganizationAddressExtra
     | null
     | undefined;
+  const telegram =
+    service === "telegram"
+      ? (extra as TelegramOrganizationAddressExtra | null | undefined)
+      : undefined;
   // The account's number, by its digits: a WhatsApp Web address is one, a
   // Telegram address is an id, with the number beside it when it's known.
   const phone =
@@ -124,6 +140,18 @@ export default function BridgeAccount({
             </label>
           )}
 
+          {telegram?.username && (
+            <label>
+              <div className="label">{t("Usuario")}</div>
+              <input
+                type="text"
+                className="text"
+                value={`@${telegram.username}`}
+                readOnly
+              />
+            </label>
+          )}
+
           {phone && (
             <label>
               <div className="label">{t("Número de teléfono")}</div>
@@ -140,6 +168,18 @@ export default function BridgeAccount({
             <label>
               <div className="label">{t("Acerca de")}</div>
               <textarea className="text" value={extra.profile.about} readOnly />
+            </label>
+          )}
+
+          {telegram?.profile?.birthday && (
+            <label>
+              <div className="label">{t("Cumpleaños")}</div>
+              <input
+                type="text"
+                className="text"
+                value={birthdayText(telegram.profile.birthday, currentLanguage)}
+                readOnly
+              />
             </label>
           )}
 

@@ -194,21 +194,17 @@ function TelegramNew() {
       <SectionBody>
         <AccountLimitAlert />
         <form id="telegram-pairing" onSubmit={submit}>
-          {choosing && (
-            <div className="instructions">
-              <p>
-                {t("Vinculá tu cuenta como un dispositivo más de Telegram.")}
-              </p>
-              <p>
-                <strong>{t("Importante")}</strong>
-              </p>
-              <FormError>
-                {t(
-                  "Telegram puede bloquear para siempre las cuentas que mandan spam o mensajes masivos.",
-                )}
-              </FormError>
-            </div>
-          )}
+          <div className="instructions">
+            <p>{t("Vinculá tu cuenta como un dispositivo más de Telegram.")}</p>
+            <p>
+              <strong>{t("Importante")}</strong>
+            </p>
+            <FormError>
+              {t(
+                "Telegram puede bloquear para siempre las cuentas que mandan spam o mensajes masivos.",
+              )}
+            </FormError>
+          </div>
 
           {/* Whose account this is, settled already for a reconnect */}
           {!reconnect && choosing && (

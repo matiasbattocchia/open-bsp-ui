@@ -9,7 +9,7 @@ import useBoundStore from "@/stores/useBoundStore";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useDebounced } from "@/hooks/useDebounced";
 import { openConversation, startPublication } from "@/utils/ConversationUtils";
-import { formatPhoneNumber, isIncludedIn } from "@/utils/FormatUtils";
+import { isIncludedIn } from "@/utils/FormatUtils";
 import SectionHeader from "@/components/SectionHeader";
 import SectionBody from "@/components/SectionBody";
 import SectionItem from "@/components/SectionItem";
@@ -24,6 +24,7 @@ import { entryLabel, SERVICE_NAMES } from "@/components/ContactForm";
 import {
   ADDRESSES_LIMIT,
   contactHandle,
+  contactPhone,
   useContactsAddresses,
 } from "@/queries/useContactsAddresses";
 import {
@@ -32,10 +33,13 @@ import {
   contactsHolding,
   entryKey,
   entryMatches,
+  handleOf,
+  telegramNumber,
   useContacts,
   whatsappNumber,
 } from "@/queries/useContacts";
 import {
+  type ContactAddressRow,
   type ContactEntry,
   type ContactRow,
   type OrganizationAddressRow,
@@ -46,17 +50,17 @@ export const Route = createFileRoute("/_auth/conversations/new")({
   component: NewChat,
 });
 
+type Service = OrganizationAddressRow["service"];
+
 /**
- * The services where an account can write first: WhatsApp's, to a number.
- * Instagram and TikTok only answer whoever wrote to them.
+ * The services where an account can write first: WhatsApp's, to a number, and
+ * Telegram, to a number or a @username. Instagram and TikTok only answer
+ * whoever wrote to them.
  */
-const WRITES_FIRST: OrganizationAddressRow["service"][] = [
-  "whatsapp",
-  "whatsapp-web",
-];
+const WRITES_FIRST: Service[] = ["whatsapp", "whatsapp-web", "telegram"];
 
 /** The services an account publishes posts on. */
-const PUBLISHES: OrganizationAddressRow["service"][] = ["instagram", "tiktok"];
+const PUBLISHES: Service[] = ["instagram", "tiktok"];
 
 /** Where the account's own number is from: a number written without its
  * country code is read as one from there. */
@@ -67,20 +71,55 @@ function countryOf(
   return phone ? parsePhoneNumberFromString(`+${phone}`)?.country : undefined;
 }
 
-/** A search that is a number, as WhatsApp names its user (whatsappNumber);
- * undefined when it isn't one. */
-function typedNumber(
+/** A search that is somebody written in full, as a contact keeps them: a
+ * number, or a @username where the account can write to one. */
+function typedEntry(
   term: string,
+  service: Service | undefined,
   country: CountryCode | undefined,
-): string | undefined {
+): ContactEntry | undefined {
+  if (service === "telegram" && /^@[a-z]\w{3,31}$/i.test(term)) {
+    return { service, username: handleOf(term) };
+  }
   if (!/^[\d\s()+.-]+$/.test(term)) return;
   const parsed = parsePhoneNumberFromString(term, country);
-  return parsed?.isValid() ? whatsappNumber(parsed.number.slice(1)) : undefined;
+  if (parsed?.isValid()) {
+    return { phone: whatsappNumber(parsed.number.slice(1)) };
+  }
+}
+
+/** Where an account on a service writes to an entry it has not seen; undefined
+ * when it can't: by a handle on WhatsApp, by another service's id. */
+function firstAddress(
+  service: Service,
+  entry: ContactEntry,
+): string | undefined {
+  if ("phone" in entry) {
+    return service === "telegram"
+      ? `+${telegramNumber(entry.phone)}`
+      : entry.phone;
+  }
+  if (entry.service !== service) return;
+  if ("address" in entry) return entry.address;
+  return service === "telegram" ? `@${entry.username}` : undefined;
+}
+
+/** Whether an entry is the person at an address the account has seen. A number
+ * is theirs on Telegram too, when it shows it or was written to first. */
+function isAt(entry: ContactEntry, row: ContactAddressRow): boolean {
+  if (row.service === "telegram") {
+    if ("phone" in entry) {
+      const phone = contactPhone(row);
+      return !!phone && whatsappNumber(phone) === entry.phone;
+    }
+    if (row.address === firstAddress(row.service, entry)) return true;
+  }
+  return addressKeys(row).includes(entryKey(entry));
 }
 
 /**
  * Who to write to, from one of the accounts that can write first: a contact,
- * an address the account has seen, or a number never written to. Opens the
+ * an address the account has seen, or somebody never written to. Opens the
  * chat there is, else a new one, which its first message starts. Or a new
  * publication, on an account that publishes, which its post starts.
  */
@@ -94,8 +133,8 @@ function NewChat() {
   const term = useDebounced(search.trim());
   const [chosen, setChosen] = useState<string | null>(null);
 
-  // The connected accounts that write first: WhatsApp's numbers before
-  // WhatsApp Web's, each by name.
+  // The connected accounts that write first: WhatsApp's numbers, WhatsApp
+  // Web's, then Telegram's, each by name.
   const titleOf = (key: string) => keyTitle(key, byKey.get(key));
   const accounts = [...byKey.entries()]
     .filter(([, row]) => WRITES_FIRST.includes(row.service) && isWorking(row))
@@ -135,18 +174,11 @@ function NewChat() {
   const pictureOf = contactPictures(known);
 
   // Where an entry reaches the person on the account: the address the
-  // account files them under, else their number; nowhere for a handle or
-  // another service's id.
-  const addressOf = (entry: ContactEntry): string | undefined => {
-    if (!accountRow) return;
-    const key = entryKey(entry);
-    const row = known.find((row) => addressKeys(row).includes(key));
-    if (row) return row.address;
-    if ("phone" in entry) return entry.phone;
-    if ("address" in entry && entry.service === accountRow.service) {
-      return entry.address;
-    }
-  };
+  // account files them under, else where it writes to them first.
+  const addressOf = (entry: ContactEntry): string | undefined =>
+    accountRow &&
+    (known.find((row) => isAt(entry, row))?.address ??
+      firstAddress(accountRow.service, entry));
 
   // The contacts the search names, by their name or an entry, or that hold
   // an address it found: one line for each address that reaches them.
@@ -188,13 +220,16 @@ function NewChat() {
         (a.name || a.handle).localeCompare(b.name || b.handle),
     );
 
-  // A number written in full that nothing above is.
-  const number = typedNumber(term, countryOf(accountRow));
+  // Somebody written in full that nothing above is.
+  const typed = typedEntry(term, accountRow?.service, countryOf(accountRow));
+  const typedAddress =
+    accountRow && typed && !known.some((row) => isAt(typed, row))
+      ? firstAddress(accountRow.service, typed)
+      : undefined;
   const isNew =
-    !!number &&
-    !people.some((person) => person.address === number) &&
-    !known.some((row) => addressKeys(row).includes(`phone:${number}`));
+    !!typedAddress && !people.some(({ address }) => address === typedAddress);
   const numberLike = /^[\d\s()+.-]+$/.test(term);
+  const onTelegram = accountRow?.service === "telegram";
 
   const open = async (address: string, name: string) => {
     if (!activeOrgId || !accountRow) return;
@@ -218,7 +253,11 @@ function NewChat() {
       <SearchBar
         value={search}
         onChange={setSearch}
-        placeholder={t("Buscar nombre o número de teléfono")}
+        placeholder={
+          onTelegram
+            ? t("Buscar nombre, @usuario o número")
+            : t("Buscar nombre o número de teléfono")
+        }
         autoFocus
       />
 
@@ -260,7 +299,7 @@ function NewChat() {
           <div className="instructions px-[10px] py-[8px]">
             <p>
               {t(
-                "Para escribir primero hace falta un número de WhatsApp conectado: Instagram y TikTok solo responden a quien les escribe.",
+                "Para escribir primero hace falta una cuenta de WhatsApp o Telegram conectada: Instagram y TikTok solo responden a quien les escribe.",
               )}
             </p>
             <button
@@ -278,16 +317,18 @@ function NewChat() {
           </div>
         )}
 
-        {number && isNew && (
+        {typed && isNew && (
           <SectionItem
-            title={formatPhoneNumber(number)}
-            description={t("Número nuevo")}
+            title={entryLabel(typed)}
+            description={
+              "phone" in typed ? t("Número nuevo") : t("Usuario nuevo")
+            }
             aside={
               <div className="p-[8px] bg-primary/10 rounded-full">
                 <MessageCircle className="w-[24px] h-[24px] text-primary" />
               </div>
             }
-            onClick={() => void open(number, formatPhoneNumber(number))}
+            onClick={() => void open(typedAddress, entryLabel(typed))}
           />
         )}
 
@@ -323,9 +364,13 @@ function NewChat() {
           !people.length &&
           !addresses.length && (
             <div className="py-[32px] text-center text-muted-foreground text-[14px]">
-              {numberLike && !number
+              {numberLike && !typed
                 ? t("Escribí el número con su código de país.")
-                : `${t("Sin resultados para")} "${term}"`}
+                : term.startsWith("@") && !onTelegram
+                  ? t(
+                      "En WhatsApp se le escribe a un número, no a un @usuario.",
+                    )
+                  : `${t("Sin resultados para")} "${term}"`}
             </div>
           )}
 

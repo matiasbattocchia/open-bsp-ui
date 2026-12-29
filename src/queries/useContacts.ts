@@ -30,6 +30,12 @@ export function whatsappNumber(digits: string): string {
   return /^54[123]\d{9}$/.test(digits) ? `549${digits.slice(2)}` : digits;
 }
 
+/** A number as Telegram names its user: an Argentine mobile without the 9
+ * that WhatsApp, and a contact, keep (whatsappNumber). */
+export function telegramNumber(digits: string): string {
+  return digits.replace(/^549(?=[123]\d{9}$)/, "54");
+}
+
 /** A handle as a contact keeps it: no @, lowercase. */
 export function handleOf(username: string): string {
   return username.trim().replace(/^@/, "").toLowerCase();

@@ -89,7 +89,8 @@ export function contactUsername(
  * A contact's number, its digits. On WhatsApp, the address they are filed
  * under, unless that is their BSUID (a user with a username whose number
  * WhatsApp hides), then the number WhatsApp sent beside it, if any. On
- * Telegram, the number it shows of them, if any.
+ * Telegram, the number it shows of them, or the one the account wrote to
+ * first, which is their address.
  */
 export function contactPhone(
   row: ContactAddressRow | null | undefined,
@@ -97,7 +98,7 @@ export function contactPhone(
   if (row?.service === "telegram") {
     return (
       (row.extra as TelegramContactAddressExtra | null)?.phone_number ||
-      undefined
+      /^\+(\d+)$/.exec(row.address)?.[1]
     );
   }
   if (row?.service !== "whatsapp" && row?.service !== "whatsapp-web") return;
@@ -213,23 +214,34 @@ export function useContactsAddresses({
 
       if (term) {
         // A number as it is written (+54 9 11 …) is searched by its digits,
-        // and an Argentine mobile written without its 9 also with it.
+        // and an Argentine mobile both with its 9 and without it: WhatsApp
+        // keeps it, Telegram doesn't.
         const digits = /^[\d\s()+.-]+$/.test(term)
           ? term.replace(/\D/g, "")
           : "";
         const values = digits
-          ? [...new Set([digits, digits.replace(/^54(?=[123])/, "549")])]
+          ? [
+              ...new Set([
+                digits,
+                digits.replace(/^54(?=[123])/, "549"),
+                digits.replace(/^549(?=[123])/, "54"),
+              ]),
+            ]
           : [term];
         query = query.or(
           values
-            .map((value) => quoted(`*${value}*`))
-            .flatMap((like) => [
-              `extra->>name.ilike.${like}`,
-              `extra->synced->>name.ilike.${like}`,
-              `extra->>username.ilike.${like}`,
-              `extra->>phone_number.ilike.${like}`,
-              `address.ilike.${like}`,
-            ])
+            .flatMap((value) => {
+              const like = quoted(`*${value}*`);
+              // Usernames are kept without their @.
+              const handle = quoted(`*${value.replace(/^@/, "")}*`);
+              return [
+                `extra->>name.ilike.${like}`,
+                `extra->synced->>name.ilike.${like}`,
+                `extra->>username.ilike.${handle}`,
+                `extra->>phone_number.ilike.${like}`,
+                `address.ilike.${like}`,
+              ];
+            })
             .join(","),
         );
       }
