@@ -34,7 +34,6 @@ import {
   entryKey,
   entryMatches,
   handleOf,
-  telegramNumber,
   useContacts,
   whatsappNumber,
 } from "@/queries/useContacts";
@@ -71,8 +70,10 @@ function countryOf(
   return phone ? parsePhoneNumberFromString(`+${phone}`)?.country : undefined;
 }
 
-/** A search that is somebody written in full, as a contact keeps them: a
- * number, or a @username where the account can write to one. */
+/** A search that is somebody written in full: a number, or a @username where
+ * the account can write to one. A number is as WhatsApp names its user; on
+ * Telegram as typed, since it may know an Argentine mobile with its 9 or
+ * without. */
 function typedEntry(
   term: string,
   service: Service | undefined,
@@ -84,7 +85,8 @@ function typedEntry(
   if (!/^[\d\s()+.-]+$/.test(term)) return;
   const parsed = parsePhoneNumberFromString(term, country);
   if (parsed?.isValid()) {
-    return { phone: whatsappNumber(parsed.number.slice(1)) };
+    const digits = parsed.number.slice(1);
+    return { phone: service === "telegram" ? digits : whatsappNumber(digits) };
   }
 }
 
@@ -95,9 +97,7 @@ function firstAddress(
   entry: ContactEntry,
 ): string | undefined {
   if ("phone" in entry) {
-    return service === "telegram"
-      ? `+${telegramNumber(entry.phone)}`
-      : entry.phone;
+    return service === "telegram" ? `+${entry.phone}` : entry.phone;
   }
   if (entry.service !== service) return;
   if ("address" in entry) return entry.address;
@@ -110,7 +110,7 @@ function isAt(entry: ContactEntry, row: ContactAddressRow): boolean {
   if (row.service === "telegram") {
     if ("phone" in entry) {
       const phone = contactPhone(row);
-      return !!phone && whatsappNumber(phone) === entry.phone;
+      return !!phone && whatsappNumber(phone) === whatsappNumber(entry.phone);
     }
     if (row.address === firstAddress(row.service, entry)) return true;
   }
