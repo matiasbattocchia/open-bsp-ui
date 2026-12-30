@@ -25,6 +25,14 @@ export default function CheckoutNote({
     );
   }
 
+  if (checkout.data === "declined") {
+    return (
+      <FormError>
+        {t("El pago fue rechazado: probá con otro medio de pago.")}
+      </FormError>
+    );
+  }
+
   if (!checkout.error) return null;
 
   if (functionStatus(checkout.error) === 501) {

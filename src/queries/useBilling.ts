@@ -3,7 +3,7 @@ import { quotaStatus } from "@/components/usage/quota";
 import { invokeFunction, supabase } from "@/supabase/client";
 import useBoundStore from "@/stores/useBoundStore";
 import { queryKeys } from "./queryKeys";
-import { closePaddle, payAtPaddle } from "@/utils/paddle";
+import { payAtDodo } from "@/utils/dodo";
 
 export function useProducts() {
   return useQuery({
@@ -208,67 +208,87 @@ export function functionStatus(error: Error | null) {
   return (error as { context?: Response } | null)?.context?.status;
 }
 
+type Pays = { plan_id: string } | { invoice_id: string };
+
+/** Whether what a payment is for was made: the plan moved, the invoice paid. */
+async function isSettled(orgId: string, pays: Pays) {
+  const billing = supabase.schema("billing");
+
+  if ("plan_id" in pays) {
+    const { data } = await billing
+      .from("subscriptions")
+      .select("plan_id")
+      .eq("organization_id", orgId)
+      .single()
+      .throwOnError();
+
+    return data.plan_id === pays.plan_id;
+  }
+
+  const { data } = await billing
+    .from("invoices")
+    .select("status")
+    .eq("id", pays.invoice_id)
+    .single()
+    .throwOnError();
+
+  return data.status === "paid";
+}
+
 /**
- * Pays an invoice at Paddle: an unpaid one, or the one of an upgrade to a plan
- * (useUpgradeInvoice), calculated again as the checkout opens. The invoices
- * that follow are charged there to the same payment method. The payment is
- * made by Paddle's word to the API, moments after the checkout says so, and
- * this waits for it: "paid" once it is recorded, "confirming" when it takes
- * long, "closed" when nothing was paid.
+ * Pays an invoice at Dodo Payments: an unpaid one, or the one of an upgrade to
+ * a plan (useUpgradeInvoice), calculated again as it is asked for. An upgrade
+ * is charged to the saved payment method; with none, or when it is refused, a
+ * checkout opens, and the one used there is saved for the invoices that
+ * follow. The API settles it moments after, and this waits for it: "paid" once
+ * it is, "confirming" when it takes long. When nothing was paid, "declined" if
+ * a payment method was refused, "closed" otherwise.
  */
 export function useCheckout() {
   const orgId = useBoundStore((state) => state.ui.activeOrgId);
-  const user = useBoundStore((state) => state.ui.user);
   const language = useBoundStore((state) => state.ui.language);
-  const { data: account } = useAccount();
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (pays: { plan_id: string } | { invoice_id: string }) => {
+    mutationFn: async (pays: Pays) => {
       if (!orgId) throw new Error("No active organization");
 
       const checkout = await invokeFunction<{
-        transaction_id: string;
-        client_token: string;
+        checkout_url: string | null;
+        mode: "test" | "live";
+        declined: boolean;
       }>("billing/checkout", {
         method: "POST",
-        body: { organization_id: orgId, ...pays },
+        body: {
+          organization_id: orgId,
+          ...pays,
+          language,
+          theme: document.documentElement.classList.contains("dark")
+            ? "dark"
+            : "light",
+        },
       });
+      const { checkout_url, mode, declined } = checkout!;
 
-      const paid = await payAtPaddle({
-        ...checkout!,
-        email: account?.paddle_customer_id
-          ? undefined
-          : (account?.email ?? user?.email),
-        language,
-      });
+      if (checkout_url) {
+        const result = await payAtDodo({ checkout_url, mode });
 
-      if (!paid) return "closed" as const;
+        if (result !== "paid") return declined ? "declined" : result;
+      }
 
       for (let attempt = 0; attempt < 30; attempt++) {
-        const { count } = await supabase
-          .schema("billing")
-          .from("payments")
-          .select("id", { count: "exact", head: true })
-          .eq("organization_id", orgId)
-          .eq("external_id", checkout!.transaction_id)
-          // One that was refused before keeps its transaction.
-          .eq("status", "succeeded")
-          .throwOnError();
-
-        if (count) return "paid" as const;
+        if (await isSettled(orgId, pays)) return "paid" as const;
         await new Promise((resolve) => setTimeout(resolve, 2000));
       }
 
       return "confirming" as const;
     },
     onSuccess: async (result) => {
-      if (result === "closed") return;
+      if (result === "closed" || result === "declined") return;
 
       await queryClient.invalidateQueries({
         queryKey: queryKeys.billing.all(orgId),
       });
-      closePaddle();
     },
   });
 }

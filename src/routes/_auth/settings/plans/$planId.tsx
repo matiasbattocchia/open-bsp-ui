@@ -19,6 +19,7 @@ import {
 import { useTranslation } from "@/hooks/useTranslation";
 import { useCurrentAgent } from "@/queries/useAgents";
 import {
+  useAccount,
   useChangePlan,
   useCheckout,
   usePlans,
@@ -44,6 +45,7 @@ function PlanDetail() {
   const { data: agent } = useCurrentAgent();
   const { data: scheduled } = useScheduledPlanChange();
   const { data: upgrade } = useUpgradeInvoice(planId);
+  const { data: account } = useAccount();
   const changePlan = useChangePlan();
   const checkout = useCheckout();
 
@@ -64,6 +66,7 @@ function PlanDetail() {
   const price = planPrice(plan, t);
   // A plan is money: the owner's call, like API keys and webhooks.
   const isOwner = agent?.role === "owner";
+  const isSaved = !!account?.dodo_subscription_id;
   // The change waiting for the cycle's end, when it is this page's to show:
   // from the current plan or to this one.
   const pending =
@@ -166,9 +169,13 @@ function PlanDetail() {
                 </div>
               )}
               <p className="hint">
-                {t(
-                  "Empieza hoy y se renueva cada mes con el mismo medio de pago.",
-                )}
+                {isSaved
+                  ? t(
+                      "Se cobra ahora al medio de pago guardado y se renueva cada mes.",
+                    )
+                  : t(
+                      "Empieza hoy y se renueva cada mes con el mismo medio de pago.",
+                    )}
               </p>
               <CheckoutNote checkout={checkout} />
               <Button
@@ -178,6 +185,12 @@ function PlanDetail() {
                 loading={checkout.isPending}
                 disabled={!isOwner}
                 disabledReason={t("Requiere permisos de propietario")}
+                // Nothing else is asked before it is charged.
+                confirm={
+                  isSaved && upgrade
+                    ? `${t("¿Pagar")} ${money(upgrade.subtotal, upgrade.currency)}?`
+                    : undefined
+                }
               >
                 {`${t("Mejorar a")} ${name}`}
               </Button>

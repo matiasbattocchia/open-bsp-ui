@@ -162,8 +162,6 @@ export function paymentMethod(method: string | null, t: Translate) {
       return t("Transferencia bancaria");
     case "card":
       return t("Tarjeta");
-    case "paddle":
-      return "Paddle";
     case "paypal":
       return "PayPal";
     case "apple_pay":

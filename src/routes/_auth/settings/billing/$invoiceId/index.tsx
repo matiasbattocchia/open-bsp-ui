@@ -219,6 +219,9 @@ function InvoicePage() {
             </p>
           ) : (
             <>
+              <p className="hint">
+                {t("Las próximas facturas se cobran al mismo medio de pago.")}
+              </p>
               <CheckoutNote checkout={checkout} />
               <Button
                 className="primary"
