@@ -131,7 +131,7 @@ git config core.hooksPath .githooks
 
 ### i18n (Internationalization)
 
-The UI is written in Spanish (the default language) and supports English,
+The UI is written in Spanish (the default language) and supports English, Hindi,
 Portuguese, French, and Swahili translations. All user-facing strings use the
 `t()` function from `src/hooks/useTranslation.tsx`, which returns the Spanish
 key as-is or looks up a translation from `public/locales/{lang}.json`.

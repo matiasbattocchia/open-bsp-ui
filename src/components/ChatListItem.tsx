@@ -21,8 +21,6 @@ import {
 import ServiceIcon from "./ServiceIcon";
 import ItemActions from "./ItemActions";
 import dayjs from "dayjs";
-import "dayjs/locale/es";
-import "dayjs/locale/pt";
 import localizedFormat from "dayjs/plugin/localizedFormat";
 dayjs.extend(localizedFormat);
 import { TickContext } from "@/contexts/useTick";

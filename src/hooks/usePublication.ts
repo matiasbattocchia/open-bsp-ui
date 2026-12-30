@@ -1,6 +1,4 @@
 import dayjs from "dayjs";
-import "dayjs/locale/es";
-import "dayjs/locale/pt";
 import useBoundStore from "@/stores/useBoundStore";
 import { useTranslation } from "@/hooks/useTranslation";
 import type { ConversationRow, MessageRow } from "@/supabase/client";

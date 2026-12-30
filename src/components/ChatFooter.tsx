@@ -25,8 +25,6 @@ import {
   type TemplateMessage,
 } from "@/supabase/client";
 import { TickContext } from "@/contexts/useTick";
-import "dayjs/locale/es";
-import "dayjs/locale/pt";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useCurrentAgent } from "@/queries/useAgents";
 import {
