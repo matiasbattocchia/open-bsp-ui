@@ -34,6 +34,8 @@ export default function WhatsAppIntegration({
   const context = useContext(WhatsAppIntegrationContext);
   const orgId = useBoundStore((state) => state.ui.activeOrgId);
   const [loading, setLoading] = useState(false);
+  // Why the last try connected nothing.
+  const [failure, setFailure] = useState<string>();
   // The Facebook SDK loads asynchronously from connect.facebook.net, which is
   // commonly blocked by tracking protection / ad blockers. If it fails to load,
   // show the error up front instead of a button that cannot work.
@@ -54,6 +56,7 @@ export default function WhatsAppIntegration({
   return (
     <div className="flex flex-col gap-2">
       {sdkFailed && <FormError>{sdkErrorMessage}</FormError>}
+      {failure && <FormError>{failure}</FormError>}
       <Button
         disabled={!orgId || !allowed || !canConnect || sdkFailed}
         disabledReason={
@@ -67,13 +70,22 @@ export default function WhatsAppIntegration({
         }
         loading={loading}
         className={className}
-        onClick={() =>
+        onClick={() => {
+          setFailure(undefined);
           context.launchWhatsAppSignup(
             onSuccess || (() => {}),
+            (error) =>
+              setFailure(
+                error
+                  ? `${t("No se pudo conectar la cuenta de WhatsApp")}: ${error.message}`
+                  : t(
+                      "La ventana de Meta se cerró sin darnos el resultado. Si completaste el registro, intentá de nuevo.",
+                    ),
+              ),
             setLoading,
             signupOptions,
-          )
-        }
+          );
+        }}
       >
         {label ?? t("Continuar con Facebook")}
       </Button>

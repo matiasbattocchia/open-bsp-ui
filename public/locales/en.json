@@ -375,6 +375,8 @@
   "Vas a ser redirigido a Instagram para autorizar y luego volverás a la plataforma.": "You will be redirected to Instagram to authorize and then return to the platform.",
   "Continuar con Instagram": "Continue with Instagram",
   "No se pudo conectar la cuenta de Instagram.": "The Instagram account could not be connected.",
+  "No se pudo conectar la cuenta de WhatsApp": "The WhatsApp account could not be connected",
+  "La ventana de Meta se cerró sin darnos el resultado. Si completaste el registro, intentá de nuevo.": "Meta's window closed without giving us the result. If you finished signing up, try again.",
   "Conectando tu cuenta de Instagram...": "Connecting your Instagram account...",
   "Cuenta de Instagram": "Instagram account",
   "ID de cuenta": "Account ID",

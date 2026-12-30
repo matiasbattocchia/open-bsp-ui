@@ -7,7 +7,7 @@ import OnboardLayout from "@/components/OnboardLayout";
 import HistoryToggle, {
   DEFAULT_HISTORY_DAYS,
 } from "@/components/HistoryToggle";
-import type { SignupPayload } from "@/contexts/WhatsAppIntegrationContext";
+import { openEmbeddedSignup } from "@/utils/embeddedSignup";
 
 export const Route = createFileRoute("/onboard/whatsapp/$token")({
   component: Onboard,
@@ -94,9 +94,7 @@ function Onboard() {
   }, [token]);
 
   const handleSignup = useCallback(() => {
-    const FB = window.FB;
-
-    if (!FB) {
+    if (!window.FB) {
       // The SDK is served from connect.facebook.net, which tracking protection
       // (e.g. Firefox ETP) and ad/privacy blockers commonly block.
       setState({
@@ -108,92 +106,66 @@ function Onboard() {
       return;
     }
 
-    window.__waSignupReport = (event, data) => {
+    const post = (path: string, body: object) =>
       fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/whatsapp-management/onboard/events`,
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/whatsapp-management/${path}`,
         {
           method: "POST",
           headers: {
             Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({ token, event, data }),
+          body: JSON.stringify({ token, ...body }),
         },
-      ).catch((error: unknown) => {
-        console.error("Could not record signup event:", error);
-      });
-    };
+      );
 
-    FB.login(
-      function (response: FBLoginResponse) {
-        if (response.authResponse) {
-          const code = response.authResponse.code;
+    openEmbeddedSignup({
+      config_id: import.meta.env.VITE_FB_LOGIN_CONFIG_ID,
+      report: (event, data) => {
+        post("onboard/events", { event, data }).catch((error: unknown) => {
+          console.error("Could not record signup event:", error);
+        });
+      },
+      onNoResult: () =>
+        setState({
+          status: "error",
+          message: t(
+            "La ventana de Meta se cerró sin darnos el resultado. Si completaste el registro, intentá de nuevo.",
+          ),
+        }),
+      onCode: (finished) => {
+        setLoading(true);
 
-          if (!code) {
-            return;
-          }
-
-          setLoading(true);
-
-          const sessionInfo: WASessionInfo = window.__waSessionInfo ?? {};
-
-          const payload: SignupPayload = {
-            code,
-            application_id: import.meta.env.VITE_META_APP_ID,
-            phone_number_id: sessionInfo.phone_number_id,
-            waba_id: sessionInfo.waba_id,
-            business_id: sessionInfo.business_id,
-            flow_type: sessionInfo.flow_type,
-            history_days: asksHistory ? historyDays : undefined,
-          };
-
-          const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/whatsapp-management/onboard`;
-
-          fetch(url, {
-            method: "POST",
-            headers: {
-              Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({ token, ...payload }),
+        post("onboard", {
+          ...finished,
+          history_days: asksHistory ? historyDays : undefined,
+        })
+          .then((res) => {
+            // The cap filled up since the page loaded: lock it as if it had
+            // been full then.
+            if (res.status === 402) {
+              setState((s) =>
+                s.status === "valid" ? { ...s, can_connect: false } : s,
+              );
+              return;
+            }
+            if (!res.ok) throw new Error("Signup failed");
+            setState({ status: "success" });
           })
-            .then((res) => {
-              // The cap filled up since the page loaded: lock it as if it had
-              // been full then.
-              if (res.status === 402) {
-                setState((s) =>
-                  s.status === "valid" ? { ...s, can_connect: false } : s,
-                );
-                return;
-              }
-              if (!res.ok) throw new Error("Signup failed");
-              setState({ status: "success" });
-            })
-            .catch((error: Error) => {
-              console.error("Onboard signup failed:", error);
-              setState({
-                status: "error",
-                message: t(
-                  "Error al conectar. Intentá de nuevo o contactá al proveedor.",
-                ),
-              });
-            })
-            .finally(() => {
-              setLoading(false);
+          .catch((error: Error) => {
+            console.error("Onboard signup failed:", error);
+            setState({
+              status: "error",
+              message: t(
+                "Error al conectar. Intentá de nuevo o contactá al proveedor.",
+              ),
             });
-        }
+          })
+          .finally(() => {
+            setLoading(false);
+          });
       },
-      {
-        config_id: import.meta.env.VITE_FB_LOGIN_CONFIG_ID,
-        response_type: "code",
-        override_default_response_type: true,
-        extras: {
-          setup: {},
-          featureType: "whatsapp_business_app_onboarding",
-          sessionInfoVersion: "3",
-        },
-      },
-    );
+    });
   }, [token, t, asksHistory, historyDays]);
 
   return (
