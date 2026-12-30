@@ -3,7 +3,8 @@ import SectionHeader from "@/components/SectionHeader";
 import SectionItem from "@/components/SectionItem";
 import ServiceIcon from "@/components/ServiceIcon";
 import { useTranslation } from "@/hooks/useTranslation";
-import { COMMUNITY_URL, SUPPORT_EMAIL } from "@/utils/help";
+import { COMMUNITY_URL, ISSUES_URL, SUPPORT_EMAIL } from "@/utils/help";
+import { GithubOutlined } from "@ant-design/icons";
 import { createFileRoute } from "@tanstack/react-router";
 import { Mail } from "lucide-react";
 
@@ -28,6 +29,16 @@ function Help() {
             </div>
           }
           href={COMMUNITY_URL}
+        />
+        <SectionItem
+          title="GitHub Issues"
+          description={t("Errores e ideas, a la vista de todos")}
+          aside={
+            <div className="p-[8px]">
+              <GithubOutlined className="text-[24px] text-muted-foreground" />
+            </div>
+          }
+          href={ISSUES_URL}
         />
         <SectionItem
           title={SUPPORT_EMAIL}
