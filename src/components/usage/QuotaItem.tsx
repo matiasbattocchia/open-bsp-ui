@@ -1,4 +1,5 @@
 import {
+  Bot,
   Gauge,
   HardDrive,
   MessageSquare,
@@ -32,6 +33,8 @@ export function ProductIcon({ productId }: { productId: string }) {
       return <Sparkles className={className} />;
     case "organizations_addresses":
       return <Plug className={className} />;
+    case "agents":
+      return <Bot className={className} />;
     default:
       return <Gauge className={className} />;
   }

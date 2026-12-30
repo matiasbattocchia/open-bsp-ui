@@ -17,6 +17,8 @@ export function translateProductName(name: string, t: Translate) {
       return t("Créditos IA");
     case "Connections":
       return t("Conexiones");
+    case "Agents":
+      return t("Agentes");
     default:
       return name;
   }
@@ -43,6 +45,10 @@ export function productExplainer(productId: string, t: Translate) {
     case "organizations_addresses":
       return t(
         "Las cuentas conectadas de WhatsApp, WhatsApp Web, Instagram y TikTok. Una cuenta desconectada deja de contar.",
+      );
+    case "agents":
+      return t(
+        "Los miembros de la organización y los agentes de IA. Los que se quitan dejan de contar.",
       );
     case "ai_credits":
       return t(
