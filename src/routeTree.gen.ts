@@ -16,6 +16,7 @@ import { Route as OauthTiktokRouteImport } from './routes/oauth/tiktok'
 import { Route as OauthInstagramRouteImport } from './routes/oauth/instagram'
 import { Route as OauthConsentRouteImport } from './routes/oauth/consent'
 import { Route as OauthCallbackRouteImport } from './routes/oauth/callback'
+import { Route as AuthHelpRouteImport } from './routes/_auth/help'
 import { Route as AuthUsageIndexRouteImport } from './routes/_auth/usage/index'
 import { Route as AuthSettingsIndexRouteImport } from './routes/_auth/settings/index'
 import { Route as AuthMetricsIndexRouteImport } from './routes/_auth/metrics/index'
@@ -110,6 +111,11 @@ const OauthCallbackRoute = OauthCallbackRouteImport.update({
   id: '/oauth/callback',
   path: '/oauth/callback',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthHelpRoute = AuthHelpRouteImport.update({
+  id: '/help',
+  path: '/help',
+  getParentRoute: () => AuthRoute,
 } as any)
 const AuthUsageIndexRoute = AuthUsageIndexRouteImport.update({
   id: '/usage/',
@@ -451,6 +457,7 @@ const AuthIntegrationsWhatsappOrgAddressIdTemplatesTemplateIdRoute =
 
 export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
+  '/help': typeof AuthHelpRoute
   '/oauth/callback': typeof OauthCallbackRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/oauth/instagram': typeof OauthInstagramRoute
@@ -519,6 +526,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
+  '/help': typeof AuthHelpRoute
   '/oauth/callback': typeof OauthCallbackRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/oauth/instagram': typeof OauthInstagramRoute
@@ -589,6 +597,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_auth': typeof AuthRouteWithChildren
   '/login': typeof LoginRoute
+  '/_auth/help': typeof AuthHelpRoute
   '/oauth/callback': typeof OauthCallbackRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/oauth/instagram': typeof OauthInstagramRoute
@@ -659,6 +668,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/login'
+    | '/help'
     | '/oauth/callback'
     | '/oauth/consent'
     | '/oauth/instagram'
@@ -727,6 +737,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
+    | '/help'
     | '/oauth/callback'
     | '/oauth/consent'
     | '/oauth/instagram'
@@ -796,6 +807,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_auth'
     | '/login'
+    | '/_auth/help'
     | '/oauth/callback'
     | '/oauth/consent'
     | '/oauth/instagram'
@@ -925,6 +937,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/oauth/callback'
       preLoaderRoute: typeof OauthCallbackRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_auth/help': {
+      id: '/_auth/help'
+      path: '/help'
+      fullPath: '/help'
+      preLoaderRoute: typeof AuthHelpRouteImport
+      parentRoute: typeof AuthRoute
     }
     '/_auth/usage/': {
       id: '/_auth/usage/'
@@ -1350,6 +1369,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthRouteChildren {
+  AuthHelpRoute: typeof AuthHelpRoute
   AuthIndexRoute: typeof AuthIndexRoute
   AuthAgentsAgentIdRoute: typeof AuthAgentsAgentIdRoute
   AuthAgentsNewRoute: typeof AuthAgentsNewRoute
@@ -1411,6 +1431,7 @@ interface AuthRouteChildren {
 }
 
 const AuthRouteChildren: AuthRouteChildren = {
+  AuthHelpRoute: AuthHelpRoute,
   AuthIndexRoute: AuthIndexRoute,
   AuthAgentsAgentIdRoute: AuthAgentsAgentIdRoute,
   AuthAgentsNewRoute: AuthAgentsNewRoute,

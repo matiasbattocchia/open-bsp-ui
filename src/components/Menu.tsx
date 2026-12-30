@@ -13,6 +13,7 @@ import {
   Languages,
   Plus,
   NotebookTabs,
+  CircleQuestionMark,
 } from "lucide-react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { LinkButton } from "./LinkButton";
@@ -117,6 +118,16 @@ export default function Menu() {
 
       {/* Lower section */}
       <div className="flex flex-col items-center">
+        {/* Help button */}
+        <LinkButton
+          to="/help"
+          title={t("Ayuda")}
+          isActive={pathname.startsWith("/help")}
+          className="mt-[10px]"
+        >
+          <CircleQuestionMark className="w-[20px] h-[20px] stroke-[2]" />
+        </LinkButton>
+
         {/* Settings button */}
         <LinkButton
           to="/settings"

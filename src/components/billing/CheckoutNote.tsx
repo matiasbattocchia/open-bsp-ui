@@ -1,8 +1,7 @@
 import FormError from "@/components/FormError";
 import { useTranslation } from "@/hooks/useTranslation";
 import { functionStatus, type useCheckout } from "@/queries/useBilling";
-
-const COMMUNITY_URL = "https://chat.whatsapp.com/Ch6AwZizSDt5quzHodcYh5";
+import { COMMUNITY_URL } from "@/utils/help";
 
 /**
  * How a payment is going, above its button: being confirmed, or why it could
