@@ -87,6 +87,8 @@
   "Contraseña": "पासवर्ड",
   "Conversaciones": "बातचीत",
   "Conversación cerrada": "बातचीत बंद है",
+  "Solo los administradores pueden enviar mensajes": "केवल एडमिन मैसेज भेज सकते हैं",
+  "Tu cuenta no es administradora de este grupo.": "आपका अकाउंट इस ग्रुप का एडमिन नहीं है।",
   "Conversación cerrada, abre la conversación con una plantilla": "बातचीत बंद है, इसे टेम्पलेट से शुरू करें",
   "Copiar clave": "की कॉपी करें",
   "Copiar enlace": "लिंक कॉपी करें",

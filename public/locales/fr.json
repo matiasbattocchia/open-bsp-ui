@@ -87,6 +87,8 @@
   "Contraseña": "Mot de passe",
   "Conversaciones": "Conversations",
   "Conversación cerrada": "Conversation fermée",
+  "Solo los administradores pueden enviar mensajes": "Seuls les administrateurs peuvent envoyer des messages",
+  "Tu cuenta no es administradora de este grupo.": "Votre compte n'est pas administrateur de ce groupe.",
   "Conversación cerrada, abre la conversación con una plantilla": "Conversation fermée, ouvrez la conversation avec un modèle",
   "Copiar clave": "Copier la clé",
   "Copiar enlace": "Copier le lien",

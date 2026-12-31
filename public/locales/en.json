@@ -87,6 +87,8 @@
   "Contraseña": "Password",
   "Conversaciones": "Conversations",
   "Conversación cerrada": "Conversation closed",
+  "Solo los administradores pueden enviar mensajes": "Only admins can send messages",
+  "Tu cuenta no es administradora de este grupo.": "Your account isn't an admin of this group.",
   "Conversación cerrada, abre la conversación con una plantilla": "Conversation closed, open the conversation with a template",
   "Copiar clave": "Copy key",
   "Copiar enlace": "Copy link",
