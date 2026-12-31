@@ -102,18 +102,27 @@ function EditMember() {
             />
           </label>
 
-          <SelectField
-            name="role"
-            control={control}
-            label={t("Rol")}
-            options={[
-              { value: "member", label: t("Miembro") },
-              { value: "admin", label: t("Administrador") },
-              { value: "owner", label: t("Propietario") },
-            ]}
-            disabled={!isOwner}
-            required
-          />
+          <div>
+            <SelectField
+              name="role"
+              control={control}
+              label={t("Rol")}
+              options={[
+                { value: "member", label: t("Miembro") },
+                { value: "admin", label: t("Administrador") },
+                { value: "owner", label: t("Propietario") },
+              ]}
+              disabled={!isOwner || isLastOwner}
+              required
+            />
+            {isOwner && isLastOwner && (
+              <p className="hint">
+                {t(
+                  "Para cambiar tu rol, primero hacé propietario a otro miembro.",
+                )}
+              </p>
+            )}
+          </div>
         </form>
       </SectionBody>
 
