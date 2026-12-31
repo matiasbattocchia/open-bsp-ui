@@ -11,8 +11,10 @@ import {
   useInvitations,
   useAnswerInvitation,
   useCurrentAgent,
+  useCurrentAgents,
 } from "@/queries/useAgents";
 import { useOrganizationsAddresses } from "@/queries/useOrganizationsAddresses";
+import { AgentIssueCard, agentIssue } from "@/components/AgentIssue";
 import { activeIssue, ConnectionIssueCard } from "@/components/ConnectionIssue";
 import type { OrganizationAddressRow } from "@/supabase/client";
 import { useInvoices, useQuotas } from "@/queries/useBilling";
@@ -39,6 +41,7 @@ function Conversations() {
   const issues = useOrganizationsAddresses().data?.filter(
     (row) => activeIssue(row) && (!row.agent_id || row.agent_id === agent?.id),
   );
+  const failing = useCurrentAgents().data?.filter(agentIssue);
 
   const roles: Record<string, string> = {
     owner: t("Propietario"),
@@ -94,14 +97,16 @@ function Conversations() {
       <Header /> {/* height: 59 px */}
       <ChatSearch /> {/* height: 49 px */}
       <ChatFilter /> {/* height: 43 px */}
-      {/* Invitations, an unpaid invoice, quota alerts and disconnected accounts
-          head the list and scroll with it, the same gap apart as its items. */}
+      {/* Invitations, an unpaid invoice, quota alerts, disconnected accounts and
+          failing AI agents head the list and scroll with it, the same gap
+          apart as its items. */}
       <ChatList
         header={
           (!!invitations?.length ||
             !!unpaid ||
             !!alerts?.length ||
-            !!issues?.length) && (
+            !!issues?.length ||
+            !!failing?.length) && (
             <>
               {invitations?.map((invitation) => (
                 <NoticeCard
@@ -162,6 +167,20 @@ function Conversations() {
                   row={row}
                   showService
                   onClick={() => openConnection(row)}
+                />
+              ))}
+              {failing?.map((row) => (
+                <AgentIssueCard
+                  key={row.id}
+                  agent={row}
+                  showIcon
+                  onClick={() =>
+                    navigate({
+                      to: "/agents/$agentId",
+                      params: { agentId: row.id },
+                      hash: (prevHash) => prevHash!,
+                    })
+                  }
                 />
               ))}
             </>

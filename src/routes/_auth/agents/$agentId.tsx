@@ -22,6 +22,7 @@ import SelectField from "@/components/SelectField";
 import TextAreaField from "@/components/TextAreaField";
 import SectionField from "@/components/SectionField";
 import ToolsSection from "@/components/ToolsSection";
+import { AgentIssueCard, agentIssue } from "@/components/AgentIssue";
 import ApiKeyWarning from "@/components/ApiKeyWarning";
 import FormError from "@/components/FormError";
 import { agentRefusal, secretsApart, withSecrets } from "@/utils/AgentUtils";
@@ -115,6 +116,11 @@ function AgentDetail() {
         />
 
         <SectionBody>
+          {agentIssue(agent) && (
+            <div className="mb-[12px]">
+              <AgentIssueCard agent={agent} />
+            </div>
+          )}
           <form
             id="agent-form"
             onSubmit={handleSubmit((data) =>

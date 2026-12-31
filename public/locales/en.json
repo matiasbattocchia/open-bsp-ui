@@ -589,6 +589,8 @@
   "Pausado, no envía nada. Al reanudarlo, lo que no se pudo enviar en 12 horas no se reenvía.": "Paused, it sends nothing. When resumed, what could not be sent within 12 hours is not sent again.",
   "Pausado": "Paused",
   "Fallando": "Failing",
+  "No pudo contestar los últimos mensajes: su proveedor de IA devolvió un error.": "It couldn't answer the last messages: its AI provider returned an error.",
+  "Usa tu propia clave API: revisá el crédito, la clave y el modelo en tu cuenta del proveedor.": "It uses your own API key: check the credits, the key and the model in your account at the provider.",
   "Fallando desde": "Failing since",
   "Funcionando": "Working",
   "Sin entregas todavía": "No deliveries yet",

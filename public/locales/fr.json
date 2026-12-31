@@ -589,6 +589,8 @@
   "Pausado, no envía nada. Al reanudarlo, lo que no se pudo enviar en 12 horas no se reenvía.": "En pause, il n'envoie rien. À la reprise, ce qui n'a pas pu être envoyé en 12 heures n'est pas renvoyé.",
   "Pausado": "En pause",
   "Fallando": "En échec",
+  "No pudo contestar los últimos mensajes: su proveedor de IA devolvió un error.": "Il n'a pas pu répondre aux derniers messages : son fournisseur d'IA a renvoyé une erreur.",
+  "Usa tu propia clave API: revisá el crédito, la clave y el modelo en tu cuenta del proveedor.": "Il utilise votre propre clé API : vérifiez le crédit, la clé et le modèle dans votre compte chez le fournisseur.",
   "Fallando desde": "En échec depuis",
   "Funcionando": "Fonctionne",
   "Sin entregas todavía": "Aucune livraison pour l'instant",

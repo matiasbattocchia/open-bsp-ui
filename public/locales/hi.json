@@ -589,6 +589,8 @@
   "Pausado, no envía nada. Al reanudarlo, lo que no se pudo enviar en 12 horas no se reenvía.": "रुका हुआ है, कुछ नहीं भेजता। फिर से शुरू करने पर वह नहीं भेजा जाएगा जो 12 घंटे में नहीं भेजा जा सका।",
   "Pausado": "रुका हुआ",
   "Fallando": "विफल हो रहा है",
+  "No pudo contestar los últimos mensajes: su proveedor de IA devolvió un error.": "यह पिछले मैसेज का जवाब नहीं दे सका: इसके AI प्रोवाइडर ने एरर दिया।",
+  "Usa tu propia clave API: revisá el crédito, la clave y el modelo en tu cuenta del proveedor.": "यह आपकी अपनी API की का इस्तेमाल करता है: प्रोवाइडर के अपने अकाउंट में क्रेडिट, की और मॉडल जाँचें।",
   "Fallando desde": "विफल हो रहा है, कब से:",
   "Funcionando": "काम कर रहा है",
   "Sin entregas todavía": "अभी तक कोई डिलीवरी नहीं",

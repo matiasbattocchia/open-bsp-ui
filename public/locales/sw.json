@@ -589,6 +589,8 @@
   "Pausado, no envía nada. Al reanudarlo, lo que no se pudo enviar en 12 horas no se reenvía.": "Imesitishwa, haitumi chochote. Ikiendelea tena, kilichoshindwa kutumwa ndani ya saa 12 hakitumwi tena.",
   "Pausado": "Imesitishwa",
   "Fallando": "Inashindwa",
+  "No pudo contestar los últimos mensajes: su proveedor de IA devolvió un error.": "Haikuweza kujibu ujumbe wa mwisho: mtoa huduma wake wa AI alirudisha hitilafu.",
+  "Usa tu propia clave API: revisá el crédito, la clave y el modelo en tu cuenta del proveedor.": "Inatumia ufunguo wako mwenyewe wa API: angalia salio, ufunguo na modeli kwenye akaunti yako ya mtoa huduma.",
   "Fallando desde": "Inashindwa tangu",
   "Funcionando": "Inafanya kazi",
   "Sin entregas todavía": "Bado hakuna uwasilishaji",
