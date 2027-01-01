@@ -1,4 +1,4 @@
-import { supabase } from "@/supabase/client";
+import { signOut } from "@/supabase/client";
 import Avatar from "./Avatar";
 import useBoundStore from "@/stores/useBoundStore";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -194,8 +194,7 @@ export default function Menu() {
                 label: t("Cerrar sesión"),
                 icon: <LogOut className="w-[16px] h-[16px]" />,
                 onClick: () => {
-                  // This device only: the default signs out all of them.
-                  void supabase.auth.signOut({ scope: "local" });
+                  signOut().catch(console.error);
                   resetAuthorizedCache().catch(console.error);
                 },
               },

@@ -2,6 +2,7 @@ import {
   createClient,
   type FunctionInvokeOptions,
   FunctionsHttpError,
+  type Session,
 } from "@supabase/supabase-js";
 import useBoundStore from "@/stores/useBoundStore";
 import type { Database } from "./types/database_types";
@@ -28,6 +29,10 @@ export * from "./types/database_types";
 // Supabase client (UI-only)
 //===================================
 
+/** Where the browser keeps the session: the client's own default, which
+ * `signOut` needs to know. */
+const SESSION_KEY = `sb-${new URL(import.meta.env.VITE_SUPABASE_URL!).hostname.split(".")[0]}-auth-token`;
+
 export const supabase = createClient<Database>(
   import.meta.env.VITE_SUPABASE_URL!,
   import.meta.env.VITE_SUPABASE_ANON_KEY!,
@@ -35,6 +40,7 @@ export const supabase = createClient<Database>(
     auth: {
       flowType: "pkce",
       detectSessionInUrl: true,
+      storageKey: SESSION_KEY,
     },
     global: {
       fetch: async (input, init) => {
@@ -63,6 +69,20 @@ function isRefusedForNow(
     url.includes("/auth/v1/token?grant_type=refresh_token") &&
     (status === 429 || status >= 500)
   );
+}
+
+/**
+ * Signs out of this device only: the client's default signs out all of them.
+ * The session leaves the browser first, and then the server is told. The client
+ * does it the other way around, and stays signed in if the server fails.
+ */
+export async function signOut(): Promise<void> {
+  const stored = localStorage.getItem(SESSION_KEY);
+  localStorage.removeItem(SESSION_KEY);
+  await supabase.auth.signOut({ scope: "local" });
+
+  const session = JSON.parse(stored ?? "null") as Session | null;
+  if (session) await supabase.auth.admin.signOut(session.access_token, "local");
 }
 
 /**
