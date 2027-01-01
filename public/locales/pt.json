@@ -856,5 +856,6 @@
   "Telegram no puede mandar el código de esta cuenta. Vinculala con el código QR.": "O Telegram não pode enviar o código desta conta. Vincule-a com o código QR.",
   "Se cerró la sesión desde la app de Telegram.": "A sessão foi encerrada pelo app do Telegram.",
   "Telegram bloqueó la cuenta.": "O Telegram baniu a conta.",
-  "Telegram congeló la cuenta: recibe mensajes, pero no puede mandar. La app de Telegram dice por qué.": "O Telegram congelou a conta: ela recebe mensagens, mas não pode enviar. O app do Telegram diz por quê."
+  "Telegram congeló la cuenta: recibe mensajes, pero no puede mandar. La app de Telegram dice por qué.": "O Telegram congelou a conta: ela recebe mensagens, mas não pode enviar. O app do Telegram diz por quê.",
+  "El servidor tarda en responder. Revisá tu conexión a internet o probá de nuevo en un momento.": "O servidor está demorando para responder. Verifique sua conexão com a internet ou tente novamente em instantes."
 }

@@ -856,5 +856,6 @@
   "Telegram no puede mandar el código de esta cuenta. Vinculala con el código QR.": "Telegram इस अकाउंट का कोड नहीं भेज सकता। इसे QR कोड से लिंक करें।",
   "Se cerró la sesión desde la app de Telegram.": "Telegram ऐप से सेशन बंद किया गया।",
   "Telegram bloqueó la cuenta.": "Telegram ने अकाउंट बैन कर दिया।",
-  "Telegram congeló la cuenta: recibe mensajes, pero no puede mandar. La app de Telegram dice por qué.": "Telegram ने अकाउंट फ़्रीज़ कर दिया है: इसमें मैसेज आते हैं, लेकिन यह भेज नहीं सकता। इसका कारण Telegram ऐप में दिखता है।"
+  "Telegram congeló la cuenta: recibe mensajes, pero no puede mandar. La app de Telegram dice por qué.": "Telegram ने अकाउंट फ़्रीज़ कर दिया है: इसमें मैसेज आते हैं, लेकिन यह भेज नहीं सकता। इसका कारण Telegram ऐप में दिखता है।",
+  "El servidor tarda en responder. Revisá tu conexión a internet o probá de nuevo en un momento.": "सर्वर जवाब देने में समय ले रहा है। अपना इंटरनेट कनेक्शन जाँचें या थोड़ी देर बाद फिर से कोशिश करें।"
 }

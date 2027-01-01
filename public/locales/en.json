@@ -856,5 +856,6 @@
   "Telegram no puede mandar el código de esta cuenta. Vinculala con el código QR.": "Telegram can't send this account's code. Link it with the QR code.",
   "Se cerró la sesión desde la app de Telegram.": "The session was closed from the Telegram app.",
   "Telegram bloqueó la cuenta.": "Telegram banned the account.",
-  "Telegram congeló la cuenta: recibe mensajes, pero no puede mandar. La app de Telegram dice por qué.": "Telegram froze the account: it receives messages but can't send. The Telegram app says why."
+  "Telegram congeló la cuenta: recibe mensajes, pero no puede mandar. La app de Telegram dice por qué.": "Telegram froze the account: it receives messages but can't send. The Telegram app says why.",
+  "El servidor tarda en responder. Revisá tu conexión a internet o probá de nuevo en un momento.": "The server is slow to respond. Check your internet connection or try again in a moment."
 }
