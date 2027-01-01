@@ -6,6 +6,7 @@ import SectionItem from "@/components/SectionItem";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import Avatar from "@/components/Avatar";
+import { agentIssue } from "@/components/AgentIssue";
 import type { JSX } from "react";
 
 export const Route = createFileRoute("/_auth/agents/")({
@@ -51,7 +52,11 @@ function ListAgents() {
             <SectionItem
               key={agent.id}
               title={agent.name}
-              description={modeLabels[agent.extra?.mode || ""]}
+              description={
+                agentIssue(agent)
+                  ? t("Fallando")
+                  : modeLabels[agent.extra?.mode || ""]
+              }
               aside={
                 <Avatar
                   src={agent.picture}

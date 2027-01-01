@@ -1,7 +1,6 @@
 import { useTranslation } from "@/hooks/useTranslation";
 import { LinkButton } from "@/components/LinkButton";
 import { useCurrentOrganization } from "@/queries/useOrganizations";
-import { MessageSquarePlus } from "lucide-react";
 
 export default function Header() {
   const { data: org } = useCurrentOrganization();
@@ -22,7 +21,9 @@ export default function Header() {
           title={t("Nueva conversación")}
           solid
         >
-          <MessageSquarePlus className="w-[24px] h-[24px]" />
+          <svg className="w-[24px] h-[24px]">
+            <use href="/icons.svg#new-chat" />
+          </svg>
         </LinkButton>
       </div>
     </div>

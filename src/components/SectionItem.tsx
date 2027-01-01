@@ -5,6 +5,7 @@ export default function SectionItem({
   description,
   aside,
   onClick,
+  href,
   className,
   disabled,
   disabledReason,
@@ -13,6 +14,8 @@ export default function SectionItem({
   description?: ReactNode;
   aside?: ReactNode;
   onClick?: () => void;
+  /** Where it leads outside the app, in place of onClick. */
+  href?: string;
   className?: string;
   disabled?: boolean;
   disabledReason?: string;
@@ -22,18 +25,21 @@ export default function SectionItem({
     typeof title === "string"
       ? title + (isDisabled ? " - " + disabledReason : "")
       : undefined;
+  const Item = href ? "a" : "div";
 
   return (
-    <div
+    <Item
       title={tooltip}
       className={
         `h-[72px] flex rounded-xl group ${className || ""} ` +
-        (onClick && !isDisabled
+        ((onClick || href) && !isDisabled
           ? " cursor-pointer hover:bg-accent hover:[--surface:var(--color-accent)]"
           : "") +
         (isDisabled ? " opacity-50 grayscale" : "")
       }
       onClick={isDisabled ? undefined : onClick}
+      {...(href &&
+        !isDisabled && { href, target: "_blank", rel: "noreferrer" })}
     >
       {/* Left Pane: Avatar/Icon */}
       <div className="pl-[10px] pr-[15px] flex items-center">{aside}</div>
@@ -56,6 +62,6 @@ export default function SectionItem({
           </div>
         )}
       </div>
-    </div>
+    </Item>
   );
 }

@@ -297,6 +297,12 @@ export type ConversationExtra = {
   pinned?: string;
   muted?: boolean;
   /**
+   * A group's, as its bridge says: whether only its admins may write in it,
+   * and whether the account is one of them.
+   */
+  announce?: boolean;
+  admin?: boolean;
+  /**
    * A member-defined room (`type` = 'direct') with more than two people —
    * Slack's mpim. The arity a mirror service's opaque channel id cannot show;
    * only ever written true, absent means 1:1. `local` never writes it: a
@@ -515,6 +521,15 @@ export type HumanAgentExtra = {
     /** created_at of the last message their inbox read here. */
     inbox_cursor?: string;
   };
+};
+
+/**
+ * agents.issue: an AI agent on its own provider key that its provider fails.
+ * Fewer than three failures warn of nothing.
+ */
+export type AgentIssue = {
+  failures: number; // in a row
+  error: string; // the last one's, in the provider's words
 };
 
 export type AIAgentExtra = {

@@ -67,6 +67,26 @@ export function balanceDue(invoice: Invoice) {
   return Math.max(0, Math.round((invoice.subtotal - paid) * 100) / 100);
 }
 
+/** What the organization owes in all: its unpaid invoices. */
+export function outstanding(invoices: Invoice[]) {
+  return invoices
+    .filter((invoice) => invoice.status === "issued")
+    .reduce((sum, invoice) => sum + balanceDue(invoice), 0);
+}
+
+/** Whether its payment is on its way: nobody has to pay it by hand. */
+export function isBeingCharged(invoice: Invoice) {
+  return invoice.status === "issued" && !invoice.awaits_payment;
+}
+
+/** The invoice to ask its owners for: of theirs to pay, the first to expire. */
+export function invoiceToPay(invoices: Invoice[]) {
+  return invoices
+    .filter((invoice) => invoice.awaits_payment)
+    .sort((a, b) => a.due_on.localeCompare(b.due_on))
+    .at(0);
+}
+
 export function invoiceStatus(invoice: Invoice, t: Translate) {
   switch (invoice.status) {
     case "paid":
@@ -74,22 +94,31 @@ export function invoiceStatus(invoice: Invoice, t: Translate) {
     case "void":
       return t("Anulada");
     default:
-      return t("Pendiente de pago");
+      return isBeingCharged(invoice)
+        ? t("Cobro en curso")
+        : t("Pendiente de pago");
   }
 }
 
-/** The plan first, its discount under it, then what was used past it. */
-export function sortedItems(invoice: Invoice) {
+/**
+ * The newest period first, and in each the plan, its discount under it, then
+ * extra use: an upgrade's invoice has the new plan over what it settles.
+ */
+export function sortedItems(invoice: Pick<Invoice, "invoices_items">) {
   const order = ["plan", "discount", "overage", "credit"];
   return [...invoice.invoices_items].sort(
-    (a, b) => order.indexOf(a.type) - order.indexOf(b.type),
+    (a, b) =>
+      (b.period_start ?? "").localeCompare(a.period_start ?? "") ||
+      order.indexOf(a.type) - order.indexOf(b.type),
   );
 }
 
 export function itemTitle(item: Item, t: Translate) {
   if (item.type === "plan") return `${t("Plan")} ${planName(item.plan_id!)}`;
   if (item.type === "discount") return t("Bonificación");
-  if (item.type === "credit") return t("Crédito");
+  if (item.type === "credit") {
+    return `${t("Días sin usar de")} ${planName(item.plan_id!)}`;
+  }
   switch (item.product_id) {
     case "messages":
       return t("Mensajes adicionales");
@@ -133,8 +162,14 @@ export function paymentMethod(method: string | null, t: Translate) {
       return t("Transferencia bancaria");
     case "card":
       return t("Tarjeta");
-    case "paddle":
-      return "Paddle";
+    case "paypal":
+      return "PayPal";
+    case "apple_pay":
+      return "Apple Pay";
+    case "google_pay":
+      return "Google Pay";
+    case "pix":
+      return "Pix";
     default:
       return method ?? t("Pago");
   }

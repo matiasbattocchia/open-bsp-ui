@@ -11,11 +11,15 @@ import {
   useInvitations,
   useAnswerInvitation,
   useCurrentAgent,
+  useCurrentAgents,
 } from "@/queries/useAgents";
 import { useOrganizationsAddresses } from "@/queries/useOrganizationsAddresses";
+import { AgentIssueCard, agentIssue } from "@/components/AgentIssue";
 import { activeIssue, ConnectionIssueCard } from "@/components/ConnectionIssue";
 import type { OrganizationAddressRow } from "@/supabase/client";
-import { useQuotas } from "@/queries/useBilling";
+import { useInvoices, useQuotas } from "@/queries/useBilling";
+import { invoiceToPay } from "@/components/billing/invoice";
+import UnpaidInvoiceCard from "@/components/billing/UnpaidInvoiceCard";
 import QuotaAlert from "@/components/usage/QuotaAlert";
 import { quotaStatus } from "@/components/usage/quota";
 
@@ -28,6 +32,7 @@ function Conversations() {
   const { data: invitations } = useInvitations();
   const answerInvitation = useAnswerInvitation();
   const navigate = useNavigate();
+  const unpaid = invoiceToPay(useInvoices().data ?? []);
   const alerts = useQuotas()?.filter((q) => quotaStatus(q) !== "ok");
   const { data: agent } = useCurrentAgent();
   // Accounts the service disconnected: the organization's, which everyone
@@ -36,6 +41,7 @@ function Conversations() {
   const issues = useOrganizationsAddresses().data?.filter(
     (row) => activeIssue(row) && (!row.agent_id || row.agent_id === agent?.id),
   );
+  const failing = useCurrentAgents().data?.filter(agentIssue);
 
   const roles: Record<string, string> = {
     owner: t("Propietario"),
@@ -91,11 +97,16 @@ function Conversations() {
       <Header /> {/* height: 59 px */}
       <ChatSearch /> {/* height: 49 px */}
       <ChatFilter /> {/* height: 43 px */}
-      {/* Invitations, quota alerts and disconnected accounts head the list
-          and scroll with it, the same gap apart as its items. */}
+      {/* Invitations, an unpaid invoice, quota alerts, disconnected accounts and
+          failing AI agents head the list and scroll with it, the same gap
+          apart as its items. */}
       <ChatList
         header={
-          (!!invitations?.length || !!alerts?.length || !!issues?.length) && (
+          (!!invitations?.length ||
+            !!unpaid ||
+            !!alerts?.length ||
+            !!issues?.length ||
+            !!failing?.length) && (
             <>
               {invitations?.map((invitation) => (
                 <NoticeCard
@@ -136,6 +147,7 @@ function Conversations() {
                   </p>
                 </NoticeCard>
               ))}
+              {unpaid && <UnpaidInvoiceCard invoice={unpaid} />}
               {alerts?.map((quota) => (
                 <QuotaAlert
                   key={quota.id}
@@ -155,6 +167,20 @@ function Conversations() {
                   row={row}
                   showService
                   onClick={() => openConnection(row)}
+                />
+              ))}
+              {failing?.map((row) => (
+                <AgentIssueCard
+                  key={row.id}
+                  agent={row}
+                  showIcon
+                  onClick={() =>
+                    navigate({
+                      to: "/agents/$agentId",
+                      params: { agentId: row.id },
+                      hash: (prevHash) => prevHash!,
+                    })
+                  }
                 />
               ))}
             </>

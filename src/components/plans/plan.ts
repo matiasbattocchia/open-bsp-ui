@@ -33,7 +33,7 @@ export function planName(id: string) {
 
 /**
  * A plan's price as the usage pages show figures: the amount, then its period
- * apart ("$5", "/ mes") so it can be set in a quieter style. Whole prices
+ * apart ("$9", "/ mes") so it can be set in a quieter style. Whole prices
  * carry no cents.
  */
 export function planPrice(

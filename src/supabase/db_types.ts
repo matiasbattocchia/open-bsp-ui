@@ -13,6 +13,8 @@ export type Database = {
         Row: {
           country: string | null
           created_at: string
+          dodo_customer_id: string | null
+          dodo_subscription_id: string | null
           email: string | null
           name: string
           organization_id: string
@@ -23,6 +25,8 @@ export type Database = {
         Insert: {
           country?: string | null
           created_at?: string
+          dodo_customer_id?: string | null
+          dodo_subscription_id?: string | null
           email?: string | null
           name: string
           organization_id: string
@@ -32,6 +36,8 @@ export type Database = {
         Update: {
           country?: string | null
           created_at?: string
+          dodo_customer_id?: string | null
+          dodo_subscription_id?: string | null
           email?: string | null
           name?: string
           organization_id?: string
@@ -84,6 +90,79 @@ export type Database = {
               "interval",
               "period",
             ]
+          },
+        ]
+      }
+      checkouts: {
+        Row: {
+          agent_id: string | null
+          amount: number
+          completed_at: string | null
+          counted: Json | null
+          created_at: string
+          currency: string
+          id: string
+          invoice_id: string | null
+          items: Json | null
+          organization_id: string
+          period_end: string | null
+          period_start: string | null
+          plan_id: string | null
+          price: number | null
+          quoted_at: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          agent_id?: string | null
+          amount: number
+          completed_at?: string | null
+          counted?: Json | null
+          created_at?: string
+          currency: string
+          id?: string
+          invoice_id?: string | null
+          items?: Json | null
+          organization_id: string
+          period_end?: string | null
+          period_start?: string | null
+          plan_id?: string | null
+          price?: number | null
+          quoted_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          agent_id?: string | null
+          amount?: number
+          completed_at?: string | null
+          counted?: Json | null
+          created_at?: string
+          currency?: string
+          id?: string
+          invoice_id?: string | null
+          items?: Json | null
+          organization_id?: string
+          period_end?: string | null
+          period_start?: string | null
+          plan_id?: string | null
+          price?: number | null
+          quoted_at?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "checkouts_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "checkouts_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -179,9 +258,11 @@ export type Database = {
           bill_to_tax_id: string | null
           created_at: string
           currency: string
+          due_on: string
+          ended_plan_id: string | null
           id: string
-          issued_at: string | null
-          number: number | null
+          issued_at: string
+          number: number
           organization_id: string
           period_end: string | null
           period_start: string | null
@@ -190,17 +271,21 @@ export type Database = {
           subscription_change_id: string | null
           subtotal: number
           updated_at: string
+          awaits_payment: boolean | null
+          is_replaceable: boolean | null
         }
-        ComputedFields: never
+        ComputedFields: "awaits_payment" | "is_replaceable"
         Insert: {
           bill_to_country?: string | null
           bill_to_name?: string | null
           bill_to_tax_id?: string | null
           created_at?: string
           currency?: string
+          due_on?: string
+          ended_plan_id?: string | null
           id?: string
-          issued_at?: string | null
-          number?: number | null
+          issued_at?: string
+          number: number
           organization_id: string
           period_end?: string | null
           period_start?: string | null
@@ -216,9 +301,11 @@ export type Database = {
           bill_to_tax_id?: string | null
           created_at?: string
           currency?: string
+          due_on?: string
+          ended_plan_id?: string | null
           id?: string
-          issued_at?: string | null
-          number?: number | null
+          issued_at?: string
+          number?: number
           organization_id?: string
           period_end?: string | null
           period_start?: string | null
@@ -229,6 +316,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "invoices_ended_plan_id_fkey"
+            columns: ["ended_plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "invoices_replaced_by_fkey"
             columns: ["replaced_by"]
@@ -332,6 +426,36 @@ export type Database = {
             columns: ["product_id"]
             isOneToOne: false
             referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      invoices_notices: {
+        Row: {
+          created_at: string
+          due_on: string
+          invoice_id: string
+          kind: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          due_on: string
+          invoice_id: string
+          kind: string
+        }
+        Update: {
+          created_at?: string
+          due_on?: string
+          invoice_id?: string
+          kind?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoices_notices_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
             referencedColumns: ["id"]
           },
         ]
@@ -554,6 +678,7 @@ export type Database = {
           agent_id: string | null
           amount: number
           applied_at: string | null
+          checkout_id: string | null
           created_at: string
           effective_at: string
           from_plan_id: string | null
@@ -568,6 +693,7 @@ export type Database = {
           agent_id?: string | null
           amount?: number
           applied_at?: string | null
+          checkout_id?: string | null
           created_at?: string
           effective_at: string
           from_plan_id?: string | null
@@ -581,6 +707,7 @@ export type Database = {
           agent_id?: string | null
           amount?: number
           applied_at?: string | null
+          checkout_id?: string | null
           created_at?: string
           effective_at?: string
           from_plan_id?: string | null
@@ -591,6 +718,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "subscription_changes_checkout_id_fkey"
+            columns: ["checkout_id"]
+            isOneToOne: false
+            referencedRelation: "checkouts"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "subscription_changes_from_plan_id_fkey"
             columns: ["from_plan_id"]
@@ -767,10 +901,19 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      apply_discounts: { Args: { _invoice_id: string }; Returns: undefined }
+      apply_due_dates: { Args: Record<PropertyKey, never>; Returns: number }
       apply_subscription_changes: {
         Args: { _organization_id?: string }
         Returns: number
+      }
+      awaits_payment: {
+        Args: {
+          _invoice: Omit<
+            Database["billing"]["Tables"]["invoices"]["Row"],
+            Database["billing"]["Tables"]["invoices"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
       }
       check_limit: {
         Args: {
@@ -780,11 +923,38 @@ export type Database = {
         }
         Returns: boolean
       }
+      collections: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          currency: string
+          dodo_subscription_id: string
+          due: number
+          external_id: string
+          invoice_id: string
+          number: number
+          organization_id: string
+          payment_id: string
+          tried_at: string
+        }[]
+      }
+      complete_checkout: {
+        Args: {
+          _account: Json
+          _checkout_id: string
+          _method: string
+          _payment_id: string
+        }
+        Returns: boolean
+      }
       cycle_end: {
         Args: { "": Database["billing"]["Tables"]["subscriptions"]["Row"] }
         Returns: {
           error: true
         } & "the function billing.cycle_end with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache"
+      }
+      cycle_lines: {
+        Args: { _cycle_end: string; _organization_id: string }
+        Returns: Json
       }
       cycle_start: {
         Args: { "": Database["billing"]["Tables"]["subscriptions"]["Row"] }
@@ -796,28 +966,61 @@ export type Database = {
         Args: { _anchor: string; _cycles?: number; _on: string }
         Returns: string
       }
-      draft_change_invoice: { Args: { _change_id: string }; Returns: string }
-      draft_cycle_invoice: {
+      discounted: {
+        Args: { _lines: Json; _organization_id: string }
+        Returns: Json
+      }
+      ensure_account: { Args: { _organization_id: string }; Returns: undefined }
+      is_replaceable: {
+        Args: {
+          _invoice: Omit<
+            Database["billing"]["Tables"]["invoices"]["Row"],
+            Database["billing"]["Tables"]["invoices"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
+      }
+      issue_change_invoice: {
+        Args: {
+          _change_id: string
+          _items: Json
+          _period_end: string
+          _period_start: string
+        }
+        Returns: string
+      }
+      issue_cycle_invoice: {
         Args: { _cycle_end: string; _organization_id: string }
         Returns: string
       }
-      draft_cycle_invoices: {
-        Args: Record<PropertyKey, never>
+      issue_cycle_invoices: {
+        Args: { _organization_id?: string }
         Returns: number
       }
-      ensure_account: { Args: { _organization_id: string }; Returns: undefined }
-      invoice_discounts: {
-        Args: { _invoice_id: string }
-        Returns: {
-          amount: number
-          description: string
-          discount_id: string
-          period_end: string
-          period_start: string
-          plan_id: string
-          quantity: number
-          unit_price: number
-        }[]
+      issue_invoice: {
+        Args: {
+          _lines: Json
+          _organization_id: string
+          _period_end: string
+          _period_start: string
+          _subscription_change_id: string
+        }
+        Returns: string
+      }
+      lines_until: {
+        Args: { _day: string; _invoice_id: string }
+        Returns: Json
+      }
+      notify_due_invoices: { Args: Record<PropertyKey, never>; Returns: number }
+      overage_lines: {
+        Args: {
+          _end: string
+          _organization_id: string
+          _plan_id: string
+          _start: string
+          _until: string
+        }
+        Returns: Json
       }
       plan_at: {
         Args: { _at: string; _organization_id: string }
@@ -832,6 +1035,25 @@ export type Database = {
         Args: { _organization_id: string; _product_id: string }
         Returns: number
       }
+      replace_invoice: {
+        Args: { _invoice_id: string; _lines: Json }
+        Returns: string
+      }
+      restart_usage: {
+        Args: { _counted: Json; _organization_id: string; _start: string }
+        Returns: undefined
+      }
+      undiscounted_lines: { Args: { _invoice_id: string }; Returns: Json }
+      upcoming_invoice: {
+        Args: { _organization_id: string }
+        Returns: {
+          currency: string
+          items: Json
+          period_end: string
+          period_start: string
+          subtotal: number
+        }[]
+      }
       update_usage: {
         Args: {
           _organization_id: string
@@ -839,6 +1061,19 @@ export type Database = {
           _quantity?: number
         }
         Returns: undefined
+      }
+      upgrade_invoice: {
+        Args: { _organization_id: string; _plan_id: string }
+        Returns: {
+          blocked: string
+          counted: Json
+          currency: string
+          items: Json
+          period_end: string
+          period_start: string
+          quoted_at: string
+          subtotal: number
+        }[]
       }
     }
     Enums: {
@@ -850,12 +1085,35 @@ export type Database = {
   }
   public: {
     Tables: {
+      agent_calls: {
+        Row: {
+          attempts: number
+          called_at: string
+          message_id: string
+          request_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          called_at?: string
+          message_id: string
+          request_id: number
+        }
+        Update: {
+          attempts?: number
+          called_at?: string
+          message_id?: string
+          request_id?: number
+        }
+        Relationships: []
+      }
       agents: {
         Row: {
           created_at: string
           deleted_at: string | null
           extra: Json | null
           id: string
+          issue: Json | null
           name: string
           organization_id: string
           picture: string | null
@@ -872,6 +1130,7 @@ export type Database = {
           deleted_at?: string | null
           extra?: Json | null
           id?: string
+          issue?: Json | null
           name: string
           organization_id: string
           picture?: string | null
@@ -886,6 +1145,7 @@ export type Database = {
           deleted_at?: string | null
           extra?: Json | null
           id?: string
+          issue?: Json | null
           name?: string
           organization_id?: string
           picture?: string | null
@@ -1949,6 +2209,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      call_agent: { Args: { message: Json }; Returns: number }
       campaign_message_content: {
         Args: {
           campaign: Omit<
@@ -2113,6 +2374,10 @@ export type Database = {
       reap_data: { Args: { budget?: number }; Returns: number }
       recipient_address: { Args: { typed: string }; Returns: string }
       reject_invitation: { Args: { invitation_id: string }; Returns: undefined }
+      retry_agent_calls: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       rotate_webhook_secret: { Args: { webhook_id: string }; Returns: string }
       run_campaign: {
         Args: {

@@ -21,14 +21,13 @@ import {
 import ServiceIcon from "./ServiceIcon";
 import ItemActions from "./ItemActions";
 import dayjs from "dayjs";
-import "dayjs/locale/es";
-import "dayjs/locale/pt";
 import localizedFormat from "dayjs/plugin/localizedFormat";
 dayjs.extend(localizedFormat);
 import { TickContext } from "@/contexts/useTick";
 import { useTranslation } from "@/hooks/useTranslation";
 import { AtSign, ExternalLink } from "lucide-react";
 import {
+  blankCommentLabel,
   bundleLabel,
   bundleMedia,
   bundleText,
@@ -633,10 +632,13 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
                                 whatsappToMarkdown(preview.content.text),
                               )
                             : preview.content.data.name
-                          : preview.content.text !== undefined
-                            ? plainText(preview.content.text)
-                            : (interactiveText(preview.content) ??
-                              JSON.stringify(preview.content.data)))}
+                          : preview.content.kind === "comment" &&
+                              !preview.content.text
+                            ? blankCommentLabel(t)
+                            : preview.content.text !== undefined
+                              ? plainText(preview.content.text)
+                              : (interactiveText(preview.content) ??
+                                JSON.stringify(preview.content.data)))}
                       {(preview?.content.type === "file" ||
                         preview?.content.type === "parts" ||
                         (preview?.content.type === "data" &&

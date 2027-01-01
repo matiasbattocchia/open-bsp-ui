@@ -2,6 +2,7 @@ import type { StateCreator } from "zustand";
 import type { User } from "@supabase/supabase-js";
 import type { AppState } from "./useBoundStore";
 import { idNow } from "./chatSlice";
+import { type Language, LANGUAGES } from "@/i18n/translations";
 import type { ChatType } from "@/utils/chatTypes";
 import dayjs from "dayjs";
 import {
@@ -69,10 +70,6 @@ export type TemplateDraft = {
   headVarValues: string[];
 };
 
-export type Language = "es" | "en" | "pt" | "sw" | "fr";
-
-const SUPPORTED_LANGUAGES: Language[] = ["es", "en", "pt", "sw", "fr"];
-
 export function detectDefaultLanguage(): Language {
   const candidates =
     typeof navigator !== "undefined"
@@ -80,8 +77,8 @@ export function detectDefaultLanguage(): Language {
       : [];
 
   for (const tag of candidates) {
-    const base = tag.toLowerCase().split("-")[0] as Language;
-    if (SUPPORTED_LANGUAGES.includes(base)) return base;
+    const base = tag.toLowerCase().split("-")[0];
+    if (base in LANGUAGES) return base as Language;
   }
 
   return "en";

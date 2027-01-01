@@ -2,6 +2,7 @@ import { supabase } from "@/supabase/client";
 import Avatar from "./Avatar";
 import useBoundStore from "@/stores/useBoundStore";
 import { useTranslation } from "@/hooks/useTranslation";
+import { type Language, LANGUAGES } from "@/i18n/translations";
 import {
   LogOut,
   Settings,
@@ -13,6 +14,7 @@ import {
   Languages,
   Plus,
   NotebookTabs,
+  CircleQuestionMark,
 } from "lucide-react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { LinkButton } from "./LinkButton";
@@ -117,6 +119,16 @@ export default function Menu() {
 
       {/* Lower section */}
       <div className="flex flex-col items-center">
+        {/* Help button */}
+        <LinkButton
+          to="/help"
+          title={t("Ayuda")}
+          isActive={pathname.startsWith("/help")}
+          className="mt-[10px]"
+        >
+          <CircleQuestionMark className="w-[20px] h-[20px] stroke-[2]" />
+        </LinkButton>
+
         {/* Settings button */}
         <LinkButton
           to="/settings"
@@ -139,7 +151,7 @@ export default function Menu() {
               {
                 key: "orgs",
                 type: "group",
-                label: "Organizaciones",
+                label: t("Organizaciones"),
                 children: [
                   ...(organizations?.map((org) => ({
                     key: org.id,
@@ -166,23 +178,15 @@ export default function Menu() {
                 key: "lang",
                 label: t("Idioma"),
                 icon: <Languages className="w-[16px] h-[16px]" />,
-                children: (["es", "en", "pt", "sw", "fr"] as const).map(
-                  (lang) => ({
-                    key: lang,
-                    label: {
-                      es: "Español",
-                      en: "English",
-                      pt: "Português",
-                      sw: "Kiswahili",
-                      fr: "Français",
-                    }[lang],
-                    className:
-                      lang === currentLanguage
-                        ? "ant-dropdown-menu-item-selected"
-                        : "",
-                    onClick: () => setCurrentLanguage(lang),
-                  }),
-                ),
+                children: Object.entries(LANGUAGES).map(([lang, name]) => ({
+                  key: lang,
+                  label: name,
+                  className:
+                    lang === currentLanguage
+                      ? "ant-dropdown-menu-item-selected"
+                      : "",
+                  onClick: () => setCurrentLanguage(lang as Language),
+                })),
               },
               { type: "divider" },
               {

@@ -128,7 +128,8 @@ export default function OrganizationFields({
           <p className="hint">
             {t(
               "Pasados estos días se borran los mensajes, sus archivos, las conversaciones que quedan vacías y los registros.",
-            )}
+            )}{" "}
+            {t("Menos días ocupan menos almacenamiento.")}
           </p>
         )}
       </label>

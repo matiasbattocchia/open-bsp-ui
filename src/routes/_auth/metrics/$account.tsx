@@ -1,8 +1,6 @@
 import { useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import dayjs from "dayjs";
-import "dayjs/locale/es";
-import "dayjs/locale/pt";
 import SectionHeader from "@/components/SectionHeader";
 import SectionBody from "@/components/SectionBody";
 import PillToggle from "@/components/PillToggle";

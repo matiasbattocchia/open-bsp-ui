@@ -20,13 +20,12 @@ import {
 import { type FileDraft } from "@/stores/chatSlice";
 import {
   type Draft,
+  isAdminsOnly,
   type MessageInsert,
   type MessageRow,
   type TemplateMessage,
 } from "@/supabase/client";
 import { TickContext } from "@/contexts/useTick";
-import "dayjs/locale/es";
-import "dayjs/locale/pt";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useCurrentAgent } from "@/queries/useAgents";
 import {
@@ -173,10 +172,7 @@ export default function ChatFooter() {
   // A comment is answered in public, under it, whatever the window. In a
   // publication, anything written is a comment: on the post, or under one.
   const comment =
-    replyTo?.message.content.type === "data" &&
-    replyTo.message.content.kind === "comment"
-      ? { ...replyTo.message, content: replyTo.message.content }
-      : undefined;
+    replyTo?.message.content.kind === "comment" ? replyTo.message : undefined;
   const inPublication = conv?.type === "publication";
   const publication = usePublication(conv);
   const editingPost = inPublication && !!editing && !!postOf([editing]);
@@ -206,7 +202,8 @@ export default function ChatFooter() {
   // Templates count too: at the messages cap nothing more goes out, whatever
   // the window.
   const quotaReached = useQuotaReached("messages");
-  const canSend = inCSWindow && !quotaReached && !story;
+  const adminsOnly = isAdminsOnly(conv);
+  const canSend = inCSWindow && !quotaReached && !story && !adminsOnly;
   const refreshUsage = useRefreshUsage();
   // Past the service's limit the database refuses the message: it has to go
   // out as several.
@@ -229,8 +226,9 @@ export default function ChatFooter() {
   };
 
   // A locked input leads to what unlocks it: the messages usage at the cap,
-  // a template once WhatsApp's window closed.
+  // a template once WhatsApp's window closed. Only its admins unlock a group.
   const onLockedClick = () => {
+    if (adminsOnly) return;
     if (quotaReached) {
       void navigate({
         to: "/usage/$productId",
@@ -844,27 +842,29 @@ export default function ChatFooter() {
                     }}
                     onClick={onLockedClick}
                     title={
-                      quotaReached
-                        ? t(
-                            "No se envían más mensajes; los recibidos siguen llegando.",
-                          )
-                        : privately
+                      adminsOnly
+                        ? t("Tu cuenta no es administradora de este grupo.")
+                        : quotaReached
                           ? t(
-                              "Instagram permite un mensaje privado por comentario, dentro de los 7 días. Para responder en público, responde al comentario.",
+                              "No se envían más mensajes; los recibidos siguen llegando.",
                             )
-                          : inCSWindow
-                            ? undefined
-                            : conv.service === "whatsapp"
-                              ? t(
-                                  "WhatsApp cierra la conversación a las 24 horas del último mensaje recibido. Para abrir la conversación debes utilizar una plantilla.",
-                                )
-                              : conv.service === "tiktok"
+                          : privately
+                            ? t(
+                                "Instagram permite un mensaje privado por comentario, dentro de los 7 días. Para responder en público, responde al comentario.",
+                              )
+                            : inCSWindow
+                              ? undefined
+                              : conv.service === "whatsapp"
                                 ? t(
-                                    "La conversación se cerró 48 horas después del último mensaje del contacto. Esperá a que te escriba de nuevo para responder.",
+                                    "WhatsApp cierra la conversación a las 24 horas del último mensaje recibido. Para abrir la conversación debes utilizar una plantilla.",
                                   )
-                                : t(
-                                    "La conversación se cerró 24 horas después del último mensaje del contacto. Esperá a que te escriba de nuevo para responder.",
-                                  )
+                                : conv.service === "tiktok"
+                                  ? t(
+                                      "La conversación se cerró 48 horas después del último mensaje del contacto. Esperá a que te escriba de nuevo para responder.",
+                                    )
+                                  : t(
+                                      "La conversación se cerró 24 horas después del último mensaje del contacto. Esperá a que te escriba de nuevo para responder.",
+                                    )
                     }
                   />
                   {(!message || !canSend) && (
@@ -877,7 +877,11 @@ export default function ChatFooter() {
                         canSend ? editableDiv.current?.focus() : onLockedClick()
                       }
                     >
-                      {quotaReached ? (
+                      {adminsOnly ? (
+                        <span>
+                          {t("Solo los administradores pueden enviar mensajes")}
+                        </span>
+                      ) : quotaReached ? (
                         <>
                           <span className="lg:hidden">
                             {t("Límite de mensajes alcanzado")}

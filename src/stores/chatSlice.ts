@@ -48,7 +48,9 @@ export function isScheduled(message: MessageRow) {
  * the rule _shared/chat.ts holds on the server: a contact's comment, filed in
  * its post's publication, is read in their direct conversation too, and so is
  * the account's answer under it. Others' comments stay out: Bob's reply under
- * Ana's comment is read in Bob's chat, quoting Ana's.
+ * Ana's comment is read in Bob's chat, quoting Ana's. The account's like
+ * goes with its comment too, but only here: the server's readers take what the
+ * account sent after a comment as its answer, which a like is not.
  *
  * `messages` is the store's map, copied by the caller; the chats' own maps are
  * copied here before they change.
@@ -71,12 +73,12 @@ function fileInChats(
   const changed = new Set<string>();
 
   for (const msg of rows) {
-    if (msg.content.kind !== "comment") continue;
+    if (!["comment", "reaction"].includes(msg.content.kind)) continue;
     if (conversations.get(msg.conversation_id)?.type !== "publication") {
       continue;
     }
 
-    // An answer is read in the chat of whoever wrote the comment it answers.
+    // An answer or a like is read in the chat of whoever wrote its comment.
     let author = msg.sender_address;
     if (!author && msg.content.re_message_id) {
       for (const m of messages.get(msg.conversation_id)?.values() || []) {

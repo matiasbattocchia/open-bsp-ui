@@ -14,6 +14,7 @@ import type {
 } from "./message_types";
 import type { IncomingStatus, OutgoingStatus } from "./status_types";
 import type {
+  AgentIssue,
   AgentVault,
   AIAgentExtra,
   ApiKeyVault,
@@ -57,10 +58,11 @@ export type HumanAgentRow = Omit<AgentRowGenerated, "user_id" | "extra"> & {
 
 export type AIAgentRow = Omit<
   AgentRowGenerated,
-  "user_id" | "extra" | "vault" | "decrypted_vault"
+  "user_id" | "extra" | "issue" | "vault" | "decrypted_vault"
 > & {
   user_id: null;
   extra: AIAgentExtra | null;
+  issue: AgentIssue | null;
   vault: VaultKeys<AgentVault> | null;
   // Only when selected: `select("*, decrypted_vault")`.
   decrypted_vault: AgentVault | null;

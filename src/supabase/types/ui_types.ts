@@ -53,6 +53,15 @@ export function isTeamChat(
   return false;
 }
 
+/** Whether a group takes only its admins' messages, and the account is none. */
+export function isAdminsOnly(
+  conversation?: Pick<ConversationRow, "extra"> | null,
+): boolean {
+  const extra = conversation?.extra as ConversationExtra | null | undefined;
+
+  return !!extra?.announce && !extra.admin;
+}
+
 // `messages.direction` is gone: authorship is the addressing. But which side of
 // the screen a bubble lands on is not authorship — it is authorship RELATIVE TO
 // THE VIEWER, and those only coincide where the peer is a contact.

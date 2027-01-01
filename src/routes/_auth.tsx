@@ -10,9 +10,8 @@ import FilePicker from "@/components/FileUploader/FilePicker";
 import FilePreviewer from "@/components/FilePreviewer";
 import ActionCard from "@/components/ActionCard";
 import { useTranslation } from "@/hooks/useTranslation";
-import { Bot, Building2, MessageSquarePlus, Settings } from "lucide-react";
+import { Bot, Building2, Unplug } from "lucide-react";
 import { useResizable } from "@/hooks/useResizable";
-import { useCurrentAgents } from "@/queries/useAgents";
 
 export const Route = createFileRoute("/_auth")({
   component: AppLayout,
@@ -33,8 +32,6 @@ function getMaxPanelWidth() {
 function AppLayout() {
   const { translate: t } = useTranslation();
   const activeOrgId = useBoundStore((state) => state.ui.activeOrgId);
-  const { data: agents } = useCurrentAgents();
-  const hasAiAgents = agents?.some((a) => a.user_id === null);
   const activeConvId = useBoundStore((state) => state.ui.activeConvId);
   const setActiveConv = useBoundStore((state) => state.ui.setActiveConv);
   const inPublication = useBoundStore(
@@ -140,37 +137,33 @@ function AppLayout() {
             {!unpublished && <ChatFooter />}
           </>
         ) : (
-          <div className="flex gap-[32px] items-center justify-center h-full">
-            {!activeOrgId && (
-              <ActionCard
-                icon={<Building2 className="w-[24px] h-[24px]" />}
-                title={t("Crear organización")}
-                to="/settings/organization/new"
-              />
-            )}
-            {activeOrgId && (
-              <>
-                {!hasAiAgents && (
+          <div className="flex items-center justify-center h-full">
+            {/* The icons line up however many lines each title takes. */}
+            <div className="flex gap-[32px] items-start">
+              {!activeOrgId && (
+                <ActionCard
+                  icon={<Building2 className="w-[24px] h-[24px]" />}
+                  title={t("Crear organización")}
+                  to="/settings/organization/new"
+                />
+              )}
+              {activeOrgId && (
+                <>
                   <ActionCard
                     icon={<Bot className="w-[24px] h-[24px]" />}
-                    title={t("Crear agente")}
+                    title={t("Crear un agente de IA")}
                     to="/agents/new"
                   />
-                )}
-                {hasAiAgents && (
                   <ActionCard
-                    icon={<MessageSquarePlus className="w-[24px] h-[24px]" />}
-                    title={t("Iniciar conversación")}
-                    to="/conversations/new"
+                    icon={<Unplug className="w-[24px] h-[24px]" />}
+                    title={t(
+                      "Conectar una cuenta de WhatsApp, Instagram o TikTok",
+                    )}
+                    to="/integrations/new"
                   />
-                )}
-                <ActionCard
-                  icon={<Settings className="w-[24px] h-[24px]" />}
-                  title={t("Configurar WhatsApp")}
-                  to="/integrations/whatsapp/new"
-                />
-              </>
-            )}
+                </>
+              )}
+            </div>
           </div>
         )}
       </div>

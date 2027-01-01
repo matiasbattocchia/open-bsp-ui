@@ -88,6 +88,8 @@ export const queryKeys = {
     plans: () => ["billing", "plans"] as const,
     tiers: () => ["billing", "tiers"] as const,
     models: () => ["billing", "models"] as const,
+    // Everything an organization reads of its billing.
+    all: (orgId: NullableId) => [orgId, "billing"] as const,
     allUsage: (orgId: NullableId) => [orgId, "billing", "usage"] as const,
     usage: (orgId: NullableId, interval: string, since?: string) =>
       [orgId, "billing", "usage", interval, since] as const,
@@ -101,6 +103,10 @@ export const queryKeys = {
       [orgId, "billing", "scheduled_change"] as const,
     account: (orgId: NullableId) => [orgId, "billing", "account"] as const,
     invoices: (orgId: NullableId) => [orgId, "billing", "invoices"] as const,
+    upcomingInvoice: (orgId: NullableId) =>
+      [orgId, "billing", "upcoming_invoice"] as const,
+    upgradeInvoice: (orgId: NullableId, planId: string) =>
+      [orgId, "billing", "upgrade_invoice", planId] as const,
   },
   metrics: {
     all: (orgId: NullableId) => [orgId, "metrics"] as const,

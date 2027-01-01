@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Building2, Receipt } from "lucide-react";
+import { Building2, CalendarClock, Receipt } from "lucide-react";
 import SectionBody from "@/components/SectionBody";
 import SectionHeader from "@/components/SectionHeader";
 import SectionItem from "@/components/SectionItem";
@@ -7,21 +7,30 @@ import {
   balanceDue,
   billingDay,
   invoiceStatus,
+  isBeingCharged,
   money,
 } from "@/components/billing/invoice";
 import { useTranslation } from "@/hooks/useTranslation";
-import { useAccount, useInvoices } from "@/queries/useBilling";
+import {
+  useAccount,
+  useInvoices,
+  useUpcomingInvoice,
+} from "@/queries/useBilling";
 
 export const Route = createFileRoute("/_auth/settings/billing/")({
   component: Billing,
 });
 
-/** Who the invoices are made out to, then the invoices, newest first. */
+/**
+ * Who the invoices are made out to, where the current cycle's is heading, then
+ * the invoices, newest first.
+ */
 function Billing() {
   const { translate: t } = useTranslation();
   const navigate = useNavigate();
   const { data: account } = useAccount();
   const { data: invoices } = useInvoices();
+  const { data: upcoming } = useUpcomingInvoice();
 
   return (
     <>
@@ -47,6 +56,24 @@ function Billing() {
           />
         )}
 
+        {upcoming && (
+          <SectionItem
+            title={t("Próxima factura")}
+            description={`${billingDay(upcoming.period_end)} · ${money(upcoming.subtotal, upcoming.currency)}`}
+            aside={
+              <div className="p-[8px]">
+                <CalendarClock className="w-[24px] h-[24px] text-muted-foreground" />
+              </div>
+            }
+            onClick={() =>
+              navigate({
+                to: "/settings/billing/upcoming",
+                hash: (prevHash) => prevHash!,
+              })
+            }
+          />
+        )}
+
         <div className="label px-[10px] pt-[16px] mb-0!">{t("Facturas")}</div>
 
         {invoices?.length === 0 && (
@@ -57,6 +84,7 @@ function Billing() {
 
         {invoices?.map((invoice) => {
           const due = invoice.status === "issued" ? balanceDue(invoice) : 0;
+          const toPay = due > 0 && !isBeingCharged(invoice);
 
           return (
             <SectionItem
@@ -64,15 +92,10 @@ function Billing() {
               title={`${t("Factura")} ${invoice.number}`}
               description={
                 <span className="truncate">
-                  {[
-                    invoice.issued_at && billingDay(invoice.issued_at),
-                    money(invoice.subtotal, invoice.currency),
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
+                  {`${billingDay(invoice.issued_at)} · ${money(invoice.subtotal, invoice.currency)}`}
                   {" · "}
                   {/* What asks for the owner's action, in the primary color. */}
-                  <span className={due ? "text-primary" : undefined}>
+                  <span className={toPay ? "text-primary" : undefined}>
                     {due > 0 && due < invoice.subtotal
                       ? `${t("Saldo pendiente")} ${money(due, invoice.currency)}`
                       : invoiceStatus(invoice, t)}
@@ -81,10 +104,10 @@ function Billing() {
               }
               aside={
                 <div
-                  className={`p-[8px] rounded-full ${due ? "bg-primary/10" : ""}`}
+                  className={`p-[8px] rounded-full ${toPay ? "bg-primary/10" : ""}`}
                 >
                   <Receipt
-                    className={`w-[24px] h-[24px] ${due ? "text-primary" : "text-muted-foreground"}`}
+                    className={`w-[24px] h-[24px] ${toPay ? "text-primary" : "text-muted-foreground"}`}
                   />
                 </div>
               }

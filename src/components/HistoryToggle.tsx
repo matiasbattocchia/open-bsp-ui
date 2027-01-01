@@ -42,7 +42,8 @@ export default function HistoryToggle({
           t("Solo para números que ya usan la app WhatsApp Business.") + " "}
         {t(
           "Se elige al conectar: para traer más después hay que desconectar y volver a conectar.",
-        )}
+        )}{" "}
+        {t("Menos historial ocupa menos almacenamiento.")}
       </p>
     </div>
   );

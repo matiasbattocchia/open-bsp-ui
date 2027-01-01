@@ -13,12 +13,10 @@ import type {
   WhatsAppWebProfile,
 } from "@/supabase/client";
 import { formatPhoneNumber } from "@/utils/FormatUtils";
+import { COMMUNITY_URL } from "@/utils/help";
 import { newScopes } from "@/utils/scopes";
 
 type Translate = (s: string) => string;
-
-/** Where to ask OpenBSP about a decision on an account. */
-const COMMUNITY = "https://chat.whatsapp.com/Ch6AwZizSDt5quzHodcYh5";
 
 /** Where Meta reviews what it decided on a WhatsApp Business account. */
 const BUSINESS_SUPPORT = "https://business.facebook.com/business-support-home";
@@ -376,7 +374,7 @@ export function MetaReview() {
         Business Support Home
       </a>
       . {t("Para consultas a OpenBSP, escribinos en la")}{" "}
-      <a href={COMMUNITY} target="_blank" rel="noreferrer">
+      <a href={COMMUNITY_URL} target="_blank" rel="noreferrer">
         {t("comunidad")}
       </a>
       .

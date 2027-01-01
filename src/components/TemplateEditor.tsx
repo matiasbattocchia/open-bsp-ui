@@ -1,6 +1,7 @@
 import { type ChangeEvent, useEffect, useRef, useState } from "react";
 import { type TemplateData } from "@/supabase/client";
 import { useTranslation } from "@/hooks/useTranslation";
+import { LANGUAGES } from "@/i18n/translations";
 import { PlusIcon } from "lucide-react";
 import { useForm, useFieldArray } from "react-hook-form";
 import TemplatePreview from "./TemplatePreview";
@@ -463,11 +464,10 @@ export default function TemplateEditor({
             control={control}
             label={t("Idioma")}
             disabled={!!existingTemplate}
-            options={[
-              { value: "es", label: "Español" },
-              { value: "en", label: "English" },
-              { value: "pt", label: "Português" },
-            ]}
+            options={Object.entries(LANGUAGES).map(([value, label]) => ({
+              value,
+              label,
+            }))}
           />
 
           {/* Variables: named or numbered, fixed once the template exists */}

@@ -131,7 +131,7 @@ function Login() {
       <div className="flex flex-col gap-3 items-center w-[300px] text-center text-muted-foreground">
         <div className="text-[14px] leading-relaxed">
           <div>{t("Empezá gratis, sin tarjeta de crédito.")}</div>
-          <div>{t("Planes desde $5 al mes.")}</div>
+          <div>{t("Plan Pro a $9 al mes.")}</div>
         </div>
 
         <div className="flex gap-4 text-[12px]">

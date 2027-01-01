@@ -6,8 +6,8 @@ import { RouterProvider, createRouter } from "@tanstack/react-router";
 import { TickProvider } from "./contexts/useTick";
 import AntdTheme from "./components/AntdTheme";
 import { WhatsAppIntegrationProvider } from "./contexts/WhatsAppIntegrationContext";
-import { loadTranslations } from "./i18n/translations";
-import { detectDefaultLanguage, type Language } from "./stores/uiSlice";
+import { type Language, loadTranslations } from "./i18n/translations";
+import { detectDefaultLanguage } from "./stores/uiSlice";
 
 // Import the generated route tree
 import { routeTree } from "./routeTree.gen";

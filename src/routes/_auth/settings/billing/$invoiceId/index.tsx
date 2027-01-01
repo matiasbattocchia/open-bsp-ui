@@ -1,11 +1,13 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { BadgePercent, Banknote, CreditCard, Receipt } from "lucide-react";
+import { Banknote, Receipt } from "lucide-react";
 import Button from "@/components/Button";
 import FormError from "@/components/FormError";
 import SectionBody from "@/components/SectionBody";
 import SectionFooter from "@/components/SectionFooter";
 import SectionHeader from "@/components/SectionHeader";
 import SectionItem from "@/components/SectionItem";
+import CheckoutNote from "@/components/billing/CheckoutNote";
+import InvoiceItems, { AmountRow } from "@/components/billing/InvoiceItems";
 import { countryName } from "@/components/billing/countries";
 import {
   balanceDue,
@@ -13,18 +15,16 @@ import {
   billingDay,
   billingPeriod,
   invoiceStatus,
-  itemDetail,
-  itemTitle,
+  isBeingCharged,
   money,
   paymentMethod,
   paymentStatus,
-  sortedItems,
 } from "@/components/billing/invoice";
-import { ProductIcon } from "@/components/usage/QuotaItem";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useCurrentAgent } from "@/queries/useAgents";
 import {
   useAccount,
+  useCheckout,
   useInvoices,
   useReissueInvoice,
 } from "@/queries/useBilling";
@@ -36,8 +36,8 @@ export const Route = createFileRoute("/_auth/settings/billing/$invoiceId/")({
 
 /**
  * An invoice: who it is made out to, its lines and the payments made to it,
- * each a receipt. An owner reissues an unpaid one when the billing details
- * changed after it was issued.
+ * each a receipt. An owner pays an unpaid one, unless its charge is on its way;
+ * and reissues it when the billing details changed after it was issued.
  */
 function InvoicePage() {
   const { translate: t } = useTranslation();
@@ -48,6 +48,7 @@ function InvoicePage() {
   const { data: account } = useAccount();
   const { data: agent } = useCurrentAgent();
   const reissue = useReissueInvoice();
+  const checkout = useCheckout();
   const invoice = invoices?.find((i) => i.id === invoiceId);
 
   if (!invoice) return <SectionHeader title={t("Factura")} />;
@@ -66,13 +67,6 @@ function InvoicePage() {
     (account.name !== invoice.bill_to_name ||
       account.tax_id !== invoice.bill_to_tax_id ||
       account.country !== invoice.bill_to_country);
-  // A row's amount on its right, as on a receipt.
-  const row = (label: string, amount: string) => (
-    <div className="flex justify-between gap-[12px]">
-      <span className="truncate">{label}</span>
-      <span className="shrink-0">{amount}</span>
-    </div>
-  );
 
   return (
     <>
@@ -83,7 +77,7 @@ function InvoicePage() {
             {money(invoice.subtotal, invoice.currency)}
           </span>
           <span
-            className={`text-[14px] ${due ? "text-primary" : "text-muted-foreground"}`}
+            className={`text-[14px] ${due && !isBeingCharged(invoice) ? "text-primary" : "text-muted-foreground"}`}
           >
             {invoiceStatus(invoice, t)}
             {due > 0 &&
@@ -92,8 +86,10 @@ function InvoicePage() {
           </span>
           <span className="text-[14px] text-muted-foreground">
             {[
-              invoice.issued_at &&
-                `${t("Emitida el")} ${billingDay(invoice.issued_at)}`,
+              `${t("Emitida el")} ${billingDay(invoice.issued_at)}`,
+              invoice.awaits_payment &&
+                !invoice.ended_plan_id &&
+                `${t("Vencimiento")} ${billingDay(invoice.due_on)}`,
               invoice.period_start &&
                 invoice.period_end &&
                 `${t("Período")} ${billingPeriod(invoice.period_start, invoice.period_end)}`,
@@ -140,27 +136,7 @@ function InvoicePage() {
           </div>
         )}
 
-        {sortedItems(invoice).map((item) => (
-          <SectionItem
-            key={item.id}
-            title={row(
-              itemTitle(item, t),
-              money(item.amount, invoice.currency),
-            )}
-            description={itemDetail(item, invoice.currency)}
-            aside={
-              <div className="p-[8px] text-muted-foreground">
-                {item.product_id ? (
-                  <ProductIcon productId={item.product_id} />
-                ) : item.type === "discount" ? (
-                  <BadgePercent className="w-[24px] h-[24px]" />
-                ) : (
-                  <CreditCard className="w-[24px] h-[24px]" />
-                )}
-              </div>
-            }
-          />
-        ))}
+        <InvoiceItems invoice={invoice} />
 
         <div className="label px-[10px] pt-[16px] mb-0!">{t("Pagos")}</div>
 
@@ -175,10 +151,12 @@ function InvoicePage() {
           .map((payment) => (
             <SectionItem
               key={payment.id}
-              title={row(
-                paymentMethod(payment.method, t),
-                money(payment.amount, invoice.currency),
-              )}
+              title={
+                <AmountRow
+                  label={paymentMethod(payment.method, t)}
+                  amount={money(payment.amount, invoice.currency)}
+                />
+              }
               description={[
                 billingDay(payment.created_at),
                 paymentStatus(payment, t),
@@ -202,35 +180,58 @@ function InvoicePage() {
           ))}
       </SectionBody>
 
-      {canReissue && (
+      {agent?.role === "owner" && due > 0 && (
         <SectionFooter>
-          <p className="hint">
-            {t(
-              "Los datos de facturación cambiaron después de emitirla. Reemitirla la anula y emite otra con los datos actuales, los mismos conceptos y un número nuevo.",
-            )}
-          </p>
-          {reissue.error && (
-            <FormError>{t("No se pudo reemitir la factura")}</FormError>
+          {canReissue && (
+            <>
+              <p className="hint">
+                {t(
+                  "Los datos de facturación cambiaron después de emitirla. Reemitirla la anula y emite otra con los datos actuales, los mismos conceptos y un número nuevo.",
+                )}
+              </p>
+              {reissue.error && (
+                <FormError>{t("No se pudo reemitir la factura")}</FormError>
+              )}
+              <Button
+                className="secondary"
+                loading={reissue.isPending}
+                confirm={t("Anular y reemitir")}
+                onClick={() =>
+                  reissue.mutate(invoice.id, {
+                    onSuccess: (newId) =>
+                      newId &&
+                      navigate({
+                        to: "/settings/billing/$invoiceId",
+                        params: { invoiceId: newId },
+                        hash: (prevHash) => prevHash!,
+                        replace: true,
+                      }),
+                  })
+                }
+              >
+                {t("Reemitir con los datos actuales")}
+              </Button>
+            </>
           )}
-          <Button
-            className="primary"
-            loading={reissue.isPending}
-            confirm={t("Anular y reemitir")}
-            onClick={() =>
-              reissue.mutate(invoice.id, {
-                onSuccess: (newId) =>
-                  newId &&
-                  navigate({
-                    to: "/settings/billing/$invoiceId",
-                    params: { invoiceId: newId },
-                    hash: (prevHash) => prevHash!,
-                    replace: true,
-                  }),
-              })
-            }
-          >
-            {t("Reemitir con los datos actuales")}
-          </Button>
+          {isBeingCharged(invoice) ? (
+            <p className="hint">
+              {t("Se cobra automáticamente al medio de pago guardado.")}
+            </p>
+          ) : (
+            <>
+              <p className="hint">
+                {t("Las próximas facturas se cobran al mismo medio de pago.")}
+              </p>
+              <CheckoutNote checkout={checkout} />
+              <Button
+                className="primary"
+                loading={checkout.isPending}
+                onClick={() => checkout.mutate({ invoice_id: invoice.id })}
+              >
+                {`${t("Pagar")} ${money(due, invoice.currency)}`}
+              </Button>
+            </>
+          )}
         </SectionFooter>
       )}
     </>

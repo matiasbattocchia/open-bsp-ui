@@ -3,6 +3,7 @@ import {
   useWhatsAppSignup,
   useWhatsAppSignupEvent,
 } from "@/queries/useWhatsAppSignup";
+import { openEmbeddedSignup } from "@/utils/embeddedSignup";
 
 const FB_API_VERSION = "v24.0";
 
@@ -74,6 +75,8 @@ type EventListenerData =
 type WhatsAppIntegrationContextType = {
   launchWhatsAppSignup: (
     onSuccess: (phone_number_id: string) => void,
+    /** The server's refusal, or nothing when Meta's window gave no result. */
+    onFailure: (error?: Error) => void,
     setLoading: (loading: boolean) => void,
     options?: SignupOptions,
   ) => void;
@@ -200,78 +203,38 @@ export function WhatsAppIntegrationProvider({
   const launchWhatsAppSignup = useCallback(
     (
       onSuccess: (phone_number_id: string) => void,
+      onFailure: (error?: Error) => void,
       setLoading: (loading: boolean) => void,
       options?: SignupOptions,
     ) => {
-      window.__waSignupReport = (event, data) =>
-        reportSignupEvent({ event, data });
+      openEmbeddedSignup({
+        config_id: options?.test
+          ? import.meta.env.VITE_FB_LOGIN_TEST_CONFIG_ID
+          : import.meta.env.VITE_FB_LOGIN_CONFIG_ID,
+        report: (event, data) => reportSignupEvent({ event, data }),
+        onNoResult: () => onFailure(),
+        onCode: (finished) => {
+          setLoading(true);
 
-      // Launch Facebook login
-      window.FB?.login(
-        function (response: FBLoginResponse) {
-          if (response.authResponse) {
-            // Exchange this code for a business integration system user access token
-            const code = response.authResponse.code;
-
-            if (!code) {
-              console.log("User cancelled login or did not fully authorize.");
-              return;
-            }
-
-            setLoading(true);
-
-            // Retrieve session info captured from message events
-            const sessionInfo: WASessionInfo = window.__waSessionInfo ?? {};
-
-            // Construct payload according to SignupPayload type
-            const payload: SignupPayload = {
-              code,
-              agent_id: options?.agent_id,
-              application_id: import.meta.env.VITE_META_APP_ID,
-              phone_number_id: sessionInfo.phone_number_id,
-              waba_id: sessionInfo.waba_id,
-              business_id: sessionInfo.business_id,
-              flow_type: sessionInfo.flow_type,
-              callback_url: options?.callback_url || undefined,
-              verify_token: options?.verify_token || undefined,
-              history_days: options?.history_days,
-            };
-
-            console.log("Sending signup payload:", payload); // Remove after testing
-
-            signup(payload)
-              .then(() => {
-                onSuccess(sessionInfo.phone_number_id || "");
-              })
-              .catch((error: Error) => {
-                console.error("Signup failed:", error);
-              })
-              .finally(() => {
-                setLoading(false);
-              });
-          } else {
-            console.log("User cancelled login or did not fully authorize.");
-          }
+          signup({
+            ...finished,
+            agent_id: options?.agent_id,
+            callback_url: options?.callback_url || undefined,
+            verify_token: options?.verify_token || undefined,
+            history_days: options?.history_days,
+          })
+            .then(() => {
+              onSuccess(finished.phone_number_id || "");
+            })
+            .catch((error: Error) => {
+              console.error("Signup failed:", error);
+              onFailure(error);
+            })
+            .finally(() => {
+              setLoading(false);
+            });
         },
-        {
-          // A Facebook Login for Business configuration with products selected, which
-          // is what makes the flow Embedded Signup v4: https://developers.facebook.com/apps/629323992623834/business-login/configurations/?business_id=153181867762503
-          config_id: options?.test
-            ? import.meta.env.VITE_FB_LOGIN_TEST_CONFIG_ID
-            : import.meta.env.VITE_FB_LOGIN_CONFIG_ID,
-          response_type: "code", // Must be set to 'code' for System User access token
-          override_default_response_type: true,
-          extras: {
-            setup: {},
-            // Coexistence: offers connecting an existing WhatsApp Business app
-            // number; the v4 configuration does not carry this on its own.
-            featureType: "whatsapp_business_app_onboarding",
-            // Still in Meta's coexistence sample for v4; the
-            // FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING event is version 3.
-            sessionInfoVersion: "3",
-          },
-        },
-      );
+      });
     },
     [signup, reportSignupEvent],
   );

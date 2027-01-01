@@ -1,6 +1,4 @@
 import dayjs from "dayjs";
-import "dayjs/locale/es";
-import "dayjs/locale/pt";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useMediaUrl } from "@/queries/useStoredImage";
 import type { PostWithMetrics } from "@/queries/useMetrics";

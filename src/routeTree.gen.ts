@@ -16,6 +16,7 @@ import { Route as OauthTiktokRouteImport } from './routes/oauth/tiktok'
 import { Route as OauthInstagramRouteImport } from './routes/oauth/instagram'
 import { Route as OauthConsentRouteImport } from './routes/oauth/consent'
 import { Route as OauthCallbackRouteImport } from './routes/oauth/callback'
+import { Route as AuthHelpRouteImport } from './routes/_auth/help'
 import { Route as AuthUsageIndexRouteImport } from './routes/_auth/usage/index'
 import { Route as AuthSettingsIndexRouteImport } from './routes/_auth/settings/index'
 import { Route as AuthMetricsIndexRouteImport } from './routes/_auth/metrics/index'
@@ -50,6 +51,7 @@ import { Route as AuthSettingsPlansPlanIdRouteImport } from './routes/_auth/sett
 import { Route as AuthSettingsOrganizationNewRouteImport } from './routes/_auth/settings/organization/new'
 import { Route as AuthSettingsMembersNewRouteImport } from './routes/_auth/settings/members/new'
 import { Route as AuthSettingsMembersMemberIdRouteImport } from './routes/_auth/settings/members/$memberId'
+import { Route as AuthSettingsBillingUpcomingRouteImport } from './routes/_auth/settings/billing/upcoming'
 import { Route as AuthSettingsBillingAccountRouteImport } from './routes/_auth/settings/billing/account'
 import { Route as AuthSettingsApiKeysNewRouteImport } from './routes/_auth/settings/api-keys/new'
 import { Route as AuthSettingsApiKeysApiKeyIdRouteImport } from './routes/_auth/settings/api-keys/$apiKeyId'
@@ -109,6 +111,11 @@ const OauthCallbackRoute = OauthCallbackRouteImport.update({
   id: '/oauth/callback',
   path: '/oauth/callback',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthHelpRoute = AuthHelpRouteImport.update({
+  id: '/help',
+  path: '/help',
+  getParentRoute: () => AuthRoute,
 } as any)
 const AuthUsageIndexRoute = AuthUsageIndexRouteImport.update({
   id: '/usage/',
@@ -292,6 +299,12 @@ const AuthSettingsMembersMemberIdRoute =
     path: '/settings/members/$memberId',
     getParentRoute: () => AuthRoute,
   } as any)
+const AuthSettingsBillingUpcomingRoute =
+  AuthSettingsBillingUpcomingRouteImport.update({
+    id: '/settings/billing/upcoming',
+    path: '/settings/billing/upcoming',
+    getParentRoute: () => AuthRoute,
+  } as any)
 const AuthSettingsBillingAccountRoute =
   AuthSettingsBillingAccountRouteImport.update({
     id: '/settings/billing/account',
@@ -444,6 +457,7 @@ const AuthIntegrationsWhatsappOrgAddressIdTemplatesTemplateIdRoute =
 
 export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
+  '/help': typeof AuthHelpRoute
   '/oauth/callback': typeof OauthCallbackRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/oauth/instagram': typeof OauthInstagramRoute
@@ -477,6 +491,7 @@ export interface FileRoutesByFullPath {
   '/settings/api-keys/$apiKeyId': typeof AuthSettingsApiKeysApiKeyIdRoute
   '/settings/api-keys/new': typeof AuthSettingsApiKeysNewRoute
   '/settings/billing/account': typeof AuthSettingsBillingAccountRoute
+  '/settings/billing/upcoming': typeof AuthSettingsBillingUpcomingRoute
   '/settings/members/$memberId': typeof AuthSettingsMembersMemberIdRoute
   '/settings/members/new': typeof AuthSettingsMembersNewRoute
   '/settings/organization/new': typeof AuthSettingsOrganizationNewRoute
@@ -511,6 +526,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
+  '/help': typeof AuthHelpRoute
   '/oauth/callback': typeof OauthCallbackRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/oauth/instagram': typeof OauthInstagramRoute
@@ -544,6 +560,7 @@ export interface FileRoutesByTo {
   '/settings/api-keys/$apiKeyId': typeof AuthSettingsApiKeysApiKeyIdRoute
   '/settings/api-keys/new': typeof AuthSettingsApiKeysNewRoute
   '/settings/billing/account': typeof AuthSettingsBillingAccountRoute
+  '/settings/billing/upcoming': typeof AuthSettingsBillingUpcomingRoute
   '/settings/members/$memberId': typeof AuthSettingsMembersMemberIdRoute
   '/settings/members/new': typeof AuthSettingsMembersNewRoute
   '/settings/organization/new': typeof AuthSettingsOrganizationNewRoute
@@ -580,6 +597,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_auth': typeof AuthRouteWithChildren
   '/login': typeof LoginRoute
+  '/_auth/help': typeof AuthHelpRoute
   '/oauth/callback': typeof OauthCallbackRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/oauth/instagram': typeof OauthInstagramRoute
@@ -613,6 +631,7 @@ export interface FileRoutesById {
   '/_auth/settings/api-keys/$apiKeyId': typeof AuthSettingsApiKeysApiKeyIdRoute
   '/_auth/settings/api-keys/new': typeof AuthSettingsApiKeysNewRoute
   '/_auth/settings/billing/account': typeof AuthSettingsBillingAccountRoute
+  '/_auth/settings/billing/upcoming': typeof AuthSettingsBillingUpcomingRoute
   '/_auth/settings/members/$memberId': typeof AuthSettingsMembersMemberIdRoute
   '/_auth/settings/members/new': typeof AuthSettingsMembersNewRoute
   '/_auth/settings/organization/new': typeof AuthSettingsOrganizationNewRoute
@@ -649,6 +668,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/login'
+    | '/help'
     | '/oauth/callback'
     | '/oauth/consent'
     | '/oauth/instagram'
@@ -682,6 +702,7 @@ export interface FileRouteTypes {
     | '/settings/api-keys/$apiKeyId'
     | '/settings/api-keys/new'
     | '/settings/billing/account'
+    | '/settings/billing/upcoming'
     | '/settings/members/$memberId'
     | '/settings/members/new'
     | '/settings/organization/new'
@@ -716,6 +737,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
+    | '/help'
     | '/oauth/callback'
     | '/oauth/consent'
     | '/oauth/instagram'
@@ -749,6 +771,7 @@ export interface FileRouteTypes {
     | '/settings/api-keys/$apiKeyId'
     | '/settings/api-keys/new'
     | '/settings/billing/account'
+    | '/settings/billing/upcoming'
     | '/settings/members/$memberId'
     | '/settings/members/new'
     | '/settings/organization/new'
@@ -784,6 +807,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_auth'
     | '/login'
+    | '/_auth/help'
     | '/oauth/callback'
     | '/oauth/consent'
     | '/oauth/instagram'
@@ -817,6 +841,7 @@ export interface FileRouteTypes {
     | '/_auth/settings/api-keys/$apiKeyId'
     | '/_auth/settings/api-keys/new'
     | '/_auth/settings/billing/account'
+    | '/_auth/settings/billing/upcoming'
     | '/_auth/settings/members/$memberId'
     | '/_auth/settings/members/new'
     | '/_auth/settings/organization/new'
@@ -912,6 +937,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/oauth/callback'
       preLoaderRoute: typeof OauthCallbackRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_auth/help': {
+      id: '/_auth/help'
+      path: '/help'
+      fullPath: '/help'
+      preLoaderRoute: typeof AuthHelpRouteImport
+      parentRoute: typeof AuthRoute
     }
     '/_auth/usage/': {
       id: '/_auth/usage/'
@@ -1151,6 +1183,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthSettingsMembersMemberIdRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/_auth/settings/billing/upcoming': {
+      id: '/_auth/settings/billing/upcoming'
+      path: '/settings/billing/upcoming'
+      fullPath: '/settings/billing/upcoming'
+      preLoaderRoute: typeof AuthSettingsBillingUpcomingRouteImport
+      parentRoute: typeof AuthRoute
+    }
     '/_auth/settings/billing/account': {
       id: '/_auth/settings/billing/account'
       path: '/settings/billing/account'
@@ -1330,6 +1369,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthRouteChildren {
+  AuthHelpRoute: typeof AuthHelpRoute
   AuthIndexRoute: typeof AuthIndexRoute
   AuthAgentsAgentIdRoute: typeof AuthAgentsAgentIdRoute
   AuthAgentsNewRoute: typeof AuthAgentsNewRoute
@@ -1356,6 +1396,7 @@ interface AuthRouteChildren {
   AuthSettingsApiKeysApiKeyIdRoute: typeof AuthSettingsApiKeysApiKeyIdRoute
   AuthSettingsApiKeysNewRoute: typeof AuthSettingsApiKeysNewRoute
   AuthSettingsBillingAccountRoute: typeof AuthSettingsBillingAccountRoute
+  AuthSettingsBillingUpcomingRoute: typeof AuthSettingsBillingUpcomingRoute
   AuthSettingsMembersMemberIdRoute: typeof AuthSettingsMembersMemberIdRoute
   AuthSettingsMembersNewRoute: typeof AuthSettingsMembersNewRoute
   AuthSettingsOrganizationNewRoute: typeof AuthSettingsOrganizationNewRoute
@@ -1390,6 +1431,7 @@ interface AuthRouteChildren {
 }
 
 const AuthRouteChildren: AuthRouteChildren = {
+  AuthHelpRoute: AuthHelpRoute,
   AuthIndexRoute: AuthIndexRoute,
   AuthAgentsAgentIdRoute: AuthAgentsAgentIdRoute,
   AuthAgentsNewRoute: AuthAgentsNewRoute,
@@ -1417,6 +1459,7 @@ const AuthRouteChildren: AuthRouteChildren = {
   AuthSettingsApiKeysApiKeyIdRoute: AuthSettingsApiKeysApiKeyIdRoute,
   AuthSettingsApiKeysNewRoute: AuthSettingsApiKeysNewRoute,
   AuthSettingsBillingAccountRoute: AuthSettingsBillingAccountRoute,
+  AuthSettingsBillingUpcomingRoute: AuthSettingsBillingUpcomingRoute,
   AuthSettingsMembersMemberIdRoute: AuthSettingsMembersMemberIdRoute,
   AuthSettingsMembersNewRoute: AuthSettingsMembersNewRoute,
   AuthSettingsOrganizationNewRoute: AuthSettingsOrganizationNewRoute,

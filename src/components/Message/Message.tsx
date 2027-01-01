@@ -14,7 +14,7 @@ import VideoMessage from "./VideoMessage";
 import PartsMessage from "./PartsMessage";
 import ContactsMessage from "./ContactsMessage";
 import LocationMessage from "./LocationMessage";
-import { mediaCategory, unsupportedLabel } from "./media";
+import { blankCommentLabel, mediaCategory, unsupportedLabel } from "./media";
 import MessageTime from "./MessageTime";
 import { MessageContext, useMark } from "./MessageContext";
 import Quote, { PostQuote, type PostQuoteData } from "./Quote";
@@ -48,13 +48,14 @@ import type { Json } from "@/supabase/db_types";
 import { useQuotedMessage } from "@/queries/useQuotedMessage";
 import { replyRef } from "@/utils/ReplyUtils";
 import {
+  LIKE,
   type Reaction,
   needsWindow,
   ownReactor,
   react as sendReaction,
   reactRef,
 } from "@/utils/ReactionUtils";
-import { ReactButton, ReactionPill } from "./Reactions";
+import { LikeButton, ReactButton, ReactionPill } from "./Reactions";
 import ScheduledActions from "./ScheduledActions";
 import { postOf } from "@/utils/MessageUtils";
 import PostMetrics from "@/components/metrics/PostMetrics";
@@ -736,7 +737,6 @@ function MessageContent(
     }
   });
   const post =
-    props.message.content.type === "data" &&
     props.message.content.kind === "comment"
       ? publicationPost && postQuoteOf(publicationPost)
       : props.message.content.kind === "post" &&
@@ -763,8 +763,8 @@ function MessageContent(
 
   const reply = { messageId: props.message.id, quote, onReply };
 
-  // Reacting, where the service takes it from us; one of the viewer's own,
-  // chosen again, is taken away.
+  // Reacting, where the service takes it from us, or liking a comment; one of
+  // the viewer's own, chosen again, is taken away.
   const conversation = useBoundStore((state) =>
     state.chat.conversations.get(props.message.conversation_id),
   );
@@ -774,23 +774,26 @@ function MessageContent(
       (reaction) =>
         reaction.reactor === ownReactor(props.message.service, ownAgentId),
     ) ?? [];
-  const react = reactTarget &&
+  const onReact = (emoji: string) => {
+    if (!conversation || !reactTarget) return;
+
+    sendReaction(
+      conversation,
+      reactTarget,
+      emoji,
+      mine,
+      ownAgentId || undefined,
+    ).catch(console.error);
+  };
+  const react =
+    reactTarget &&
     conversation &&
-    conversation.type !== "publication" &&
-    (props.windowOpen || !needsWindow(props.message.service)) && (
-      <ReactButton
-        mine={mine}
-        onReact={(emoji) =>
-          void sendReaction(
-            conversation,
-            reactTarget,
-            emoji,
-            mine,
-            ownAgentId || undefined,
-          ).catch(console.error)
-        }
-      />
-    );
+    (props.windowOpen || !needsWindow(props.message.service)) &&
+    (props.message.content.kind === "comment" ? (
+      <LikeButton liked={mine.length > 0} onLike={() => onReact(LIKE)} />
+    ) : (
+      <ReactButton mine={mine} onReact={onReact} />
+    ));
   const reactionPill = !!props.reactions?.length && (
     <ReactionPill
       reactions={props.reactions}
@@ -978,7 +981,7 @@ function MessageContent(
     content = (
       <TextMessage
         header={headerText}
-        body={props.message.content.text ?? ""}
+        body={props.message.content.text || `_${blankCommentLabel(t)}_`}
         type="markdown"
         direction={direction}
         timestamp={props.message.timestamp}

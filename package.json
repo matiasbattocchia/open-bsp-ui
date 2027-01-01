@@ -24,6 +24,7 @@
     "antd": "^6.0.0",
     "core-js-pure": "^3.46.0",
     "dayjs": "^1.11.19",
+    "dodopayments-checkout": "^2.3.0",
     "fuse.js": "^7.1.0",
     "he": "^1.2.0",
     "idb-keyval": "^6.2.2",

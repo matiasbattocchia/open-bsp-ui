@@ -3,6 +3,7 @@ import { quotaStatus } from "@/components/usage/quota";
 import { invokeFunction, supabase } from "@/supabase/client";
 import useBoundStore from "@/stores/useBoundStore";
 import { queryKeys } from "./queryKeys";
+import { payAtDodo } from "@/utils/dodo";
 
 export function useProducts() {
   return useQuery({
@@ -180,8 +181,7 @@ export function useScheduledPlanChange() {
 /**
  * Moves the organization to a plan, through the billing edge function: a
  * cheaper one when the billing cycle ends; the current one cancels the change
- * waiting.
- * An upgrade is refused until there is checkout.
+ * waiting. A pricier one is paid first (useCheckout).
  */
 export function useChangePlan() {
   const orgId = useBoundStore((state) => state.ui.activeOrgId);
@@ -198,8 +198,98 @@ export function useChangePlan() {
     },
     onSuccess: () =>
       queryClient.invalidateQueries({
-        queryKey: queryKeys.billing.scheduledChange(orgId),
+        queryKey: queryKeys.billing.all(orgId),
       }),
+  });
+}
+
+/** The HTTP status an edge function refused a request with. */
+export function functionStatus(error: Error | null) {
+  return (error as { context?: Response } | null)?.context?.status;
+}
+
+type Pays = { plan_id: string } | { invoice_id: string };
+
+/** Whether what a payment is for was made: the plan moved, the invoice paid. */
+async function isSettled(orgId: string, pays: Pays) {
+  const billing = supabase.schema("billing");
+
+  if ("plan_id" in pays) {
+    const { data } = await billing
+      .from("subscriptions")
+      .select("plan_id")
+      .eq("organization_id", orgId)
+      .single()
+      .throwOnError();
+
+    return data.plan_id === pays.plan_id;
+  }
+
+  const { data } = await billing
+    .from("invoices")
+    .select("status")
+    .eq("id", pays.invoice_id)
+    .single()
+    .throwOnError();
+
+  return data.status === "paid";
+}
+
+/**
+ * Pays an invoice at Dodo Payments: an unpaid one, or the one of an upgrade to
+ * a plan (useUpgradeInvoice), calculated again as it is asked for. An upgrade
+ * is charged to the saved payment method; with none, or when it is refused, a
+ * checkout opens, and the one used there is saved for the invoices that
+ * follow. The API settles it moments after, and this waits for it: "paid" once
+ * it is, "confirming" when it takes long. When nothing was paid, "declined" if
+ * a payment method was refused, "closed" otherwise.
+ */
+export function useCheckout() {
+  const orgId = useBoundStore((state) => state.ui.activeOrgId);
+  const language = useBoundStore((state) => state.ui.language);
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (pays: Pays) => {
+      if (!orgId) throw new Error("No active organization");
+
+      const checkout = await invokeFunction<{
+        checkout_url: string | null;
+        mode: "test" | "live";
+        declined: boolean;
+      }>("billing/checkout", {
+        method: "POST",
+        body: {
+          organization_id: orgId,
+          ...pays,
+          language,
+          theme: document.documentElement.classList.contains("dark")
+            ? "dark"
+            : "light",
+        },
+      });
+      const { checkout_url, mode, declined } = checkout!;
+
+      if (checkout_url) {
+        const result = await payAtDodo({ checkout_url, mode });
+
+        if (result !== "paid") return declined ? "declined" : result;
+      }
+
+      for (let attempt = 0; attempt < 30; attempt++) {
+        if (await isSettled(orgId, pays)) return "paid" as const;
+        await new Promise((resolve) => setTimeout(resolve, 2000));
+      }
+
+      return "confirming" as const;
+    },
+    onSuccess: async (result) => {
+      if (result === "closed" || result === "declined") return;
+
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.billing.all(orgId),
+      });
+    },
   });
 }
 
@@ -258,8 +348,9 @@ export function useUpdateAccount() {
 }
 
 /**
- * The organization's invoices, newest first, with their lines and payments.
- * Every member reads them, once issued: a draft is still being reviewed.
+ * The organization's invoices, newest first, with their lines and payments,
+ * and whether each is the owners' to pay (`awaits_payment`): not one that is
+ * about to be charged. Every member reads them.
  */
 export function useInvoices() {
   const orgId = useBoundStore((state) => state.ui.activeOrgId);
@@ -270,7 +361,7 @@ export function useInvoices() {
       await supabase
         .schema("billing")
         .from("invoices")
-        .select("*, invoices_items(*), payments(*)")
+        .select("*, awaits_payment, invoices_items(*), payments(*)")
         .eq("organization_id", orgId!)
         .order("issued_at", { ascending: false })
         .order("number", { ascending: false })
@@ -283,6 +374,60 @@ export function useInvoices() {
 export type Invoice = NonNullable<
   ReturnType<typeof useInvoices>["data"]
 >[number];
+
+/**
+ * Where the current cycle's invoice is heading, or null when it would charge
+ * nothing: what it would be with nothing more used. It is issued the day the
+ * cycle ends (`period_end`).
+ */
+export function useUpcomingInvoice() {
+  const orgId = useBoundStore((state) => state.ui.activeOrgId);
+
+  return useQuery({
+    queryKey: queryKeys.billing.upcomingInvoice(orgId),
+    queryFn: async () =>
+      await supabase
+        .schema("billing")
+        .rpc("upcoming_invoice", { _organization_id: orgId! })
+        .maybeSingle()
+        .throwOnError(),
+    enabled: !!orgId,
+    // Its lines are invoice lines, not written yet.
+    select: ({ data }) =>
+      data && {
+        ...data,
+        invoices_items: data.items as unknown as Invoice["invoices_items"],
+      },
+  });
+}
+
+/**
+ * What moving to a pricier plan would charge now, or null for a plan that is
+ * not: the new plan, and what settles the one in force, unpaid invoices
+ * included. `blocked` says why it has to wait: an invoice is being charged
+ * (`charging`), or was paid in part (`partly_paid`).
+ */
+export function useUpgradeInvoice(planId: string) {
+  const orgId = useBoundStore((state) => state.ui.activeOrgId);
+
+  return useQuery({
+    queryKey: queryKeys.billing.upgradeInvoice(orgId, planId),
+    queryFn: async () =>
+      await supabase
+        .schema("billing")
+        .rpc("upgrade_invoice", { _organization_id: orgId!, _plan_id: planId })
+        .maybeSingle()
+        .throwOnError(),
+    enabled: !!orgId,
+    // It moves with every message.
+    staleTime: 0,
+    select: ({ data }) =>
+      data && {
+        ...data,
+        invoices_items: data.items as unknown as Invoice["invoices_items"],
+      },
+  });
+}
 
 /**
  * Reissues an unpaid invoice to the account as it is now: the invoice is

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Popover } from "antd";
-import { SmilePlus } from "lucide-react";
+import { Heart, SmilePlus } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useCurrentAgents } from "@/queries/useAgents";
 import {
@@ -106,6 +106,37 @@ export function ReactionPill({
   );
 }
 
+// Beside the bubble, as Reply is: shown on hover.
+const actionClasses =
+  "p-[6px] rounded-full bg-incoming-chat-bubble text-muted-foreground shadow cursor-pointer transition-opacity group-hover:opacity-100 focus-visible:opacity-100 hover:text-foreground";
+
+/** A comment's like, given or taken back. */
+export function LikeButton({
+  liked,
+  onLike,
+}: {
+  liked: boolean;
+  onLike: () => void;
+}) {
+  const { translate: t } = useTranslation();
+
+  return (
+    <button
+      type="button"
+      title={liked ? t("Quitar me gusta") : t("Dar me gusta")}
+      aria-pressed={liked}
+      onClick={onLike}
+      className={actionClasses + " opacity-0"}
+    >
+      <Heart
+        className={
+          "w-[16px] h-[16px]" + (liked ? " fill-red-500 text-red-500" : "")
+        }
+      />
+    </button>
+  );
+}
+
 /**
  * Beside the bubble on hover, as Reply is: the quick six to react with. One
  * of the viewer's own, chosen again, takes it away.
@@ -154,10 +185,7 @@ export function ReactButton({
       <button
         type="button"
         title={t("Reaccionar")}
-        className={
-          "p-[6px] rounded-full bg-incoming-chat-bubble text-muted-foreground shadow cursor-pointer transition-opacity group-hover:opacity-100 focus-visible:opacity-100 hover:text-foreground" +
-          (open ? " opacity-100" : " opacity-0")
-        }
+        className={actionClasses + (open ? " opacity-100" : " opacity-0")}
       >
         <SmilePlus className="w-[16px] h-[16px]" />
       </button>
