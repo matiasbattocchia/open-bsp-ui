@@ -1,4 +1,5 @@
 import type { TemplateData } from "@/supabase/client";
+import { whatsappToMarkdown } from "./whatsappToMarkdown";
 
 type Part = TemplateData["components"][number];
 
@@ -53,6 +54,19 @@ export function templateExamples(
       ? (byName?.find((param) => param.param_name === name)?.example ?? "")
       : (positional?.[index] ?? ""),
   );
+}
+
+/**
+ * A part's text in markdown, the variables still in it left as written: the
+ * underscores of {{first_name}} are not WhatsApp's italics.
+ */
+export function templateMarkdown(text: string): string {
+  const variables: string[] = [];
+  const held = text.replace(/\{\{[A-Za-z0-9_]+\}\}/g, (variable) => {
+    variables.push(variable);
+    return "\uE000";
+  });
+  return whatsappToMarkdown(held).replace(/\uE000/g, () => variables.shift()!);
 }
 
 /**

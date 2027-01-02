@@ -1,4 +1,5 @@
 import {
+  type FilePart,
   type MessageRow,
   type OutgoingStatus,
   type ToolInfo,
@@ -11,7 +12,8 @@ import AudioMessage from "./AudioMessage";
 import DocumentMessage from "./DocumentMessage";
 import ImageMessage from "./ImageMessage";
 import VideoMessage from "./VideoMessage";
-import PartsMessage from "./PartsMessage";
+import PartsMessage, { PartsMedia } from "./PartsMessage";
+import TemplateMessage from "./TemplateMessage";
 import ContactsMessage from "./ContactsMessage";
 import LocationMessage from "./LocationMessage";
 import { blankCommentLabel, mediaCategory, unsupportedLabel } from "./media";
@@ -42,7 +44,6 @@ import {
 import { useContactName } from "@/queries/useContacts";
 import { sentInteractive, tapText } from "@/components/Message/interactive";
 import { sentInteractiveButtons } from "./SentInteractive";
-import { whatsappToMarkdown } from "@/utils/whatsappToMarkdown";
 import { AVATAR_BG_COLORS, AVATAR_TEXT_COLORS } from "@/utils/colors";
 import type { Json } from "@/supabase/db_types";
 import { useQuotedMessage } from "@/queries/useQuotedMessage";
@@ -58,7 +59,7 @@ import {
 import { LikeButton, ReactButton, ReactionPill } from "./Reactions";
 import ScheduledActions from "./ScheduledActions";
 import { postOf } from "@/utils/MessageUtils";
-import { TEMPLATE_MEDIA } from "@/utils/TemplateMedia";
+import { TEMPLATE_MEDIA, sentHeaderPart } from "@/utils/TemplateMedia";
 import PostMetrics from "@/components/metrics/PostMetrics";
 import { isScheduled } from "@/stores/chatSlice";
 import type { MessageRow as PostRow } from "@/supabase/client";
@@ -151,6 +152,21 @@ function templateHeader(
   return `${icon} ${escapeHtml(t(label))}`;
 }
 
+/**
+ * What a bubble shows atop a template or an interactive message we sent: its
+ * file, where there is one to show, or its header in words.
+ */
+export function sentHeader(
+  file: FilePart | undefined,
+  header: Parameters<typeof templateHeader>[0],
+  load: boolean,
+  t: (key: string) => string,
+): { media?: ReactNode; header?: string } {
+  return file
+    ? { media: <PartsMedia parts={[file]} load={load} /> }
+    : { header: templateHeader(header, t) };
+}
+
 // A message taller than this (twelve lines) shows its first eight, the last
 // fading out: a cut through a line reads as a broken message.
 const COLLAPSE_ABOVE = 12 * 19;
@@ -160,6 +176,7 @@ const COLLAPSED_STYLE = {
 };
 
 export function TextMessage({
+  media,
   header,
   body,
   footer,
@@ -171,6 +188,8 @@ export function TextMessage({
   type,
   fixedWidth,
 }: {
+  /** A file atop the words, as wide as a photo: the bubble takes its width. */
+  media?: ReactNode;
   header?: string;
   body: string | Json;
   footer?: string;
@@ -204,11 +223,13 @@ export function TextMessage({
   return (
     <>
       <div className="relative">
+        {media}
+
         {/* Content */}
         <div
           className={
             "pl-[6px] pt-[6px] pb-[5px] pr-[4px]" +
-            (fixedWidth ? " w-[320px]" : "")
+            (fixedWidth || media ? " w-[320px] max-w-full" : "")
           }
         >
           {/* Header */}
@@ -810,6 +831,12 @@ function MessageContent(
   let text = false;
   let fixedWidth = false;
 
+  // A recent message's media is downloaded right away, an older one's on a
+  // click.
+  const recent = dayjs(props.message.timestamp).isAfter(
+    dayjs().subtract(1, "day"),
+  );
+
   let headerText: string | undefined = undefined;
 
   if ("tool" in props.message.content && props.message.content.tool) {
@@ -943,10 +970,7 @@ function MessageContent(
         timestamp={props.message.timestamp}
         status={direction === "outgoing" ? props.message.status : undefined}
         direction={direction}
-        load={
-          props.message.content.kind === "post" ||
-          dayjs(props.message.timestamp).isAfter(dayjs().subtract(1, "day"))
-        }
+        load={props.message.content.kind === "post" || recent}
       />
     );
   } else if (
@@ -988,26 +1012,13 @@ function MessageContent(
     props.message.content.type === "data" &&
     props.message.content.kind === "template"
   ) {
-    // A template as the contact saw it, filled in by the database at insert:
-    // the body in text, beside its header, footer and buttons. One stored
-    // without them (sent before, or from an account whose templates were
-    // never read) shows its name, as code: names are snake_case, and
-    // underscores would read as italics.
-    const template = props.message.content;
     content = (
-      <TextMessage
-        header={templateHeader(template.header, t)}
-        body={
-          template.text
-            ? whatsappToMarkdown(template.text)
-            : `\`${template.data.name}\``
-        }
-        footer={template.footer}
-        buttons={template.buttons?.map((button) => button.title)}
-        type="markdown"
+      <TemplateMessage
+        content={props.message.content}
         direction={direction}
         timestamp={props.message.timestamp}
         status={direction === "outgoing" ? props.message.status : undefined}
+        load={recent}
         fixedWidth={fixedWidth}
       />
     );
@@ -1146,14 +1157,16 @@ function MessageContent(
     text = true;
   } else if (sentInteractive(props.message.content)) {
     // An interactive message we sent, as the contact saw it: header, body and
-    // footer, its buttons below, as a template's are. A media header names
-    // its kind, as a template's does.
+    // footer, its buttons below, as a template's are. A media header shows
+    // its file, as a template's does.
     const sent = sentInteractive(props.message.content)!;
     const header = "header" in sent ? sent.header : undefined;
     content = (
       <TextMessage
-        header={templateHeader(
+        {...sentHeader(
+          sentHeaderPart(props.message.content),
           header?.type === "text" ? header.text : header,
+          recent,
           t,
         )}
         body={sent.body?.text ?? ""}

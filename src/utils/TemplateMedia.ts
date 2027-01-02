@@ -1,4 +1,9 @@
-import type { TemplateData } from "@/supabase/client";
+import type {
+  FilePart,
+  TemplateData,
+  TemplateMessage,
+} from "@/supabase/client";
+import { sentInteractive } from "@/components/Message/interactive";
 import type {
   OutgoingDocument,
   OutgoingImage,
@@ -40,6 +45,52 @@ export function headerFileKind(
     case "DOCUMENT":
       return "document";
   }
+}
+
+/**
+ * A header's file as a message's file is, to show it as one. Undefined when
+ * it has no link: sent by the id of an upload of Meta's, which only Meta
+ * opens.
+ */
+export function headerPart(
+  header: { type: string } | undefined,
+): FilePart | undefined {
+  const kind = header?.type;
+  if (kind !== "image" && kind !== "video" && kind !== "document") return;
+
+  const file = (
+    header as Partial<Record<FileKind, { link?: string; filename?: string }>>
+  )[kind];
+  if (!file?.link || !/^(https?|internal):\/\//.test(file.link)) return;
+
+  return {
+    type: "file",
+    kind,
+    file: {
+      uri: file.link,
+      mime_type: "",
+      ...(file.filename && { name: file.filename }),
+    },
+  };
+}
+
+/** The file atop a template or an interactive message we sent, if it has one. */
+export function sentHeaderPart(content: {
+  type: string;
+  kind: string;
+  data?: unknown;
+}): FilePart | undefined {
+  if (content.type !== "data") return;
+
+  if (content.kind === "template") {
+    const { components } = content.data as TemplateMessage["template"];
+    return Array.isArray(components)
+      ? headerPart(components.find((c) => c.type === "header")?.parameters?.[0])
+      : undefined;
+  }
+
+  const sent = sentInteractive(content);
+  return sent && "header" in sent ? headerPart(sent.header) : undefined;
 }
 
 /** Stores a file to send as a header, a document under its own name. */

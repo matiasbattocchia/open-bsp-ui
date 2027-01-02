@@ -18,9 +18,11 @@ import {
 } from "@/queries/useContactsAddresses";
 import { useContactName } from "@/queries/useContacts";
 import { useCurrentOrganization } from "@/queries/useOrganizations";
-import { useStoredImage, useStoredMedia } from "@/queries/useStoredImage";
+import { useMediaUrl, useStoredImage } from "@/queries/useStoredImage";
 import { scrollToMessage } from "@/utils/ReplyUtils";
 import { plainText } from "@/utils/markdown";
+import { sentHeaderPart } from "@/utils/TemplateMedia";
+import { whatsappToMarkdown } from "@/utils/whatsappToMarkdown";
 import { mediaPreview } from "../ChatListItem";
 import {
   blankCommentLabel,
@@ -82,6 +84,13 @@ function summary(
   }
   if (content.kind === "unsupported") {
     return { text: unsupportedLabel(content, t) };
+  }
+  if (content.kind === "template") {
+    return {
+      text: content.text
+        ? plainText(whatsappToMarkdown(content.text))
+        : content.data.name,
+    };
   }
   const interactive = interactiveText(content);
   if (interactive !== null) return { text: interactive };
@@ -164,13 +173,16 @@ export default function Quote({
       message.content.file.mime_type || "",
     ) === "image";
   const picture = useObjectUrl(image ? blob : undefined);
-  // A bundle's first photo, once its grid has it.
-  const bundlePhoto = useStoredMedia(
-    message.content.type === "parts"
-      ? bundleMedia(message.content.parts).flatMap((m) =>
-          m.kind === "image" ? [m.part.file.uri] : [],
-        )[0]
-      : undefined,
+  // A bundle's first photo, or a template's, once the bubble has it.
+  const header = sentHeaderPart(message.content);
+  const photo = useMediaUrl(
+    bundleMedia(
+      message.content.type === "parts"
+        ? message.content.parts
+        : header
+          ? [header]
+          : [],
+    ).flatMap((m) => (m.kind === "image" ? [m.part.file.uri] : []))[0],
     false,
   );
 
@@ -180,7 +192,7 @@ export default function Quote({
       title={author}
       icon={icon}
       text={text}
-      thumbnail={picture ?? bundlePhoto}
+      thumbnail={picture ?? photo}
       onClick={() => scrollToMessage(message.id)}
       onClose={onClose}
     />

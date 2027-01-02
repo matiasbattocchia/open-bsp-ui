@@ -6,6 +6,9 @@ import { queryKeys } from "./queryKeys";
 
 const BASE_URI = "internal://media/";
 
+/** Whether a file is stored here, and not a link of the service's. */
+export const isStored = (uri: string) => uri.startsWith(BASE_URI);
+
 async function download(uri: string): Promise<Blob> {
   const { data, error } = await supabase.storage
     .from("media")

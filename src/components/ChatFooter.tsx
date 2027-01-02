@@ -56,6 +56,7 @@ import {
 import Quote from "./Message/Quote";
 import SchedulePicker from "./SchedulePicker";
 import { useStoredTemplate } from "@/queries/useTemplates";
+import { fillTemplate } from "@/utils/fillTemplate";
 
 function TemplateVarInput({
   placeholder,
@@ -635,8 +636,7 @@ export default function ChatFooter() {
     if (editing && !(await replaced(editing))) return;
     setLateIn(undefined);
 
-    // What Meta needs: the values. The database fills in the template as the
-    // contact sees it.
+    // What Meta needs: the values.
     const components: TemplateMessage["template"]["components"] = [];
 
     // A named variable's value carries its name.
@@ -666,23 +666,21 @@ export default function ChatFooter() {
       });
     }
 
-    if (templateButtons?.buttons) {
-      let idx = 0;
-      for (const button of templateButtons.buttons) {
-        components.push({
-          type: "button",
-          sub_type: "quick_reply",
-          index: idx.toString(),
-          parameters: [
-            {
-              type: "payload",
-              payload: button.text.toLowerCase().replaceAll(" ", "_"),
-            },
-          ],
-        });
-        idx++;
-      }
-    }
+    // What a tap on each quick reply answers. Other buttons take none.
+    templateButtons?.buttons.forEach((button, index) => {
+      if (button.type !== "QUICK_REPLY") return;
+      components.push({
+        type: "button",
+        sub_type: "quick_reply",
+        index: index.toString(),
+        parameters: [
+          {
+            type: "payload",
+            payload: button.text.toLowerCase().replaceAll(" ", "_"),
+          },
+        ],
+      });
+    });
 
     const template: TemplateMessage["template"] = {
       name: templateDraft.name,
@@ -703,6 +701,8 @@ export default function ChatFooter() {
         type: "data",
         kind: "template",
         data: template,
+        // As the contact sees it, which the database fills in again.
+        ...fillTemplate(templateDraft, template),
       },
       agentId,
     );

@@ -5,7 +5,9 @@ import SearchBar from "@/components/SearchBar";
 import { useTemplates } from "@/queries/useTemplates";
 import { useTranslation } from "@/hooks/useTranslation";
 import type { TemplateData } from "@/supabase/client";
-import { templateVariables } from "@/utils/TemplateVariables";
+import { plainText } from "@/utils/markdown";
+import { TEMPLATE_MEDIA, headerFileKind } from "@/utils/TemplateMedia";
+import { templateMarkdown, templateVariables } from "@/utils/TemplateVariables";
 import { useNavigate } from "@tanstack/react-router";
 
 export default function TemplatePicker() {
@@ -95,6 +97,7 @@ export default function TemplatePicker() {
             filtered.map((tpl) => {
               const body =
                 tpl.components.find((c) => c.type === "BODY")?.text || "";
+              const file = headerFileKind(tpl);
               return (
                 <button
                   key={tpl.id}
@@ -105,7 +108,8 @@ export default function TemplatePicker() {
                     {tpl.name}
                   </div>
                   <div className="text-[13px] text-muted-foreground truncate">
-                    {body}
+                    {file && `${TEMPLATE_MEDIA[file][0]} `}
+                    {plainText(templateMarkdown(body))}
                   </div>
                 </button>
               );

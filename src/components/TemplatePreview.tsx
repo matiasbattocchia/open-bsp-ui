@@ -1,123 +1,83 @@
-import { type FormEventHandler, useEffect, useMemo, useState } from "react";
 import { type TemplateData } from "@/supabase/client";
-import { InMessage, OutMessage, TextMessage } from "./Message/Message";
-import { whatsappToMarkdown } from "@/utils/whatsappToMarkdown";
-import { templateExamples, templateVariables } from "@/utils/TemplateVariables";
+import { useTranslation } from "@/hooks/useTranslation";
+import { InMessage, TextMessage, sentHeader } from "./Message/Message";
+import { templateButtons } from "./Message/SentInteractive";
+import {
+  type TEMPLATE_MEDIA,
+  headerFileKind,
+  headerPart,
+} from "@/utils/TemplateMedia";
+import {
+  templateExamples,
+  templateMarkdown,
+  templateSegments,
+  templateVariables,
+} from "@/utils/TemplateVariables";
 
+type Part = TemplateData["components"][number];
+
+/** A part's text with each variable's example, or as written without one. */
+function withExamples(part: Extract<Part, { type: "HEADER" | "BODY" }>) {
+  const variables = templateVariables(part.text);
+  const examples = templateExamples(part, variables);
+
+  return templateSegments(part.text ?? "", variables.names)
+    .map((segment) =>
+      typeof segment === "number"
+        ? examples[segment] || `{{${variables.names[segment]}}}`
+        : segment,
+    )
+    .join("");
+}
+
+/** A template as its contact sees it, its samples in place of what it takes. */
 export default function TemplatePreview({
-  template: { components },
-  editMode = false,
+  template,
 }: {
   template: TemplateData;
-  editMode?: boolean;
 }) {
-  "use no memo";
+  const { translate: t } = useTranslation();
+  const { components } = template;
 
-  const headMemo = useMemo(
-    () => components.find((c) => c.type === "HEADER"),
-    [components],
-  );
-  const bodyMemo = useMemo(
-    () => components.find((c) => c.type === "BODY")!,
-    [components],
-  );
-  const footMemo = useMemo(
-    () => components.find((c) => c.type === "FOOTER"),
-    [components],
-  );
-  const buttMemo = useMemo(
-    () => components.find((c) => c.type === "BUTTONS"),
-    [components],
-  );
+  const head = components.find((c) => c.type === "HEADER");
+  const body = components.find((c) => c.type === "BODY");
+  const foot = components.find((c) => c.type === "FOOTER");
+  const buttons = components.find((c) => c.type === "BUTTONS")?.buttons;
 
-  // In editMode, bypass memos to always reflect latest form values
-  const head = editMode
-    ? components.find((c) => c.type === "HEADER")
-    : headMemo;
-  const body = editMode ? components.find((c) => c.type === "BODY")! : bodyMemo;
-  const foot = editMode
-    ? components.find((c) => c.type === "FOOTER")
-    : footMemo;
-  const butt = editMode
-    ? components.find((c) => c.type === "BUTTONS")
-    : buttMemo;
-
-  let headPlaceholders = head?.text;
-  let bodyPlaceholders = body.text;
-
-  // Numbered ({{1}}) or named ({{first_name}}): an example per variable.
-  const headVars = templateVariables(head?.text);
-  const bodyVars = templateVariables(body.text);
-  const headExamples = templateExamples(head, headVars);
-  const bodyExamplesMemo = useMemo(
-    () => templateExamples(body, templateVariables(body.text)),
-    [body],
-  );
-  const bodyExamples = editMode
-    ? templateExamples(body, bodyVars)
-    : bodyExamplesMemo;
-
-  const buttons = butt?.buttons;
-
-  const [headValues, setHeadValues] = useState(headExamples);
-  const [bodyValues, setBodyValues] = useState(bodyExamples);
-
-  useEffect(() => {
-    if (!editMode) setBodyValues(bodyExamples);
-  }, [bodyExamples]);
-
-  // In editMode, use examples directly from props (no internal state needed)
-  const effectiveHeadValues = editMode ? headExamples : headValues;
-  const effectiveBodyValues = editMode ? bodyExamples : bodyValues;
-
-  for (const [i, value] of effectiveHeadValues.entries()) {
-    headPlaceholders = headPlaceholders?.replaceAll(
-      `{{${headVars.names[i]}}}`,
-      editMode
-        ? value
-        : `<span id="${i + 1}" class="templateField templateHeader" contentEditable>${value}</span>`,
-    );
-  }
-
-  for (const [i, value] of effectiveBodyValues.entries()) {
-    bodyPlaceholders = bodyPlaceholders.replaceAll(
-      `{{${bodyVars.names[i]}}}`,
-      editMode
-        ? value
-        : `<span id="${i + 1}" class="templateField templateBody" contentEditable>${value}</span>`,
-    );
-  }
-
-  const onInputHandler: FormEventHandler<HTMLDivElement> = (event) => {
-    if (!(event.target instanceof Element)) {
-      return;
-    }
-
-    const idx = Number(event.target.id) - 1;
-
-    if (event.target.className.includes("templateHeader")) {
-      headValues[idx] = event.target.textContent || "???";
-      setHeadValues(headValues);
-    } else {
-      bodyValues[idx] = event.target.textContent || "???";
-      setBodyValues(bodyValues);
-    }
-  };
-
-  const Message = editMode ? InMessage : OutMessage;
+  const file = headerFileKind(template);
+  const sample =
+    file && head && head.format !== "TEXT"
+      ? headerPart({
+          type: file,
+          [file]: { link: head.example?.header_handle?.[0] },
+        })
+      : undefined;
 
   return (
     <div className="relative mx-[16px]">
-      <Message first text>
+      <InMessage first text>
         <TextMessage
-          header={headPlaceholders}
-          body={whatsappToMarkdown(bodyPlaceholders)}
+          {...sentHeader(
+            sample,
+            head?.text === undefined
+              ? head && {
+                  type: head.format.toLowerCase() as keyof typeof TEMPLATE_MEDIA,
+                }
+              : withExamples(head),
+            true,
+            t,
+          )}
+          body={body ? templateMarkdown(withExamples(body)) : ""}
           footer={foot?.text}
-          buttons={buttons?.map((b) => b.text)}
+          buttons={templateButtons(
+            buttons?.map(({ type, text }) => ({
+              type: type.toLowerCase(),
+              title: text,
+            })),
+          )}
           direction="outgoing"
-          onInput={onInputHandler}
         />
-      </Message>
+      </InMessage>
     </div>
   );
 }

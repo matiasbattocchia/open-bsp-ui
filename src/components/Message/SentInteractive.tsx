@@ -1,5 +1,5 @@
 import { Popover } from "antd";
-import { ExternalLink, List, MapPin } from "lucide-react";
+import { Copy, ExternalLink, List, MapPin, Phone } from "lucide-react";
 import type { ReactNode } from "react";
 import type {
   InteractiveList,
@@ -56,6 +56,23 @@ function ListButton({ action }: { action: InteractiveList["action"] }) {
       </button>
     </Popover>
   );
+}
+
+const TEMPLATE_ICONS: Partial<Record<string, ReactNode>> = {
+  url: <ExternalLink className={ICON} />,
+  phone_number: <Phone className={ICON} />,
+  copy_code: <Copy className={ICON} />,
+};
+
+/** The buttons under a template, each with what it does; a quick reply bare. */
+export function templateButtons(
+  buttons: { type: string; title: string }[] | undefined,
+): ReactNode[] | undefined {
+  return buttons?.map(({ type, title }, index) => (
+    <Label key={index} icon={TEMPLATE_ICONS[type]}>
+      {title}
+    </Label>
+  ));
 }
 
 /**

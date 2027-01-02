@@ -5,7 +5,11 @@ import MessageTime from "./MessageTime";
 import { Markdown } from "./Message";
 import { bundleMedia, bundleText, type BundleMedium } from "./media";
 import { fileSize } from "./DocumentMessage";
-import { useMediaUrl, useStoredMediaUrls } from "@/queries/useStoredImage";
+import {
+  isStored,
+  useMediaUrl,
+  useStoredMediaUrls,
+} from "@/queries/useStoredImage";
 import { useTranslation } from "@/hooks/useTranslation";
 import type {
   Direction,
@@ -44,36 +48,42 @@ function GridTile({
   className: string;
 }) {
   const { translate: t } = useTranslation();
+  // A link whose file is gone, or never was one.
+  const [brokenUrl, setBrokenUrl] = useState<string>();
+  const broken = !!url && url === brokenUrl;
+  const shown = url && !broken;
 
   return (
     <div
       className={
         "relative overflow-hidden rounded-md bg-black/10 dark:bg-white/10 flex items-center justify-center " +
         className +
-        (url ? " cursor-pointer" : "")
+        (shown ? " cursor-pointer" : "")
       }
-      onClick={url ? onOpen : undefined}
+      onClick={shown ? onOpen : undefined}
     >
-      {tile.kind === "missing" && (
+      {(tile.kind === "missing" || broken) && (
         <div className="flex flex-col items-center gap-1 text-[12px] text-muted-foreground">
           <ImageOff className="w-[20px] h-[20px]" />
           {t("No disponible")}
         </div>
       )}
-      {tile.kind === "image" && url && (
+      {tile.kind === "image" && shown && (
         <img
           src={url}
           alt={tile.part.text ?? ""}
           className="w-full h-full object-cover"
+          onError={() => setBrokenUrl(url)}
         />
       )}
-      {tile.kind === "video" && url && (
+      {tile.kind === "video" && shown && (
         <>
           <video
             src={url}
             muted
             preload="metadata"
             className="w-full h-full object-cover"
+            onError={() => setBrokenUrl(url)}
           />
           <div className="absolute rounded-full bg-[rgba(11,20,26,.35)] p-[10px] text-white">
             <Play className="w-[20px] h-[20px] fill-white" />
@@ -126,46 +136,30 @@ function FileRow({ part }: { part: FilePart }) {
 }
 
 /**
- * Several media in one message: a contact's Instagram attachments, or a
- * carousel the account posted. The photos and videos in a grid that opens as
- * a gallery, any other file below it, then the words and each medium's
- * description.
+ * A message's media: the photos and videos in a grid that opens as a gallery,
+ * any other file below it.
  */
-export default function PartsMessage({
-  content,
-  timestamp,
-  status,
-  direction,
+export function PartsMedia({
+  parts,
   load: loadByDefault,
 }: {
-  content: { text?: string; parts: Part[] };
-  timestamp: string;
-  status?: OutgoingStatus;
-  direction: Direction;
+  parts: Part[];
   /** Download the media right away (a recent message), or on a click. */
   load: boolean;
 }) {
-  const { translate: t } = useTranslation();
-  const [load, setLoad] = useState(loadByDefault);
+  const [clicked, setClicked] = useState(false);
   const [gallery, setGallery] = useState<number>();
-  const [showDescriptions, setShowDescriptions] = useState(false);
 
-  const media = bundleMedia(content.parts);
+  const media = bundleMedia(parts);
   const tiles = media.filter((m): m is Tile => m.kind !== "file");
   const visuals = tiles.filter((m): m is Visual => m.kind !== "missing");
   const files = media.flatMap((m) => (m.kind === "file" ? [m.part] : []));
-  const text = bundleText(content);
 
-  // Each medium's description, numbered as its tile.
-  const descriptions = tiles.flatMap((tile, index) => {
-    if (tile.kind === "missing") return [];
-    const description = tile.part.artifacts?.find(
-      (a) => a.type === "text" && a.kind === "description",
-    );
-    return description?.type === "text" && description.text
-      ? [`${index + 1}. ${description.text}`]
-      : [];
-  });
+  // A link has nothing to download: the browser shows it.
+  const load =
+    loadByDefault ||
+    clicked ||
+    !visuals.some((visual) => isStored(visual.part.file.uri));
 
   const urls = useStoredMediaUrls(
     visuals.map((visual) => visual.part.file.uri),
@@ -178,7 +172,7 @@ export default function PartsMessage({
   const size = visuals.reduce((sum, v) => sum + (v.part.file.size ?? 0), 0);
 
   return (
-    <div style={{ width: WIDTH }}>
+    <div style={{ width: WIDTH, maxWidth: "100%" }}>
       {tiles.length > 0 && (
         <div className="relative grid grid-cols-2 gap-[2px]">
           {shown.map((tile, index) => (
@@ -201,7 +195,7 @@ export default function PartsMessage({
             <button
               type="button"
               className="absolute inset-0 m-auto h-[44px] w-fit pl-[13px] pr-[18px] rounded-full flex items-center text-white bg-[rgba(11,20,26,.35)] text-[13px] cursor-pointer"
-              onClick={() => setLoad(true)}
+              onClick={() => setClicked(true)}
             >
               <svg className="w-[24px] h-[24px]">
                 <use href="/icons.svg#image-download" />
@@ -226,6 +220,50 @@ export default function PartsMessage({
       {files.map((part, index) => (
         <FileRow key={index} part={part} />
       ))}
+    </div>
+  );
+}
+
+/**
+ * Several media in one message: a contact's Instagram attachments, or a
+ * carousel the account posted. The media, then the words and each medium's
+ * description.
+ */
+export default function PartsMessage({
+  content,
+  timestamp,
+  status,
+  direction,
+  load,
+}: {
+  content: { text?: string; parts: Part[] };
+  timestamp: string;
+  status?: OutgoingStatus;
+  direction: Direction;
+  /** Download the media right away (a recent message), or on a click. */
+  load: boolean;
+}) {
+  const { translate: t } = useTranslation();
+  const [showDescriptions, setShowDescriptions] = useState(false);
+
+  const text = bundleText(content);
+
+  // Each medium's description, numbered as its tile.
+  const descriptions = bundleMedia(content.parts)
+    .filter((m) => m.kind !== "file")
+    .flatMap((medium, index) => {
+      if (medium.kind === "missing") return [];
+      const description = medium.part.artifacts?.find(
+        (a) => a.type === "text" && a.kind === "description",
+      );
+      return description?.type === "text" && description.text
+        ? [`${index + 1}. ${description.text}`]
+        : [];
+    });
+
+  return (
+    <div style={{ width: WIDTH, maxWidth: "100%" }}>
+      <PartsMedia parts={content.parts} load={load} />
 
       {text && (
         <div className="pl-[6px] pt-[6px] pb-[5px] pr-[4px]">

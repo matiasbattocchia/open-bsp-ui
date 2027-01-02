@@ -14,7 +14,12 @@ import SelectField from "./SelectField";
 import { useNavigate } from "@tanstack/react-router";
 import { useCreateTemplate, useUpdateTemplate } from "@/queries/useTemplates";
 import { useCurrentAgent } from "@/queries/useAgents";
+import { TEMPLATE_MEDIA } from "@/utils/TemplateMedia";
 import { templateExamples, templateVariables } from "@/utils/TemplateVariables";
+
+type Component = TemplateData["components"][number];
+type TextHeader = Extract<Component, { type: "HEADER"; format: "TEXT" }>;
+type Body = Extract<Component, { type: "BODY" }>;
 
 interface TemplateFormData {
   name: string;
@@ -26,6 +31,15 @@ interface TemplateFormData {
   body: string;
   bodyVariables: { value: string }[];
   footer: string;
+}
+
+function mediaLabel(
+  format: Exclude<Extract<Component, { type: "HEADER" }>["format"], "TEXT">,
+  t: (key: string) => string,
+) {
+  const [icon, label] =
+    TEMPLATE_MEDIA[format.toLowerCase() as keyof typeof TEMPLATE_MEDIA];
+  return `${icon} ${t(label)}`;
 }
 
 // The name for a new named variable: lowercase, spaces as underscores.
@@ -100,6 +114,12 @@ export default function TemplateEditor({
   const existingBody = existingTemplate?.components.find(
     (c) => c.type === "BODY",
   );
+  // A picture, a video, a document or a location, which the form keeps.
+  const fileHeader =
+    existingHeader?.text === undefined ? existingHeader : undefined;
+  const existingButtons = existingTemplate?.components.find(
+    (c) => c.type === "BUTTONS",
+  )?.buttons;
   const existingHeaderVars = templateVariables(existingHeader?.text);
   const existingBodyVars = templateVariables(existingBody?.text);
 
@@ -360,6 +380,35 @@ export default function TemplateEditor({
       : { example: { header_text: [value] as [string] } };
   }
 
+  /**
+   * The template's components with what the form writes. Meta replaces them
+   * all, so what the form doesn't write (a picture, the buttons, a carousel)
+   * goes back as it was.
+   */
+  function writtenComponents(
+    header: Pick<TextHeader, "text" | "example"> | "",
+    body: Pick<Body, "text" | "example">,
+    footer: string,
+  ): TemplateData["components"] {
+    const existing = existingTemplate?.components ?? [];
+    const existingFooter = existing.find((c) => c.type === "FOOTER");
+
+    return [
+      ...(fileHeader
+        ? [fileHeader]
+        : header
+          ? [{ type: "HEADER" as const, format: "TEXT" as const, ...header }]
+          : []),
+      { ...existingBody, type: "BODY", example: undefined, ...body },
+      ...(footer
+        ? [{ ...existingFooter, type: "FOOTER" as const, text: footer }]
+        : []),
+      ...existing.filter(
+        (c) => c.type !== "HEADER" && c.type !== "BODY" && c.type !== "FOOTER",
+      ),
+    ];
+  }
+
   // Build TemplateData from watched form values for preview
   // Renumber for preview so {{N}} indices match example array positions
   const previewBody = named ? bodyText : renumberVars(bodyText).text;
@@ -374,24 +423,14 @@ export default function TemplateEditor({
     category: categoryValue,
     sub_category: "CUSTOM",
     language: languageValue,
-    components: [
-      ...(headerText
-        ? [
-            {
-              type: "HEADER" as const,
-              text: headerText,
-              format: "TEXT" as const,
-              ...headerExample(headerText, headerVariableValue),
-            },
-          ]
-        : []),
-      {
-        type: "BODY",
-        text: previewBody,
-        ...bodyExample(bodyText, previewVars),
+    components: writtenComponents(
+      headerText && {
+        text: headerText,
+        ...headerExample(headerText, headerVariableValue),
       },
-      ...(footerText ? [{ type: "FOOTER" as const, text: footerText }] : []),
-    ],
+      { text: previewBody, ...bodyExample(bodyText, previewVars) },
+      footerText,
+    ),
   };
 
   function onSubmit(data: TemplateFormData) {
@@ -411,26 +450,14 @@ export default function TemplateEditor({
       sub_category: "CUSTOM",
       language: data.language,
       parameter_format: data.variables,
-      components: [
-        ...(data.header
-          ? [
-              {
-                type: "HEADER" as const,
-                text: data.header,
-                format: "TEXT" as const,
-                ...headerExample(data.header, data.headerVariable),
-              },
-            ]
-          : []),
-        {
-          type: "BODY",
-          text: renumberedBody,
-          ...bodyExample(data.body, reorderedVars),
+      components: writtenComponents(
+        data.header && {
+          text: data.header,
+          ...headerExample(data.header, data.headerVariable),
         },
-        ...(data.footer
-          ? [{ type: "FOOTER" as const, text: data.footer }]
-          : []),
-      ],
+        { text: renumberedBody, ...bodyExample(data.body, reorderedVars) },
+        data.footer,
+      ),
     };
 
     const mutation = existingTemplate ? updateMutation : createMutation;
@@ -508,8 +535,17 @@ export default function TemplateEditor({
             <FieldError error={errors.name} />
           </label>
 
-          {/* Header */}
-          <div className="flex flex-col">
+          {/* Header: one that is not a text stays as it is */}
+          {fileHeader && (
+            <div>
+              <div className="label">{t("Encabezado")}</div>
+              <div>{mediaLabel(fileHeader.format, t)}</div>
+              <div className="hint">
+                <p>{t("Se conserva al editar la plantilla.")}</p>
+              </div>
+            </div>
+          )}
+          <div className={fileHeader ? "hidden" : "flex flex-col"}>
             <label>
               <div className="label">
                 {t("Encabezado")} ({t("opcional")})
@@ -655,11 +691,22 @@ export default function TemplateEditor({
             />
           </label>
 
+          {/* Buttons stay as they are */}
+          {existingButtons && (
+            <div>
+              <div className="label">{t("Botones")}</div>
+              <div>{existingButtons.map((b) => b.text).join(", ")}</div>
+              <div className="hint">
+                <p>{t("Se conservan al editar la plantilla.")}</p>
+              </div>
+            </div>
+          )}
+
           {/* Preview */}
           <label>
             <div className="label">{t("Previsualización")}</div>
             <div className="py-[12px] bg-chat relative rounded-[7.5px] [&>div>div]:!px-0 [&>div>div>div]:!max-w-[85%]">
-              <TemplatePreview editMode template={previewTemplate} />
+              <TemplatePreview template={previewTemplate} />
             </div>
           </label>
         </form>
