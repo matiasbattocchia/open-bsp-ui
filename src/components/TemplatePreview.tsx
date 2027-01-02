@@ -5,8 +5,8 @@ import { templateButtons } from "./Message/SentInteractive";
 import TemplateCards from "./Message/TemplateCards";
 import {
   type TEMPLATE_MEDIA,
-  headerFileKind,
   headerPart,
+  sampleMedia,
 } from "@/utils/TemplateMedia";
 import {
   templateExamples,
@@ -39,16 +39,9 @@ function withExamples(part: Extract<Part, { type: "HEADER" | "BODY" }>) {
 /** A template's message, or one of its cards, with its samples. */
 function sample(piece: TemplatePiece) {
   const { head, body, foot, buttons } = pieceParts(piece);
-  const kind = headerFileKind(piece);
 
   return {
-    file:
-      kind && head && head.format !== "TEXT"
-        ? headerPart({
-            type: kind,
-            [kind]: { link: head.example?.header_handle?.[0] },
-          })
-        : undefined,
+    file: headerPart(sampleMedia(piece)),
     header:
       head?.text === undefined
         ? head && {

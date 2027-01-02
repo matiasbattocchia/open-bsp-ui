@@ -65,7 +65,10 @@ export function headerPart(
   const file = (
     header as Partial<Record<FileKind, { link?: string; filename?: string }>>
   )[kind];
-  if (!file?.link || !/^(https?|internal):\/\//.test(file.link)) return;
+  // A blob: is a file chosen here, not stored yet.
+  if (!file?.link || !/^(https?:\/\/|internal:\/\/|blob:)/.test(file.link)) {
+    return;
+  }
 
   return {
     type: "file",
@@ -107,6 +110,33 @@ export function sentHeaderPart(content: {
   return sent && "header" in sent ? headerPart(sent.header) : undefined;
 }
 
+function headerMedia(
+  kind: FileKind,
+  link: string,
+  filename?: string,
+): HeaderMedia {
+  switch (kind) {
+    case "image":
+      return { type: "image", image: { link } };
+    case "video":
+      return { type: "video", video: { link } };
+    case "document":
+      return { type: "document", document: { link, filename } };
+  }
+}
+
+/** The file Meta reviewed a template, or a card of it, with. */
+export function sampleMedia(
+  components: TemplateData["components"],
+): HeaderMedia | undefined {
+  const kind = headerFileKind(components);
+  const header = components.find((c) => c.type === "HEADER");
+  if (!kind || !header || header.format === "TEXT") return;
+
+  const link = header.example?.header_handle?.[0];
+  return link ? headerMedia(kind, link) : undefined;
+}
+
 /** Stores a file to send as a header, a document under its own name. */
 export async function uploadHeader(
   organizationId: string,
@@ -114,13 +144,5 @@ export async function uploadHeader(
   file: File,
 ): Promise<HeaderMedia> {
   const link = await uploadAttachment(organizationId, file);
-
-  switch (kind) {
-    case "image":
-      return { type: "image", image: { link } };
-    case "video":
-      return { type: "video", video: { link } };
-    case "document":
-      return { type: "document", document: { link, filename: file.name } };
-  }
+  return headerMedia(kind, link, file.name);
 }

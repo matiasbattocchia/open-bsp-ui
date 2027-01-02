@@ -73,7 +73,7 @@ function TemplateVarInput({
 }
 
 /** A template's file, where its header goes: chosen, and changed, here. */
-function TemplateFileInput({
+export function TemplateFileInput({
   kind,
   file,
   disabled,

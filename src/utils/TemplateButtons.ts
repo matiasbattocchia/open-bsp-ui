@@ -36,6 +36,98 @@ export function buttonValue(button: TemplateDataButton, written = "") {
     : value;
 }
 
+/** A button as a form writes it, each of its fields a text. */
+export type WrittenButton = {
+  type: TemplateDataButton["type"];
+  text: string;
+  url: string;
+  /** A value for a link's variable, which Meta reviews it with. */
+  example: string;
+  phone_number: string;
+  /** The button as its template has it, with what isn't written here. */
+  kept?: TemplateDataButton;
+};
+
+/** The buttons a form adds, and how many of each Meta takes. */
+export const BUTTON_LIMITS = { QUICK_REPLY: 10, URL: 2, PHONE_NUMBER: 1 };
+
+/** How many it takes in all. */
+export const MAX_BUTTONS = 10;
+
+/** A button to write: one its template has, or a new one. */
+export function toWrite(
+  button: TemplateDataButton | keyof typeof BUTTON_LIMITS,
+): WrittenButton {
+  const empty = { text: "", url: "", example: "", phone_number: "" };
+  if (typeof button === "string") return { ...empty, type: button };
+
+  return {
+    ...empty,
+    type: button.type,
+    text: button.text,
+    ...(button.type === "URL" && {
+      url: button.url,
+      example: buttonInput(button)?.example ?? "",
+    }),
+    ...(button.type === "PHONE_NUMBER" && {
+      phone_number: button.phone_number,
+    }),
+    kept: button,
+  };
+}
+
+/** A written button as its template has it. */
+export function fromWritten({
+  kept,
+  type,
+  ...written
+}: WrittenButton): TemplateDataButton {
+  const text = written.text.trim();
+
+  switch (type) {
+    case "QUICK_REPLY":
+      return { ...kept, type, text };
+    case "PHONE_NUMBER":
+      return {
+        ...kept,
+        type,
+        text,
+        phone_number: written.phone_number.replace(/[^\d+]/g, ""),
+      };
+    case "URL": {
+      const url = written.url.trim();
+      // A whole link as the example keeps its end.
+      const example = buttonInput({
+        type,
+        text,
+        url,
+        example: [written.example.trim()],
+      })?.example;
+      const button = { ...kept, type, text, url, example: undefined };
+      return example === undefined
+        ? button
+        : { ...button, example: [buttonValue(button, example)] };
+    }
+    default:
+      return kept!;
+  }
+}
+
+/**
+ * Where a new button goes: after the last of its group. Meta takes the quick
+ * replies together, before or after the rest.
+ */
+export function newButtonPlace(
+  buttons: { type: string }[],
+  type: string,
+): number {
+  const quick = type === "QUICK_REPLY";
+  const last = buttons
+    .map((button) => (button.type === "QUICK_REPLY") === quick)
+    .lastIndexOf(true);
+  return last < 0 ? buttons.length : last + 1;
+}
+
 /**
  * A button as its template is sent with it: undefined for one as it is.
  * `card` is its card's place in a carousel, from 0.

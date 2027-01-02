@@ -3,7 +3,9 @@ import { type TemplateData } from "@/supabase/client";
 import { useTranslation } from "@/hooks/useTranslation";
 import { LANGUAGES } from "@/i18n/translations";
 import { PlusIcon } from "lucide-react";
-import { useForm, useFieldArray } from "react-hook-form";
+import { Controller, useForm, useFieldArray } from "react-hook-form";
+import TemplateButtonFields from "./TemplateButtonFields";
+import { TemplateFileInput } from "./TemplateForm";
 import TemplatePreview from "./TemplatePreview";
 import FieldError from "./FieldError";
 import FormError from "./FormError";
@@ -14,29 +16,51 @@ import SelectField from "./SelectField";
 import { useNavigate } from "@tanstack/react-router";
 import { useCreateTemplate, useUpdateTemplate } from "@/queries/useTemplates";
 import { useCurrentAgent } from "@/queries/useAgents";
-import { TEMPLATE_MEDIA } from "@/utils/TemplateMedia";
+import { useObjectUrl } from "@/hooks/useObjectUrl";
+import useBoundStore from "@/stores/useBoundStore";
+import { uploadAttachment } from "@/utils/MessageUtils";
+import {
+  fromWritten,
+  toWrite,
+  type WrittenButton,
+} from "@/utils/TemplateButtons";
+import {
+  headerFileKind,
+  sampleMedia,
+  TEMPLATE_MEDIA,
+} from "@/utils/TemplateMedia";
 import { templateExamples, templateVariables } from "@/utils/TemplateVariables";
 
 type Component = TemplateData["components"][number];
-type TextHeader = Extract<Component, { type: "HEADER"; format: "TEXT" }>;
+type Header = Extract<Component, { type: "HEADER" }>;
 type Body = Extract<Component, { type: "BODY" }>;
 
-interface TemplateFormData {
+export interface TemplateFormData {
   name: string;
   language: string;
   category: "MARKETING" | "UTILITY";
   variables: "NAMED" | "POSITIONAL";
+  headerFormat: Header["format"];
   header: string;
   headerVariable: string;
+  // A picture, a video or a document, chosen here: the header's sample.
+  file: File | null;
   body: string;
   bodyVariables: { value: string }[];
   footer: string;
+  buttons: WrittenButton[];
 }
 
-function mediaLabel(
-  format: Exclude<Extract<Component, { type: "HEADER" }>["format"], "TEXT">,
-  t: (key: string) => string,
-) {
+/** The headers that are written here; a location or a product, kept. */
+const HEADER_FORMATS: Header["format"][] = [
+  "TEXT",
+  "IMAGE",
+  "VIDEO",
+  "DOCUMENT",
+];
+
+function headerLabel(format: Header["format"], t: (key: string) => string) {
+  if (format === "TEXT") return t("Texto");
   const [icon, label] =
     TEMPLATE_MEDIA[format.toLowerCase() as keyof typeof TEMPLATE_MEDIA];
   return `${icon} ${t(label)}`;
@@ -114,14 +138,14 @@ export default function TemplateEditor({
   const existingBody = existingTemplate?.components.find(
     (c) => c.type === "BODY",
   );
-  // A picture, a video, a document or a location, which the form keeps.
-  const fileHeader =
-    existingHeader?.text === undefined ? existingHeader : undefined;
-  const existingButtons = existingTemplate?.components.find(
-    (c) => c.type === "BUTTONS",
-  )?.buttons;
   const existingHeaderVars = templateVariables(existingHeader?.text);
   const existingBodyVars = templateVariables(existingBody?.text);
+  // Its cards have the headers and the buttons: the message is a body alone.
+  const isCarousel = !!existingTemplate?.components.some(
+    (c) => c.type === "CAROUSEL",
+  );
+  const activeOrgId = useBoundStore((state) => state.ui.activeOrgId);
+  const [uploadError, setUploadError] = useState<string>();
 
   const {
     register,
@@ -129,7 +153,7 @@ export default function TemplateEditor({
     control,
     watch,
     setValue,
-    formState: { isDirty, isValid, errors },
+    formState: { isDirty, isValid, isSubmitting, errors },
   } = useForm<TemplateFormData>({
     mode: "onTouched",
     defaultValues: {
@@ -143,9 +167,11 @@ export default function TemplateEditor({
             ? "NAMED"
             : "POSITIONAL"))
         : "NAMED",
+      headerFormat: existingHeader?.format || "TEXT",
       header: existingHeader?.text || "",
       headerVariable:
         templateExamples(existingHeader, existingHeaderVars)[0] || "",
+      file: null,
       body: existingBody?.text || "",
       bodyVariables: templateExamples(existingBody, existingBodyVars).map(
         (value) => ({ value }),
@@ -153,6 +179,10 @@ export default function TemplateEditor({
       footer:
         existingTemplate?.components.find((c) => c.type === "FOOTER")?.text ||
         "",
+      buttons: (
+        existingTemplate?.components.find((c) => c.type === "BUTTONS")
+          ?.buttons ?? []
+      ).map(toWrite),
     },
   });
 
@@ -165,8 +195,11 @@ export default function TemplateEditor({
   const headerRef = useRef<HTMLInputElement | null>(null);
 
   const bodyText = watch("body");
+  const headerFormat = watch("headerFormat");
   const headerText = watch("header");
+  const fileUrl = useObjectUrl(watch("file") ?? undefined);
   const footerText = watch("footer");
+  const buttonsValue = watch("buttons");
   const nameText = watch("name");
   const categoryValue = watch("category");
   const languageValue = watch("language");
@@ -381,30 +414,53 @@ export default function TemplateEditor({
   }
 
   /**
+   * The header as the form has it, `sample` being the link of the file chosen
+   * for it. Without one it keeps the file it has.
+   */
+  function writtenHeader(
+    format: Header["format"],
+    text: string,
+    variable: string,
+    sample: string | undefined,
+  ): Header | undefined {
+    if (format === "TEXT") {
+      return text
+        ? { type: "HEADER", format, text, ...headerExample(text, variable) }
+        : undefined;
+    }
+    if (!sample && existingHeader?.format === format) return existingHeader;
+
+    return {
+      type: "HEADER",
+      format,
+      ...(sample && { example: { header_handle: [sample] } }),
+    };
+  }
+
+  /**
    * The template's components with what the form writes. Meta replaces them
-   * all, so what the form doesn't write (a picture, the buttons, a carousel)
-   * goes back as it was.
+   * all, so what the form doesn't write (a carousel) goes back as it was.
    */
   function writtenComponents(
-    header: Pick<TextHeader, "text" | "example"> | "",
+    header: Header | undefined,
     body: Pick<Body, "text" | "example">,
     footer: string,
+    buttons: WrittenButton[],
   ): TemplateData["components"] {
     const existing = existingTemplate?.components ?? [];
     const existingFooter = existing.find((c) => c.type === "FOOTER");
 
     return [
-      ...(fileHeader
-        ? [fileHeader]
-        : header
-          ? [{ type: "HEADER" as const, format: "TEXT" as const, ...header }]
-          : []),
+      ...(header ? [header] : []),
       { ...existingBody, type: "BODY", example: undefined, ...body },
       ...(footer
         ? [{ ...existingFooter, type: "FOOTER" as const, text: footer }]
         : []),
+      ...(buttons.length
+        ? [{ type: "BUTTONS" as const, buttons: buttons.map(fromWritten) }]
+        : []),
       ...existing.filter(
-        (c) => c.type !== "HEADER" && c.type !== "BODY" && c.type !== "FOOTER",
+        ({ type }) => !["HEADER", "BODY", "FOOTER", "BUTTONS"].includes(type),
       ),
     ];
   }
@@ -424,16 +480,27 @@ export default function TemplateEditor({
     sub_category: "CUSTOM",
     language: languageValue,
     components: writtenComponents(
-      headerText && {
-        text: headerText,
-        ...headerExample(headerText, headerVariableValue),
-      },
+      writtenHeader(headerFormat, headerText, headerVariableValue, fileUrl),
       { text: previewBody, ...bodyExample(bodyText, previewVars) },
       footerText,
+      buttonsValue.filter(({ text }) => text.trim()),
     ),
   };
 
-  function onSubmit(data: TemplateFormData) {
+  const fileKind = headerFileKind(previewTemplate.components);
+
+  async function onSubmit(data: TemplateFormData) {
+    setUploadError(undefined);
+    let sample: string | undefined;
+    if (data.file) {
+      try {
+        sample = await uploadAttachment(activeOrgId!, data.file);
+      } catch (error) {
+        setUploadError((error as { message?: string }).message);
+        return;
+      }
+    }
+
     // Renumber variables to contiguous 1..n on submit; names stay
     const { text: renumberedBody, ordered } = named
       ? { text: data.body, ordered: varLabels(data.body) }
@@ -451,12 +518,15 @@ export default function TemplateEditor({
       language: data.language,
       parameter_format: data.variables,
       components: writtenComponents(
-        data.header && {
-          text: data.header,
-          ...headerExample(data.header, data.headerVariable),
-        },
+        writtenHeader(
+          data.headerFormat,
+          data.header,
+          data.headerVariable,
+          sample,
+        ),
         { text: renumberedBody, ...bodyExample(data.body, reorderedVars) },
         data.footer,
+        data.buttons,
       ),
     };
 
@@ -535,61 +605,111 @@ export default function TemplateEditor({
             <FieldError error={errors.name} />
           </label>
 
-          {/* Header: one that is not a text stays as it is */}
-          {fileHeader && (
-            <div>
-              <div className="label">{t("Encabezado")}</div>
-              <div>{mediaLabel(fileHeader.format, t)}</div>
-              <div className="hint">
-                <p>{t("Se conserva al editar la plantilla.")}</p>
-              </div>
+          {/* Header: a text, or a file */}
+          {!isCarousel && (
+            <SelectField<TemplateFormData>
+              name="headerFormat"
+              control={control}
+              label={`${t("Encabezado")} (${t("opcional")})`}
+              options={[
+                ...new Set([...HEADER_FORMATS, existingHeader?.format]),
+              ].flatMap((format) =>
+                format
+                  ? [{ value: format, label: headerLabel(format, t) }]
+                  : [],
+              )}
+              onValueChange={(format) => {
+                if (format === headerFormat) return;
+                setUploadError(undefined);
+                setValue("file", null, { shouldValidate: true });
+              }}
+            />
+          )}
+
+          {fileKind && (
+            <Controller
+              name="file"
+              control={control}
+              rules={{
+                validate: (file, written) =>
+                  !!file ||
+                  written.headerFormat === existingHeader?.format ||
+                  t("Elegí un archivo de ejemplo"),
+              }}
+              render={({ field }) => (
+                <div>
+                  <TemplateFileInput
+                    kind={fileKind}
+                    file={
+                      field.value ?? sampleMedia(previewTemplate.components)
+                    }
+                    disabled={isSubmitting || isPending}
+                    error={uploadError}
+                    onChange={(file) => {
+                      setUploadError(undefined);
+                      field.onChange(file);
+                    }}
+                  />
+                  <div className="hint">
+                    <p>
+                      {t(
+                        "Es un ejemplo para la revisión de Meta: en cada envío se elige el archivo.",
+                      )}
+                    </p>
+                  </div>
+                </div>
+              )}
+            />
+          )}
+
+          {headerFormat === "TEXT" && !isCarousel && (
+            <div className="flex flex-col">
+              <label>
+                <input
+                  type="text"
+                  className="text"
+                  aria-label={t("Encabezado")}
+                  placeholder={
+                    named ? t("Oferta para {{nombre}}") : t("Oferta para {{1}}")
+                  }
+                  maxLength={60}
+                  {...register("header", {
+                    maxLength: {
+                      value: 60,
+                      message: t("Máximo 60 caracteres"),
+                    },
+                    validate: (value) => {
+                      const kind = kindError(value);
+                      if (kind !== true) return kind;
+                      if (varLabels(value).length > 1) {
+                        return t("El encabezado admite una sola variable");
+                      }
+                      return true;
+                    },
+                  })}
+                  ref={(e) => {
+                    register("header").ref(e);
+                    headerRef.current = e;
+                  }}
+                />
+                <FieldError error={errors.header} />
+              </label>
+
+              {!headerVarName && !naming && (
+                <button
+                  type="button"
+                  className="link self-end flex items-center gap-[3px] mt-[6px]"
+                  onClick={() => addVariable("header")}
+                >
+                  <PlusIcon className="w-[16px] h-[16px]" />
+                  {t("Agregar variable")}
+                </button>
+              )}
+              {namingFor("header")}
             </div>
           )}
-          <div className={fileHeader ? "hidden" : "flex flex-col"}>
-            <label>
-              <div className="label">
-                {t("Encabezado")} ({t("opcional")})
-              </div>
-              <input
-                type="text"
-                className="text"
-                placeholder={
-                  named ? t("Oferta para {{nombre}}") : t("Oferta para {{1}}")
-                }
-                maxLength={60}
-                {...register("header", {
-                  maxLength: { value: 60, message: t("Máximo 60 caracteres") },
-                  validate: (value) => {
-                    const kind = kindError(value);
-                    if (kind !== true) return kind;
-                    if (varLabels(value).length > 1) {
-                      return t("El encabezado admite una sola variable");
-                    }
-                    return true;
-                  },
-                })}
-                ref={(e) => {
-                  register("header").ref(e);
-                  headerRef.current = e;
-                }}
-              />
-              <FieldError error={errors.header} />
-            </label>
 
-            {!headerVarName && !naming && (
-              <button
-                type="button"
-                className="link self-end flex items-center gap-[3px] mt-[6px]"
-                onClick={() => addVariable("header")}
-              >
-                <PlusIcon className="w-[16px] h-[16px]" />
-                {t("Agregar variable")}
-              </button>
-            )}
-            {namingFor("header")}
-          </div>
-
-          {headerVarName && (
+          {headerFormat === "TEXT" && headerVarName && (
             <label>
               <div className="label">
                 {t("Variable de encabezado")} {`{{${headerVarName}}}`}
@@ -675,40 +795,42 @@ export default function TemplateEditor({
             </label>
           ))}
 
-          {/* Footer */}
-          <label>
-            <div className="label">
-              {t("Pie")} ({t("opcional")})
-            </div>
-            <input
-              type="text"
-              className="text"
-              placeholder={t("Texto del pie")}
-              maxLength={60}
-              {...register("footer", {
-                maxLength: { value: 60, message: t("Máximo 60 caracteres") },
-              })}
-            />
-          </label>
-
-          {/* Buttons stay as they are */}
-          {existingButtons && (
-            <div>
-              <div className="label">{t("Botones")}</div>
-              <div>{existingButtons.map((b) => b.text).join(", ")}</div>
-              <div className="hint">
-                <p>{t("Se conservan al editar la plantilla.")}</p>
-              </div>
-            </div>
+          {/* Footer and buttons */}
+          {!isCarousel && (
+            <>
+              <label>
+                <div className="label">
+                  {t("Pie")} ({t("opcional")})
+                </div>
+                <input
+                  type="text"
+                  className="text"
+                  placeholder={t("Texto del pie")}
+                  maxLength={60}
+                  {...register("footer", {
+                    maxLength: {
+                      value: 60,
+                      message: t("Máximo 60 caracteres"),
+                    },
+                  })}
+                />
+              </label>
+              <TemplateButtonFields
+                control={control}
+                register={register}
+                setValue={setValue}
+                errors={errors.buttons}
+              />
+            </>
           )}
 
           {/* Preview */}
-          <label>
+          <div>
             <div className="label">{t("Previsualización")}</div>
             <div className="py-[12px] bg-chat relative rounded-[7.5px] [&>div>div]:!px-0 [&>div>div>div]:!max-w-[85%]">
               <TemplatePreview template={previewTemplate} />
             </div>
-          </label>
+          </div>
         </form>
       </SectionBody>
 
@@ -724,7 +846,7 @@ export default function TemplateEditor({
           invalid={!isValid || !isDirty}
           disabled={!isAdmin}
           disabledReason={t("Requiere permisos de administrador")}
-          loading={isPending}
+          loading={isSubmitting || isPending}
           className="primary"
         >
           {t("Enviar a revisión")}
