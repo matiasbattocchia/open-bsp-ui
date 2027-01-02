@@ -24,6 +24,7 @@ export type IncomingStatus = {
   read?: Receipt; // per-member map in team chat; scalar elsewhere
   played?: Receipt; // a voice note heard, a view-once medium opened (whatsapp-web)
   typing?: string;
+  skipped?: string; // the AI agent chose not to answer it
   edited?: string; // sender edited the message (Instagram, WhatsApp coexistence)
   deleted?: string; // sender deleted/revoked the message (Instagram, WhatsApp coexistence)
   preprocessing?: string;

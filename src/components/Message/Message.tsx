@@ -1,5 +1,6 @@
 import {
   type FilePart,
+  type IncomingStatus,
   type MessageRow,
   type OutgoingStatus,
   type ToolInfo,
@@ -30,7 +31,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { ExternalLink, Reply } from "lucide-react";
+import { BotOff, ExternalLink, Reply } from "lucide-react";
 import { prettyPrintJson } from "pretty-print-json";
 import { useTranslation } from "@/hooks/useTranslation";
 import AvatarComponent from "@/components/Avatar";
@@ -1286,11 +1287,24 @@ function MessageContent(
     content = <div className="opacity-60">{content}</div>;
   }
 
+  // Said once of what they wrote in a row, and not once they wrote again.
+  const skipped =
+    props.last && !!(props.message.status as IncomingStatus | null)?.skipped;
+  const last = props.last && !skipped;
+
   return (
     <>
       {direction === "incoming" && (
         <InMessage
-          {...{ ...props, ...reply, ...extras, text, fixedWidth, senderName }}
+          {...{
+            ...props,
+            ...reply,
+            ...extras,
+            last,
+            text,
+            fixedWidth,
+            senderName,
+          }}
         >
           {content}
         </InMessage>
@@ -1301,6 +1315,7 @@ function MessageContent(
             ...props,
             ...reply,
             ...extras,
+            last,
             text,
             internal: direction === "internal",
             fixedWidth,
@@ -1309,6 +1324,28 @@ function MessageContent(
           {content}
         </OutMessage>
       )}
+      {skipped && (
+        <SkippedNote avatar={!!props.avatar} own={direction !== "incoming"} />
+      )}
     </>
+  );
+}
+
+// Under a message the AI agent chose not to answer: to the members, its silence
+// looks like a failure.
+function SkippedNote({ avatar, own }: { avatar: boolean; own: boolean }) {
+  const { translate: t } = useTranslation();
+
+  return (
+    <div
+      className={
+        (avatar ? avatarMsgRowClasses : msgRowClasses) +
+        " items-center gap-[5px] mt-[3px] mb-[12px] text-[12.8px] text-muted-foreground" +
+        (own ? " justify-end" : "")
+      }
+    >
+      <BotOff className="w-[14px] h-[14px] shrink-0" />
+      {t("El agente eligió no responder")}
+    </div>
   );
 }

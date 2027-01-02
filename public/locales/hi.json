@@ -156,6 +156,8 @@
   "Demasiado largo: divídelo en varios mensajes": "बहुत लंबा है: इसे कई मैसेज में बाँटें",
   "Enviar plantilla": "टेम्पलेट भेजें",
   "Eres un asistente útil...": "आप एक मददगार सहायक हैं...",
+  "Puedes indicarle al agente cuándo no responder, por ejemplo, si no sabe la respuesta. El chat mostrará que eligió no hacerlo.": "आप एजेंट को बता सकते हैं कि कब जवाब न दे, जैसे जब उसे जवाब पता न हो। चैट में दिखेगा कि उसने जवाब न देना चुना।",
+  "El agente eligió no responder": "एजेंट ने जवाब न देना चुना",
   "Error al conectar. Intentá de nuevo o contactá al proveedor.": "कनेक्ट करने में गड़बड़ी हुई। फिर से कोशिश करें या प्रोवाइडर से संपर्क करें।",
   "Escribe un mensaje": "मैसेज लिखें",
   "Escribir hoja": "शीट में लिखें",

@@ -156,6 +156,8 @@
   "Demasiado largo: divídelo en varios mensajes": "Longo demais: divida em várias mensagens",
   "Enviar plantilla": "Enviar modelo",
   "Eres un asistente útil...": "Você é um assistente útil...",
+  "Puedes indicarle al agente cuándo no responder, por ejemplo, si no sabe la respuesta. El chat mostrará que eligió no hacerlo.": "Você pode dizer ao agente quando não responder, por exemplo, se ele não souber a resposta. O chat mostrará que ele escolheu não responder.",
+  "El agente eligió no responder": "O agente escolheu não responder",
   "Error al conectar. Intentá de nuevo o contactá al proveedor.": "Erro ao conectar. Tente novamente ou contate o provedor.",
   "Escribe un mensaje": "Escreva uma mensagem",
   "Escribir hoja": "Escrever planilha",

@@ -5,6 +5,7 @@ dayjs.extend(localizedFormat);
 import useBoundStore from "@/stores/useBoundStore";
 import Message from "./Message/Message";
 import {
+  type IncomingStatus,
   type MessageRow,
   isInternal,
   isMultiParty,
@@ -104,6 +105,8 @@ export default function Chat() {
   const lastSaid = saidRows[0];
   const said = lastSaid?.id;
   const saidCount = saidRows.length;
+  // So does the note that the agent chose not to answer it (see Message).
+  const skipped = !!(lastSaid?.status as IncomingStatus | undefined)?.skipped;
   const shown = useRef<{ convId: string | null; said?: string }>(null);
   // Whether the reader is at the bottom, to be kept there: until they scroll
   // up, so that the scroll sliding down to a new message doesn't count.
@@ -308,7 +311,7 @@ export default function Chat() {
     // At its bottom now, a chat too short to scroll asks for its next page.
     if (!open) loadNearTop();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [said, saidCount, activeConvId]);
+  }, [said, saidCount, skipped, activeConvId]);
 
   // The composer changes height (a draft, a closed window's notice): the last
   // message stays in sight.

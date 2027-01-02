@@ -165,6 +165,9 @@ function AddAgent() {
               name="extra.instructions"
               control={control}
               label={t("Instrucciones")}
+              help={t(
+                "Puedes indicarle al agente cuándo no responder, por ejemplo, si no sabe la respuesta. El chat mostrará que eligió no hacerlo.",
+              )}
               placeholder={t("Eres un asistente útil...")}
             />
 

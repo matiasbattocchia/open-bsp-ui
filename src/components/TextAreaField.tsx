@@ -13,6 +13,8 @@ interface TextAreaFieldProps<T extends FieldValues> {
   name: Path<T>;
   control: Control<T>;
   label: string;
+  // What to write, said above the text.
+  help?: string;
   placeholder?: string;
   disabled?: boolean;
 }
@@ -21,6 +23,7 @@ export default function TextAreaField<T extends FieldValues>({
   name,
   control,
   label,
+  help,
   placeholder,
   disabled,
 }: TextAreaFieldProps<T>) {
@@ -70,6 +73,7 @@ export default function TextAreaField<T extends FieldValues>({
 
                 {/* Textarea wrapped in SectionBody for consistent scrollbar */}
                 <SectionBody className="pl-[10px]">
+                  {help && <p className="hint mb-[12px]">{help}</p>}
                   <textarea
                     className="text grow font-mono text-[14px] "
                     value={field.value || ""}
