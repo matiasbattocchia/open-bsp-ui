@@ -13,7 +13,6 @@ import DocumentMessage from "./DocumentMessage";
 import ImageMessage from "./ImageMessage";
 import VideoMessage from "./VideoMessage";
 import PartsMessage, { PartsMedia } from "./PartsMessage";
-import TemplateMessage from "./TemplateMessage";
 import ContactsMessage from "./ContactsMessage";
 import LocationMessage from "./LocationMessage";
 import { blankCommentLabel, mediaCategory, unsupportedLabel } from "./media";
@@ -43,7 +42,8 @@ import {
 } from "@/queries/useContactsAddresses";
 import { useContactName } from "@/queries/useContacts";
 import { sentInteractive, tapText } from "@/components/Message/interactive";
-import { sentInteractiveButtons } from "./SentInteractive";
+import { sentInteractiveButtons, templateButtons } from "./SentInteractive";
+import { whatsappToMarkdown } from "@/utils/whatsappToMarkdown";
 import { AVATAR_BG_COLORS, AVATAR_TEXT_COLORS } from "@/utils/colors";
 import type { Json } from "@/supabase/db_types";
 import { useQuotedMessage } from "@/queries/useQuotedMessage";
@@ -1012,13 +1012,25 @@ function MessageContent(
     props.message.content.type === "data" &&
     props.message.content.kind === "template"
   ) {
+    // A template as the contact saw it, filled in by the database at insert:
+    // the body in text, beside its header, footer and buttons. An account
+    // whose templates were never read sends them as written, with no text:
+    // the name shows, as code, its underscores not being italics.
+    const template = props.message.content;
     content = (
-      <TemplateMessage
-        content={props.message.content}
+      <TextMessage
+        {...sentHeader(sentHeaderPart(template), template.header, recent, t)}
+        body={
+          template.text
+            ? whatsappToMarkdown(template.text)
+            : `\`${template.data.name}\``
+        }
+        footer={template.footer}
+        buttons={templateButtons(template.buttons)}
+        type="markdown"
         direction={direction}
         timestamp={props.message.timestamp}
         status={direction === "outgoing" ? props.message.status : undefined}
-        load={recent}
         fixedWidth={fixedWidth}
       />
     );

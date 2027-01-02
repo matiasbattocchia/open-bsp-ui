@@ -63,6 +63,7 @@ export default function TemplatePicker() {
       template,
       bodyVarValues: templateVariables(text("BODY")).names.map(() => ""),
       headVarValues: templateVariables(text("HEADER")).names.map(() => ""),
+      buttonValues: [],
     });
     toggle("templatePicker", false);
   }

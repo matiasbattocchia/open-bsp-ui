@@ -56,7 +56,14 @@ import {
 import Quote from "./Message/Quote";
 import SchedulePicker from "./SchedulePicker";
 import { useStoredTemplate } from "@/queries/useTemplates";
+import type { TemplateDraft } from "@/stores/uiSlice";
 import { fillTemplate } from "@/utils/fillTemplate";
+import {
+  buttonComponent,
+  buttonInput,
+  buttonValue,
+  sentButtonValue,
+} from "@/utils/TemplateButtons";
 
 function TemplateVarInput({
   placeholder,
@@ -64,12 +71,14 @@ function TemplateVarInput({
   onChange,
   onEnter,
   autoFocus,
+  maxLength,
 }: {
   placeholder: string;
   value: string;
   onChange: (value: string) => void;
   onEnter: () => void;
   autoFocus?: boolean;
+  maxLength?: number;
 }) {
   const measureRef = useRef<HTMLSpanElement>(null);
   const [width, setWidth] = useState<number | undefined>();
@@ -95,6 +104,7 @@ function TemplateVarInput({
         style={{ width: width ? `${width + 4}px` : undefined }}
         placeholder={placeholder}
         value={value}
+        maxLength={maxLength}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Enter" && !e.shiftKey) {
@@ -330,8 +340,10 @@ export default function ChatFooter() {
   const templateFoot = templateDraft?.components.find(
     (c) => c.type === "FOOTER",
   );
-  const templateButtons = templateDraft?.components.find(
-    (c) => c.type === "BUTTONS",
+  const templateButtons =
+    templateDraft?.components.find((c) => c.type === "BUTTONS")?.buttons ?? [];
+  const buttonValues = templateButtons.map((button, place) =>
+    buttonValue(button, templateDraftEntry?.buttonValues[place]),
   );
 
   // Numbered ({{1}}) or named ({{first_name}}): a value per variable, in
@@ -362,15 +374,14 @@ export default function ChatFooter() {
     !uploading &&
     (!headKind || headFile) &&
     filled(bodyVarValues, bodyVarCount) &&
-    filled(headVarValues, headVarCount);
+    filled(headVarValues, headVarCount) &&
+    templateButtons.every(
+      (button, place) => !buttonInput(button) || buttonValues[place],
+    );
 
-  function updateVarValues(bodyVars: string[], headVars: string[]) {
+  function updateTemplateDraft(change: Partial<TemplateDraft>) {
     if (!activeConvId || !templateDraftEntry) return;
-    setTemplateDraft(activeConvId, {
-      ...templateDraftEntry,
-      bodyVarValues: bodyVars,
-      headVarValues: headVars,
-    });
+    setTemplateDraft(activeConvId, { ...templateDraftEntry, ...change });
   }
 
   useEffect(() => {
@@ -431,6 +442,9 @@ export default function ChatFooter() {
       template,
       bodyVarValues: valuesOf("BODY"),
       headVarValues: valuesOf("HEADER"),
+      buttonValues: (
+        template.components.find((c) => c.type === "BUTTONS")?.buttons ?? []
+      ).map((_, place) => sentButtonValue(sent, place)),
       headFile: sent.components
         ?.find((component) => component.type === "header")
         ?.parameters?.find(
@@ -666,20 +680,9 @@ export default function ChatFooter() {
       });
     }
 
-    // What a tap on each quick reply answers. Other buttons take none.
-    templateButtons?.buttons.forEach((button, index) => {
-      if (button.type !== "QUICK_REPLY") return;
-      components.push({
-        type: "button",
-        sub_type: "quick_reply",
-        index: index.toString(),
-        parameters: [
-          {
-            type: "payload",
-            payload: button.text.toLowerCase().replaceAll(" ", "_"),
-          },
-        ],
-      });
+    templateButtons.forEach((button, place) => {
+      const component = buttonComponent(button, place, buttonValues[place]);
+      if (component) components.push(component);
     });
 
     const template: TemplateMessage["template"] = {
@@ -702,7 +705,11 @@ export default function ChatFooter() {
         kind: "template",
         data: template,
         // As the contact sees it, which the database fills in again.
-        ...fillTemplate(templateDraft, template),
+        ...fillTemplate(templateDraft, {
+          header: headVarValues,
+          body: bodyVarValues,
+          buttons: buttonValues,
+        }),
       },
       agentId,
     );
@@ -746,6 +753,15 @@ export default function ChatFooter() {
       parts.push("\n" + templateFoot.text);
     }
 
+    const onEnter = () => {
+      if (templateReady && window.matchMedia("(min-width: 768px)").matches) {
+        sendTemplateMessage().catch(onSendError);
+      }
+    };
+    const firstPart = parts.findIndex((part) => typeof part !== "string");
+    const firstButton =
+      firstPart < 0 ? templateButtons.findIndex(buttonInput) : -1;
+
     return (
       <div className="mx-[5px] py-[10px] min-h-[40px] max-h-40 overflow-y-auto text-[15px] leading-[20px] break-words">
         {headKind && (
@@ -760,10 +776,7 @@ export default function ChatFooter() {
             }
             onChange={(headFile) => {
               setFailedUpload(undefined);
-              setTemplateDraft(activeConvId!, {
-                ...templateDraftEntry!,
-                headFile,
-              });
+              updateTemplateDraft({ headFile });
             }}
           />
         )}
@@ -789,25 +802,46 @@ export default function ChatFooter() {
                 if (part.isHeader) {
                   const next = [...headVarValues];
                   next[part.varIndex] = value;
-                  updateVarValues(bodyVarValues, next);
+                  updateTemplateDraft({ headVarValues: next });
                 } else {
                   const next = [...bodyVarValues];
                   next[part.varIndex] = value;
-                  updateVarValues(next, headVarValues);
+                  updateTemplateDraft({ bodyVarValues: next });
                 }
               }}
-              onEnter={() => {
-                if (
-                  templateReady &&
-                  window.matchMedia("(min-width: 768px)").matches
-                ) {
-                  sendTemplateMessage().catch(onSendError);
-                }
-              }}
-              autoFocus={i === parts.findIndex((p) => typeof p !== "string")}
+              onEnter={onEnter}
+              autoFocus={i === firstPart}
             />
           ),
         )}
+        {/* The buttons that take a value: a link's end, a coupon's code. */}
+        {templateButtons.map((button, place) => {
+          const input = buttonInput(button);
+          if (!input) return null;
+          return (
+            <div key={place} className="mt-[6px]">
+              <span>{button.text}: </span>
+              <span className="text-muted-foreground">{input.prefix}</span>
+              <TemplateVarInput
+                placeholder={input.example || "…"}
+                value={templateDraftEntry?.buttonValues[place] ?? ""}
+                maxLength={button.type === "COPY_CODE" ? 20 : undefined}
+                onChange={(value) => {
+                  const next = templateButtons.map(
+                    (_, i) => templateDraftEntry?.buttonValues[i] ?? "",
+                  );
+                  // A whole link pasted in keeps its end.
+                  next[place] = value.startsWith(input.prefix)
+                    ? value.slice(input.prefix.length)
+                    : value;
+                  updateTemplateDraft({ buttonValues: next });
+                }}
+                onEnter={onEnter}
+                autoFocus={place === firstButton}
+              />
+            </div>
+          );
+        })}
       </div>
     );
   }

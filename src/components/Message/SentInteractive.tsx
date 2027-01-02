@@ -58,21 +58,40 @@ function ListButton({ action }: { action: InteractiveList["action"] }) {
   );
 }
 
+/** A button that opens a link, here too. */
+function LinkButton({ url, children }: { url: string; children: ReactNode }) {
+  return (
+    <a
+      href={/^https?:\/\//i.test(url) ? url : undefined}
+      target="_blank"
+      rel="noopener noreferrer"
+      title={url}
+    >
+      <Label icon={<ExternalLink className={ICON} />}>{children}</Label>
+    </a>
+  );
+}
+
 const TEMPLATE_ICONS: Partial<Record<string, ReactNode>> = {
-  url: <ExternalLink className={ICON} />,
   phone_number: <Phone className={ICON} />,
   copy_code: <Copy className={ICON} />,
 };
 
 /** The buttons under a template, each with what it does; a quick reply bare. */
 export function templateButtons(
-  buttons: { type: string; title: string }[] | undefined,
+  buttons: { type: string; title: string; url?: string }[] | undefined,
 ): ReactNode[] | undefined {
-  return buttons?.map(({ type, title }, index) => (
-    <Label key={index} icon={TEMPLATE_ICONS[type]}>
-      {title}
-    </Label>
-  ));
+  return buttons?.map(({ type, title, url }, index) =>
+    url ? (
+      <LinkButton key={index} url={url}>
+        {title}
+      </LinkButton>
+    ) : (
+      <Label key={index} icon={TEMPLATE_ICONS[type]}>
+        {title}
+      </Label>
+    ),
+  );
 }
 
 /**
@@ -93,15 +112,9 @@ export function sentInteractiveButtons(
     case "cta_url": {
       const { display_text, url } = data.action.parameters;
       return [
-        <a
-          key="url"
-          href={/^https?:\/\//i.test(url) ? url : undefined}
-          target="_blank"
-          rel="noopener noreferrer"
-          title={url}
-        >
-          <Label icon={<ExternalLink className={ICON} />}>{display_text}</Label>
-        </a>,
+        <LinkButton key="url" url={url}>
+          {display_text}
+        </LinkButton>,
       ];
     }
     case "location_request_message":

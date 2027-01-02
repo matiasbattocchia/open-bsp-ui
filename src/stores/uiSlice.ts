@@ -69,6 +69,8 @@ export type TemplateDraft = {
   template: TemplateData;
   bodyVarValues: string[];
   headVarValues: string[];
+  // A link's end or a coupon's code, in its button's place.
+  buttonValues: string[];
   // The header's file, if it takes one: chosen here, or what the scheduled
   // message being edited already sends.
   headFile?: File | HeaderMedia;
