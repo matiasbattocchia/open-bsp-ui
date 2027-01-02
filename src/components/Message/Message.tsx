@@ -21,7 +21,7 @@ import MessageTime from "./MessageTime";
 import { MessageContext, useMark } from "./MessageContext";
 import Quote, { PostQuote, type PostQuoteData } from "./Quote";
 import dayjs from "dayjs";
-import { md } from "@/utils/markdown";
+import { renderMarkdown, sanitizeHtml } from "@/utils/markdown";
 import { postFile, postImage, publicationKind } from "@/utils/chatTypes";
 import {
   type FormEventHandler,
@@ -97,7 +97,7 @@ export function postQuoteOf(row: PostRow): PostQuoteData {
   };
 }
 
-/** Text as stored, in standard markdown (see md), rendered. */
+/** Text as stored, in standard markdown, rendered. */
 export function Markdown({
   content,
   direction,
@@ -125,7 +125,7 @@ export function Markdown({
     }
   }
 
-  const renderedHTML = md.render(content);
+  const renderedHTML = renderMarkdown(content);
 
   return (
     <div
@@ -136,27 +136,15 @@ export function Markdown({
   );
 }
 
-// TextMessage puts its header in as HTML: the template picker edits the
-// values inside it. A stored header is text, values included.
-function escapeHtml(text: string) {
-  return text.replace(
-    /[&<>"']/g,
-    (char) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        char
-      ]!,
-  );
-}
-
-/** A template's header as HTML: its text, or the kind of media it carries. */
+/** A template's header in words: its text, or the kind of media it carries. */
 function templateHeader(
   header: string | { type: keyof typeof TEMPLATE_MEDIA } | undefined,
   t: (key: string) => string,
 ) {
   if (!header) return undefined;
-  if (typeof header === "string") return escapeHtml(header);
+  if (typeof header === "string") return header;
   const [icon, label] = TEMPLATE_MEDIA[header.type] ?? ["📎", header.type];
-  return `${icon} ${escapeHtml(t(label))}`;
+  return `${icon} ${t(label)}`;
 }
 
 /**
@@ -242,13 +230,9 @@ export function TextMessage({
             (fixedWidth || media ? " w-[320px] max-w-full" : "")
           }
         >
-          {/* Header */}
+          {/* Header: text, never HTML. A tool's name is its MCP server's. */}
           {header && (
-            <div
-              className="text-[15px] mb-3 font-semibold"
-              dangerouslySetInnerHTML={{ __html: header }}
-              onInput={onInput}
-            />
+            <div className="text-[15px] mb-3 font-semibold">{header}</div>
           )}
 
           {/* Body */}
@@ -264,9 +248,9 @@ export function TextMessage({
                 <div ref={bodyRef}>
                   <pre
                     dangerouslySetInnerHTML={{
-                      __html: prettyPrintJson.toHtml(body as Json, {
-                        indent: 2,
-                      }),
+                      __html: sanitizeHtml(
+                        prettyPrintJson.toHtml(body as Json, { indent: 2 }),
+                      ),
                     }}
                   />
                 </div>
