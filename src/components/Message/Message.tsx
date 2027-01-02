@@ -143,12 +143,14 @@ function escapeHtml(text: string) {
 
 /** A template's header as HTML: its text, or the kind of media it carries. */
 function templateHeader(
-  header: string | { type: keyof typeof TEMPLATE_MEDIA } | undefined,
+  header: string | { type: string } | undefined,
   t: (key: string) => string,
 ) {
   if (!header) return undefined;
   if (typeof header === "string") return escapeHtml(header);
-  const [icon, label] = TEMPLATE_MEDIA[header.type] ?? ["📎", header.type];
+  const [icon, label] = TEMPLATE_MEDIA[
+    header.type as keyof typeof TEMPLATE_MEDIA
+  ] ?? ["📎", header.type];
   return `${icon} ${escapeHtml(t(label))}`;
 }
 

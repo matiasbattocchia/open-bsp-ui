@@ -13,6 +13,7 @@ import { useConnectionScope } from "@/hooks/useConnectionScope";
 import AccountLimitAlert from "@/components/usage/AccountLimitAlert";
 import { useCanConnectAccount } from "@/queries/useBilling";
 import AdvancedOptions from "@/components/AdvancedOptions";
+import RefusedNumber from "@/components/RefusedNumber";
 import TestAccountSwitch from "@/components/TestAccountSwitch";
 
 export const Route = createFileRoute("/_auth/integrations/whatsapp/new")({
@@ -69,6 +70,8 @@ function WhatsAppNew() {
               </li>
             </ul>
           </div>
+
+          <RefusedNumber />
 
           <label>
             <div className="label">{t("Número")}</div>

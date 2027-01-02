@@ -1,22 +1,17 @@
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import { useTranslation } from "@/hooks/useTranslation";
+import Fold from "./Fold";
 
-/** What few need when connecting an account, folded until asked for. */
+/** What few need when connecting an account. */
 export default function AdvancedOptions({ children }: { children: ReactNode }) {
   const { translate: t } = useTranslation();
-  const [open, setOpen] = useState(false);
 
   return (
-    <>
-      <button
-        type="button"
-        className="link self-start"
-        onClick={() => setOpen((v) => !v)}
-      >
-        {open ? t("Ocultar opciones avanzadas") : t("Opciones avanzadas")}
-      </button>
-
-      {open && children}
-    </>
+    <Fold
+      label={t("Opciones avanzadas")}
+      openLabel={t("Ocultar opciones avanzadas")}
+    >
+      {children}
+    </Fold>
   );
 }

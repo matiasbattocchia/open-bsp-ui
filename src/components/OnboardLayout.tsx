@@ -69,8 +69,8 @@ export default function OnboardLayout({
   }, []);
 
   return (
-    <div className="flex flex-col bg-background text-foreground min-h-dvh w-screen">
-      <main className="flex flex-1 flex-col gap-9 justify-center items-center px-4">
+    <div className="flex flex-col bg-background text-foreground min-h-dvh w-full">
+      <main className="flex flex-1 flex-col gap-9 justify-center items-center px-4 pt-6">
         {organizationName && (
           <h1 className="text-foreground tracking-tight font-bold text-[32px] leading-tight text-center max-w-[320px] break-words">
             {organizationName}

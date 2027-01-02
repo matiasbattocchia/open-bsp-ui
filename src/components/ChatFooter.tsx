@@ -424,10 +424,11 @@ export default function ChatFooter() {
       const { names, named } = templateVariables(
         component && "text" in component ? component.text : undefined,
       );
+      const given = sent.components?.find(
+        (component) => component.type === type.toLowerCase(),
+      );
       const parameters =
-        sent.components?.find(
-          (component) => component.type === type.toLowerCase(),
-        )?.parameters ?? [];
+        (given && "parameters" in given ? given.parameters : undefined) ?? [];
       return names.map((name, i) => {
         const parameter = named
           ? parameters.find(

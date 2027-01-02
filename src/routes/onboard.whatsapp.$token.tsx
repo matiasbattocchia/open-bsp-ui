@@ -4,6 +4,7 @@ import { useTranslation } from "@/hooks/useTranslation";
 import Button from "@/components/Button";
 import OnboardLimitNotice from "@/components/OnboardLimitNotice";
 import OnboardLayout from "@/components/OnboardLayout";
+import RefusedNumber from "@/components/RefusedNumber";
 import HistoryToggle, {
   DEFAULT_HISTORY_DAYS,
 } from "@/components/HistoryToggle";
@@ -216,6 +217,8 @@ function Onboard() {
               </ul>
             </div>
 
+            <RefusedNumber />
+
             {asksHistory && (
               <HistoryToggle
                 value={historyDays}
@@ -280,6 +283,7 @@ function Onboard() {
         {state.status === "error" && (
           <div className="flex flex-col gap-3">
             <p className="text-destructive font-medium">{state.message}</p>
+            <RefusedNumber />
             <Button
               className="primary bg-[#4267b2] hover:bg-[#4267b2]/90 text-white w-full"
               onClick={() => {
