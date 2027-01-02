@@ -318,7 +318,7 @@ function WhatsAppDetails() {
           {isCoexistence && (
             <p className="hint">
               {t(
-                "La aplicación WhatsApp Business sigue mostrando OpenBSP hasta que lo desconectes en Ajustes > Cuenta > Plataforma de negocio.",
+                "La aplicación WhatsApp Business sigue mostrando OpenBSP hasta que lo desconectes en Ajustes > Cuenta > Aplicaciones y servicios comerciales.",
               )}
             </p>
           )}
