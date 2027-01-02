@@ -4,6 +4,7 @@ import type { AppState } from "./useBoundStore";
 import { idNow } from "./chatSlice";
 import { type Language, LANGUAGES } from "@/i18n/translations";
 import type { ChatType } from "@/utils/chatTypes";
+import type { HeaderMedia } from "@/utils/TemplateMedia";
 import dayjs from "dayjs";
 import {
   type ConversationAgentExtra,
@@ -68,6 +69,9 @@ export type TemplateDraft = {
   template: TemplateData;
   bodyVarValues: string[];
   headVarValues: string[];
+  // The header's file, if it takes one: chosen here, or what the scheduled
+  // message being edited already sends.
+  headFile?: File | HeaderMedia;
 };
 
 export function detectDefaultLanguage(): Language {

@@ -46,6 +46,13 @@ import {
   templateSegments,
   templateVariables,
 } from "@/utils/TemplateVariables";
+import {
+  HEADER_ACCEPTS,
+  headerFileKind,
+  type HeaderMedia,
+  TEMPLATE_MEDIA,
+  uploadHeader,
+} from "@/utils/TemplateMedia";
 import Quote from "./Message/Quote";
 import SchedulePicker from "./SchedulePicker";
 import { useStoredTemplate } from "@/queries/useTemplates";
@@ -97,6 +104,71 @@ function TemplateVarInput({
         autoFocus={autoFocus}
       />
     </>
+  );
+}
+
+/** A template's file, where its header goes: chosen, and changed, here. */
+function TemplateFileInput({
+  kind,
+  file,
+  disabled,
+  error,
+  onChange,
+}: {
+  kind: HeaderMedia["type"];
+  file: File | HeaderMedia | undefined;
+  disabled: boolean;
+  /** Why it didn't upload. */
+  error: string | undefined;
+  onChange: (file: File) => void;
+}) {
+  const { translate: t } = useTranslation();
+  const input = useRef<HTMLInputElement>(null);
+  const [icon, label] = TEMPLATE_MEDIA[kind];
+
+  const name =
+    file instanceof File
+      ? file.name
+      : file?.type === "document"
+        ? file.document.filename
+        : undefined;
+
+  return (
+    <div className="mb-[6px]">
+      <input
+        ref={input}
+        type="file"
+        className="hidden"
+        accept={HEADER_ACCEPTS[kind]}
+        onChange={(event) => {
+          const chosen = event.target.files?.[0];
+          if (chosen) onChange(chosen);
+          // The same file can be chosen again.
+          event.target.value = "";
+        }}
+      />
+      <button
+        type="button"
+        disabled={disabled}
+        title={file ? t("Cambiar archivo") : t("Adjuntar")}
+        className="inline-flex items-center gap-[4px] max-w-full bg-primary/10 border border-primary/30 rounded-full px-[12px] py-[1px] mx-[2px] text-[14px] leading-[18px] cursor-pointer disabled:opacity-50"
+        onClick={() => input.current?.click()}
+      >
+        {file ? (
+          <span>{icon}</span>
+        ) : (
+          <Plus className="w-[14px] h-[14px] shrink-0" />
+        )}
+        <span className={"truncate" + (file ? "" : " text-muted-foreground")}>
+          {name ?? t(label)}
+        </span>
+      </button>
+      {file && error && (
+        <span className="ml-[6px] text-[13px] text-destructive">
+          {t("No se pudo subir el archivo")}: {error}
+        </span>
+      )}
+    </div>
   );
 }
 
@@ -274,8 +346,20 @@ export default function ChatFooter() {
     Array.from({ length: count }, (_, i) => values[i] ?? "").every(
       (v) => v.trim() !== "",
     );
-  const allVarsFilled =
+  // A header that is a file takes one each time the template is sent.
+  const headKind = headerFileKind(templateDraft);
+  const headFile = templateDraftEntry?.headFile;
+  const [uploading, setUploading] = useState(false);
+  // The chat whose template didn't go, and why its file didn't upload.
+  const [failedUpload, setFailedUpload] = useState<{
+    in: string;
+    error: string;
+  }>();
+
+  const templateReady =
     templateDraft &&
+    !uploading &&
+    (!headKind || headFile) &&
     filled(bodyVarValues, bodyVarCount) &&
     filled(headVarValues, headVarCount);
 
@@ -346,6 +430,12 @@ export default function ChatFooter() {
       template,
       bodyVarValues: valuesOf("BODY"),
       headVarValues: valuesOf("HEADER"),
+      headFile: sent.components
+        ?.find((component) => component.type === "header")
+        ?.parameters?.find(
+          (parameter): parameter is HeaderMedia =>
+            parameter.type === headerFileKind(template),
+        ),
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editing?.id, template]);
@@ -521,6 +611,24 @@ export default function ChatFooter() {
       return;
     }
 
+    // Its file goes up first: one that can't leaves everything as it was.
+    let media = headFile;
+    if (headKind && media instanceof File) {
+      setUploading(true);
+      setFailedUpload(undefined);
+      try {
+        media = await uploadHeader(conv.organization_id, headKind, media);
+      } catch (error) {
+        setFailedUpload({
+          in: activeConvId,
+          error: (error as { message?: string }).message ?? String(error),
+        });
+        throw error;
+      } finally {
+        setUploading(false);
+      }
+    }
+
     // If the conv has the `updated_at` unset, it means it has not been pushed to the DB yet.
     !conv.updated_at && (await pushConversationToDb(conv));
 
@@ -539,7 +647,12 @@ export default function ChatFooter() {
         ...(named && { parameter_name: name }),
       }));
 
-    if (headVarCount > 0) {
+    if (headKind && media) {
+      components.push({
+        type: "header",
+        parameters: [media as HeaderMedia],
+      });
+    } else if (headVarCount > 0) {
       components.push({
         type: "header",
         parameters: parameters(headVarValues, headVars),
@@ -635,6 +748,25 @@ export default function ChatFooter() {
 
     return (
       <div className="mx-[5px] py-[10px] min-h-[40px] max-h-40 overflow-y-auto text-[15px] leading-[20px] break-words">
+        {headKind && (
+          <TemplateFileInput
+            kind={headKind}
+            file={headFile}
+            disabled={uploading}
+            error={
+              failedUpload?.in === activeConvId
+                ? failedUpload?.error
+                : undefined
+            }
+            onChange={(headFile) => {
+              setFailedUpload(undefined);
+              setTemplateDraft(activeConvId!, {
+                ...templateDraftEntry!,
+                headFile,
+              });
+            }}
+          />
+        )}
         {parts.map((part, i) =>
           typeof part === "string" ? (
             <span key={i}>{part}</span>
@@ -666,7 +798,7 @@ export default function ChatFooter() {
               }}
               onEnter={() => {
                 if (
-                  allVarsFilled &&
+                  templateReady &&
                   window.matchMedia("(min-width: 768px)").matches
                 ) {
                   sendTemplateMessage().catch(onSendError);
@@ -740,7 +872,9 @@ export default function ChatFooter() {
             <div className="shrink-0">
               {templateDraft ? (
                 <button
-                  className="p-[8px] rounded-full cursor-pointer hover:bg-accent"
+                  className="p-[8px] rounded-full cursor-pointer hover:bg-accent disabled:opacity-50"
+                  // On its way out, a template can't be discarded.
+                  disabled={uploading}
                   onClick={() => setTemplateDraft(activeConvId, null)}
                   title={t("Descartar plantilla")}
                 >
@@ -999,14 +1133,14 @@ export default function ChatFooter() {
             <button
               disabled={
                 quotaReached ||
-                (templateDraft ? !allVarsFilled : !canSend || text.over)
+                (templateDraft ? !templateReady : !canSend || text.over)
               }
               className={
                 "p-[8px] rounded-full bg-primary disabled:opacity-50" +
                 (quotaReached
                   ? ""
                   : templateDraft
-                    ? allVarsFilled
+                    ? templateReady
                       ? " cursor-pointer"
                       : ""
                     : !canSend || text.over
@@ -1017,7 +1151,7 @@ export default function ChatFooter() {
                 if (quotaReached) {
                   return;
                 } else if (templateDraft) {
-                  allVarsFilled && sendTemplateMessage().catch(onSendError);
+                  templateReady && sendTemplateMessage().catch(onSendError);
                 } else if (message || captionOnly) {
                   sendTextMessage().catch(onSendError);
                 }

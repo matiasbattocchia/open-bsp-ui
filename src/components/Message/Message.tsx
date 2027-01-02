@@ -58,6 +58,7 @@ import {
 import { LikeButton, ReactButton, ReactionPill } from "./Reactions";
 import ScheduledActions from "./ScheduledActions";
 import { postOf } from "@/utils/MessageUtils";
+import { TEMPLATE_MEDIA } from "@/utils/TemplateMedia";
 import PostMetrics from "@/components/metrics/PostMetrics";
 import { isScheduled } from "@/stores/chatSlice";
 import type { MessageRow as PostRow } from "@/supabase/client";
@@ -138,13 +139,6 @@ function escapeHtml(text: string) {
       ]!,
   );
 }
-
-const TEMPLATE_MEDIA = {
-  image: ["📷", "Foto"],
-  video: ["🎥", "Video"],
-  document: ["📄", "Documento"],
-  location: ["📍", "Ubicación"],
-} as const;
 
 /** A template's header as HTML: its text, or the kind of media it carries. */
 function templateHeader(
