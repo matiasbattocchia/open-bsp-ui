@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import SectionHeader from "@/components/SectionHeader";
 import SectionBody from "@/components/SectionBody";
 import PillToggle from "@/components/PillToggle";
@@ -92,7 +92,6 @@ function quotaReferences(
 function ProductUsage() {
   const { translate: t } = useTranslation();
   const { productId } = Route.useParams();
-  const navigate = useNavigate();
   const quota = useQuotas()?.find((q) => q.id === productId);
   const { data: subscription } = useSubscription();
   // The day rows any daily range can show: the last 31 days hold the last 30
@@ -139,12 +138,7 @@ function ProductUsage() {
     <>
       <SectionHeader title={translateProductName(quota.name, t)} />
       <SectionBody>
-        <QuotaAlert
-          quota={quota}
-          onUpgrade={() =>
-            navigate({ to: "/settings/plans", hash: (prevHash) => prevHash! })
-          }
-        />
+        <QuotaAlert quota={quota} solve />
         <div className="flex flex-col gap-[24px] p-[10px]">
           <div className="flex flex-col gap-[8px]">
             <div className="text-[13px] text-muted-foreground">

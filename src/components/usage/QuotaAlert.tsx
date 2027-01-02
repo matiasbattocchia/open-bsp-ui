@@ -1,3 +1,4 @@
+import { useNavigate } from "@tanstack/react-router";
 import { TriangleAlert } from "lucide-react";
 import NoticeCard from "@/components/NoticeCard";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -41,19 +42,23 @@ function renewal(day: string, language: string, t: Translate) {
 /**
  * A warning card, shaped like the invitation card, for a quota about to meet
  * its cap or capped already. Near, it says how far along it is; capped, what
- * stopped working. A cycle's quota also says when it starts over, and an
- * `onUpgrade` adds a link to the plans. Nothing for a quota with room to spare.
+ * stopped working. A cycle's quota also says when it starts over, and with
+ * `solve` it links to the way out: the plans, or for AI credits, which no plan
+ * brings more of, the agents and their own keys. Nothing for a quota with room
+ * to spare.
  */
 export default function QuotaAlert({
   quota,
   onClick,
-  onUpgrade,
+  solve,
 }: {
   quota: Quota;
   onClick?: () => void;
-  onUpgrade?: () => void;
+  solve?: boolean;
 }) {
   const { translate: t, currentLanguage } = useTranslation();
+  const navigate = useNavigate();
+  const ownKeys = quota.id === "ai_credits";
   const status = quotaStatus(quota);
   if (status === "ok") return null;
 
@@ -68,9 +73,17 @@ export default function QuotaAlert({
         status === "capped" ? t("Límite alcanzado") : t("Cerca del límite")
       }`}
       actions={
-        onUpgrade && (
-          <button onClick={onUpgrade} className="link">
-            {t("Mejorar plan")}
+        solve && (
+          <button
+            onClick={() =>
+              navigate({
+                to: ownKeys ? "/agents" : "/settings/plans",
+                hash: (prevHash) => prevHash!,
+              })
+            }
+            className="link"
+          >
+            {ownKeys ? t("Ver agentes") : t("Mejorar plan")}
           </button>
         )
       }
@@ -81,6 +94,13 @@ export default function QuotaAlert({
           ? consequence(quota.id, t)
           : amount.used + amount.rest}
       </p>
+      {ownKeys && (
+        <p>
+          {t(
+            "Agrega a cada agente una clave API de tu proveedor de IA y seguirá respondiendo, con cualquier plan.",
+          )}
+        </p>
+      )}
       {quota.renews && <p>{renewal(quota.renews, currentLanguage, t)}</p>}
     </NoticeCard>
   );
