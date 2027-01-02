@@ -4,7 +4,7 @@ import type { AppState } from "./useBoundStore";
 import { idNow } from "./chatSlice";
 import { type Language, LANGUAGES } from "@/i18n/translations";
 import type { ChatType } from "@/utils/chatTypes";
-import type { HeaderMedia } from "@/utils/TemplateMedia";
+import type { TemplateValues } from "@/utils/TemplateValues";
 import dayjs from "dayjs";
 import {
   type ConversationAgentExtra,
@@ -67,13 +67,8 @@ export const filters: {
 
 export type TemplateDraft = {
   template: TemplateData;
-  bodyVarValues: string[];
-  headVarValues: string[];
-  // A link's end or a coupon's code, in its button's place.
-  buttonValues: string[];
-  // The header's file, if it takes one: chosen here, or what the scheduled
-  // message being edited already sends.
-  headFile?: File | HeaderMedia;
+  // The message's, then each of its cards', as templatePieces has them.
+  values: TemplateValues[];
 };
 
 export function detectDefaultLanguage(): Language {

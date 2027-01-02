@@ -7,7 +7,12 @@ import { useTranslation } from "@/hooks/useTranslation";
 import type { TemplateData } from "@/supabase/client";
 import { plainText } from "@/utils/markdown";
 import { TEMPLATE_MEDIA, headerFileKind } from "@/utils/TemplateMedia";
-import { templateMarkdown, templateVariables } from "@/utils/TemplateVariables";
+import { templateMarkdown } from "@/utils/TemplateVariables";
+import {
+  NO_VALUES,
+  showsProducts,
+  templatePieces,
+} from "@/utils/TemplateValues";
 import { useNavigate } from "@tanstack/react-router";
 
 export default function TemplatePicker() {
@@ -53,17 +58,9 @@ export default function TemplatePicker() {
   function select(template: TemplateData) {
     if (!activeConvId) return;
 
-    const text = (type: "HEADER" | "BODY") => {
-      const part = template.components.find((c) => c.type === type);
-      return part && "text" in part ? part.text : undefined;
-    };
-
-    // One empty value per variable, numbered or named.
     setTemplateDraft(activeConvId, {
       template,
-      bodyVarValues: templateVariables(text("BODY")).names.map(() => ""),
-      headVarValues: templateVariables(text("HEADER")).names.map(() => ""),
-      buttonValues: [],
+      values: templatePieces(template).map(() => NO_VALUES),
     });
     toggle("templatePicker", false);
   }
@@ -98,19 +95,31 @@ export default function TemplatePicker() {
             filtered.map((tpl) => {
               const body =
                 tpl.components.find((c) => c.type === "BODY")?.text || "";
-              const file = headerFileKind(tpl);
+              const file = headerFileKind(tpl.components);
+              const cards = templatePieces(tpl).length - 1;
+              // Their products are chosen from a catalog, which the app
+              // doesn't read.
+              const products = showsProducts(tpl);
               return (
                 <button
                   key={tpl.id}
-                  className="w-full text-left px-[10px] py-[8px] rounded-xl hover:bg-accent cursor-pointer"
+                  className="w-full text-left px-[10px] py-[8px] rounded-xl enabled:hover:bg-accent enabled:cursor-pointer disabled:opacity-50"
+                  disabled={products}
                   onClick={() => select(tpl)}
                 >
                   <div className="font-medium text-[14px] truncate">
                     {tpl.name}
                   </div>
                   <div className="text-[13px] text-muted-foreground truncate">
-                    {file && `${TEMPLATE_MEDIA[file][0]} `}
-                    {plainText(templateMarkdown(body))}
+                    {products ? (
+                      t("Los carruseles de productos se envían por la API")
+                    ) : (
+                      <>
+                        {file && `${TEMPLATE_MEDIA[file][0]} `}
+                        {cards > 0 && `${t("Carrusel")} · ${cards} · `}
+                        {plainText(templateMarkdown(body))}
+                      </>
+                    )}
                   </div>
                 </button>
               );

@@ -41,147 +41,18 @@ import { useReplyTo } from "@/hooks/useReplyTo";
 import { useServiceWindow } from "@/hooks/useServiceWindow";
 import { usePublication } from "@/hooks/usePublication";
 import TemplatePicker from "./TemplatePicker";
+import TemplateForm from "./TemplateForm";
+import { headerFileKind, uploadHeader } from "@/utils/TemplateMedia";
 import {
-  templateExamples,
-  templateSegments,
-  templateVariables,
-} from "@/utils/TemplateVariables";
-import {
-  HEADER_ACCEPTS,
-  headerFileKind,
-  type HeaderMedia,
-  TEMPLATE_MEDIA,
-  uploadHeader,
-} from "@/utils/TemplateMedia";
+  isComplete,
+  sentValues,
+  templatePieces,
+  templateToSend,
+} from "@/utils/TemplateValues";
 import Quote from "./Message/Quote";
 import SchedulePicker from "./SchedulePicker";
 import { useStoredTemplate } from "@/queries/useTemplates";
-import type { TemplateDraft } from "@/stores/uiSlice";
 import { fillTemplate } from "@/utils/fillTemplate";
-import {
-  buttonComponent,
-  buttonInput,
-  buttonValue,
-  sentButtonValue,
-} from "@/utils/TemplateButtons";
-
-function TemplateVarInput({
-  placeholder,
-  value,
-  onChange,
-  onEnter,
-  autoFocus,
-  maxLength,
-}: {
-  placeholder: string;
-  value: string;
-  onChange: (value: string) => void;
-  onEnter: () => void;
-  autoFocus?: boolean;
-  maxLength?: number;
-}) {
-  const measureRef = useRef<HTMLSpanElement>(null);
-  const [width, setWidth] = useState<number | undefined>();
-
-  useEffect(() => {
-    if (measureRef.current) {
-      setWidth(measureRef.current.offsetWidth);
-    }
-  }, [value, placeholder]);
-
-  return (
-    <>
-      <span
-        ref={measureRef}
-        className="absolute invisible whitespace-pre text-[14px] px-[12px]"
-        aria-hidden
-      >
-        {value || placeholder}
-      </span>
-      <input
-        type="text"
-        className="inline-block bg-primary/10 border border-primary/30 rounded-full px-[12px] py-[1px] mx-[2px] text-[14px] leading-[18px] outline-none focus:border-primary"
-        style={{ width: width ? `${width + 4}px` : undefined }}
-        placeholder={placeholder}
-        value={value}
-        maxLength={maxLength}
-        onChange={(e) => onChange(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && !e.shiftKey) {
-            e.preventDefault();
-            onEnter();
-          }
-        }}
-        autoFocus={autoFocus}
-      />
-    </>
-  );
-}
-
-/** A template's file, where its header goes: chosen, and changed, here. */
-function TemplateFileInput({
-  kind,
-  file,
-  disabled,
-  error,
-  onChange,
-}: {
-  kind: HeaderMedia["type"];
-  file: File | HeaderMedia | undefined;
-  disabled: boolean;
-  /** Why it didn't upload. */
-  error: string | undefined;
-  onChange: (file: File) => void;
-}) {
-  const { translate: t } = useTranslation();
-  const input = useRef<HTMLInputElement>(null);
-  const [icon, label] = TEMPLATE_MEDIA[kind];
-
-  const name =
-    file instanceof File
-      ? file.name
-      : file?.type === "document"
-        ? file.document.filename
-        : undefined;
-
-  return (
-    <div className="mb-[6px]">
-      <input
-        ref={input}
-        type="file"
-        className="hidden"
-        accept={HEADER_ACCEPTS[kind]}
-        onChange={(event) => {
-          const chosen = event.target.files?.[0];
-          if (chosen) onChange(chosen);
-          // The same file can be chosen again.
-          event.target.value = "";
-        }}
-      />
-      <button
-        type="button"
-        disabled={disabled}
-        title={file ? t("Cambiar archivo") : t("Adjuntar")}
-        className="inline-flex items-center gap-[4px] max-w-full bg-primary/10 border border-primary/30 rounded-full px-[12px] py-[1px] mx-[2px] text-[14px] leading-[18px] cursor-pointer disabled:opacity-50"
-        onClick={() => input.current?.click()}
-      >
-        {file ? (
-          <span>{icon}</span>
-        ) : (
-          <Plus className="w-[14px] h-[14px] shrink-0" />
-        )}
-        <span className={"truncate" + (file ? "" : " text-muted-foreground")}>
-          {name ?? t(label)}
-        </span>
-      </button>
-      {file && error && (
-        <span className="ml-[6px] text-[13px] text-destructive">
-          {t("No se pudo subir el archivo")}: {error}
-        </span>
-      )}
-    </div>
-  );
-}
 
 export default function ChatFooter() {
   const activeConvId = useBoundStore((store) => store.ui.activeConvId);
@@ -194,7 +65,7 @@ export default function ChatFooter() {
   )?.draft;
   const toggle = useBoundStore((store) => store.ui.toggle);
   const templatePicker = useBoundStore((store) => store.ui.templatePicker);
-  const templateDraftEntry = useBoundStore((store) =>
+  const templateDraft = useBoundStore((store) =>
     store.ui.templateDrafts.get(store.ui.activeConvId || ""),
   );
   const setTemplateDraft = useBoundStore((store) => store.ui.setTemplateDraft);
@@ -328,61 +199,21 @@ export default function ChatFooter() {
     .locale(currentLanguage)
     .to(privately?.end ?? serviceWindow.end, true);
 
-  // Template mode: derive from per-conv store
-  const templateDraft = templateDraftEntry?.template;
-  const bodyVarValues = templateDraftEntry?.bodyVarValues || [];
-  const headVarValues = templateDraftEntry?.headVarValues || [];
-
-  const templateBody = templateDraft?.components.find((c) => c.type === "BODY");
-  const templateHead = templateDraft?.components.find(
-    (c) => c.type === "HEADER",
-  );
-  const templateFoot = templateDraft?.components.find(
-    (c) => c.type === "FOOTER",
-  );
-  const templateButtons =
-    templateDraft?.components.find((c) => c.type === "BUTTONS")?.buttons ?? [];
-  const buttonValues = templateButtons.map((button, place) =>
-    buttonValue(button, templateDraftEntry?.buttonValues[place]),
-  );
-
-  // Numbered ({{1}}) or named ({{first_name}}): a value per variable, in
-  // the order of `names`.
-  const bodyVars = templateVariables(templateBody?.text);
-  const headVars = templateVariables(templateHead?.text);
-  const bodyExamples = templateExamples(templateBody, bodyVars);
-  const headExamples = templateExamples(templateHead, headVars);
-  const bodyVarCount = bodyVars.names.length;
-  const headVarCount = headVars.names.length;
-
-  const filled = (values: string[], count: number) =>
-    Array.from({ length: count }, (_, i) => values[i] ?? "").every(
-      (v) => v.trim() !== "",
-    );
-  // A header that is a file takes one each time the template is sent.
-  const headKind = headerFileKind(templateDraft);
-  const headFile = templateDraftEntry?.headFile;
   const [uploading, setUploading] = useState(false);
-  // The chat whose template didn't go, and why its file didn't upload.
+  // The chat whose template didn't go, and why a file of it didn't upload:
+  // the message's, or a card's.
   const [failedUpload, setFailedUpload] = useState<{
     in: string;
+    piece: number;
     error: string;
   }>();
 
   const templateReady =
     templateDraft &&
     !uploading &&
-    (!headKind || headFile) &&
-    filled(bodyVarValues, bodyVarCount) &&
-    filled(headVarValues, headVarCount) &&
-    templateButtons.every(
-      (button, place) => !buttonInput(button) || buttonValues[place],
+    templatePieces(templateDraft.template).every((piece, i) =>
+      isComplete(piece, templateDraft.values[i]),
     );
-
-  function updateTemplateDraft(change: Partial<TemplateDraft>) {
-    if (!activeConvId || !templateDraftEntry) return;
-    setTemplateDraft(activeConvId, { ...templateDraftEntry, ...change });
-  }
 
   useEffect(() => {
     if (!editableDiv.current) {
@@ -417,41 +248,9 @@ export default function ChatFooter() {
   useEffect(() => {
     if (!activeConvId || !sent || !template) return;
 
-    // A named variable's value is found by its name, a numbered one's by
-    // its place.
-    const valuesOf = (type: "HEADER" | "BODY") => {
-      const component = template.components.find((c) => c.type === type);
-      const { names, named } = templateVariables(
-        component && "text" in component ? component.text : undefined,
-      );
-      const given = sent.components?.find(
-        (component) => component.type === type.toLowerCase(),
-      );
-      const parameters =
-        (given && "parameters" in given ? given.parameters : undefined) ?? [];
-      return names.map((name, i) => {
-        const parameter = named
-          ? parameters.find(
-              (p) => "parameter_name" in p && p.parameter_name === name,
-            )
-          : parameters[i];
-        return parameter && "text" in parameter ? parameter.text : "";
-      });
-    };
-
     setTemplateDraft(activeConvId, {
       template,
-      bodyVarValues: valuesOf("BODY"),
-      headVarValues: valuesOf("HEADER"),
-      buttonValues: (
-        template.components.find((c) => c.type === "BUTTONS")?.buttons ?? []
-      ).map((_, place) => sentButtonValue(sent, place)),
-      headFile: sent.components
-        ?.find((component) => component.type === "header")
-        ?.parameters?.find(
-          (parameter): parameter is HeaderMedia =>
-            parameter.type === headerFileKind(template),
-        ),
+      values: sentValues(template, sent),
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editing?.id, template]);
@@ -623,23 +422,41 @@ export default function ChatFooter() {
   };
 
   const sendTemplateMessage = async () => {
-    if (!activeConvId || !conv || !templateDraft || !templateBody) {
+    if (!activeConvId || !conv || !templateDraft) {
       return;
     }
+    const { template } = templateDraft;
+    const pieces = templatePieces(template);
 
-    // Its file goes up first: one that can't leaves everything as it was.
-    let media = headFile;
-    if (headKind && media instanceof File) {
+    // Its files go up first: one that can't leaves everything as it was.
+    let values = templateDraft.values;
+    if (values.some(({ file }) => file instanceof File)) {
       setUploading(true);
       setFailedUpload(undefined);
       try {
-        media = await uploadHeader(conv.organization_id, headKind, media);
-      } catch (error) {
-        setFailedUpload({
-          in: activeConvId,
-          error: (error as { message?: string }).message ?? String(error),
-        });
-        throw error;
+        values = await Promise.all(
+          values.map(async (written, piece) => {
+            const kind = headerFileKind(pieces[piece]);
+            if (!kind || !(written.file instanceof File)) return written;
+            try {
+              return {
+                ...written,
+                file: await uploadHeader(
+                  conv.organization_id,
+                  kind,
+                  written.file,
+                ),
+              };
+            } catch (error) {
+              setFailedUpload({
+                in: activeConvId,
+                piece,
+                error: (error as { message?: string }).message ?? String(error),
+              });
+              throw error;
+            }
+          }),
+        );
       } finally {
         setUploading(false);
       }
@@ -651,66 +468,15 @@ export default function ChatFooter() {
     if (editing && !(await replaced(editing))) return;
     setLateIn(undefined);
 
-    // What Meta needs: the values.
-    const components: TemplateMessage["template"]["components"] = [];
-
-    // A named variable's value carries its name.
-    const parameters = (values: string[], { names, named }: typeof bodyVars) =>
-      names.map((name, i) => ({
-        type: "text" as const,
-        text: values[i] ?? "",
-        ...(named && { parameter_name: name }),
-      }));
-
-    if (headKind && media) {
-      components.push({
-        type: "header",
-        parameters: [media as HeaderMedia],
-      });
-    } else if (headVarCount > 0) {
-      components.push({
-        type: "header",
-        parameters: parameters(headVarValues, headVars),
-      });
-    }
-
-    if (bodyVarCount > 0) {
-      components.push({
-        type: "body",
-        parameters: parameters(bodyVarValues, bodyVars),
-      });
-    }
-
-    templateButtons.forEach((button, place) => {
-      const component = buttonComponent(button, place, buttonValues[place]);
-      if (component) components.push(component);
-    });
-
-    const template: TemplateMessage["template"] = {
-      name: templateDraft.name,
-      language: {
-        code: templateDraft.language,
-        policy: "deterministic" as const,
-      },
-    };
-
-    if (components.length) {
-      template.components = components;
-    }
-
     const record = newMessage(
       conv,
       {
         version: "1",
         type: "data",
         kind: "template",
-        data: template,
+        data: templateToSend(template, values),
         // As the contact sees it, which the database fills in again.
-        ...fillTemplate(templateDraft, {
-          header: headVarValues,
-          body: bodyVarValues,
-          buttons: buttonValues,
-        }),
+        ...fillTemplate(template, values),
       },
       agentId,
     );
@@ -725,126 +491,6 @@ export default function ChatFooter() {
   function debounce(fn: () => void, ms: number) {
     clearTimeout(timer);
     setTimer(setTimeout(fn, ms));
-  }
-
-  // Render template body with inline inputs for variables
-  function renderTemplateBody() {
-    if (!templateBody) return null;
-
-    const parts: (string | { varIndex: number; isHeader: boolean })[] = [];
-
-    // A variable that appears twice is one value, in two inputs.
-    if (templateHead?.text) {
-      for (const seg of templateSegments(templateHead.text, headVars.names)) {
-        parts.push(
-          typeof seg === "number" ? { varIndex: seg, isHeader: true } : seg,
-        );
-      }
-      parts.push("\n");
-    }
-
-    for (const seg of templateSegments(templateBody.text, bodyVars.names)) {
-      parts.push(
-        typeof seg === "number" ? { varIndex: seg, isHeader: false } : seg,
-      );
-    }
-
-    // Render footer if present
-    if (templateFoot?.text) {
-      parts.push("\n" + templateFoot.text);
-    }
-
-    const onEnter = () => {
-      if (templateReady && window.matchMedia("(min-width: 768px)").matches) {
-        sendTemplateMessage().catch(onSendError);
-      }
-    };
-    const firstPart = parts.findIndex((part) => typeof part !== "string");
-    const firstButton =
-      firstPart < 0 ? templateButtons.findIndex(buttonInput) : -1;
-
-    return (
-      <div className="mx-[5px] py-[10px] min-h-[40px] max-h-40 overflow-y-auto text-[15px] leading-[20px] break-words">
-        {headKind && (
-          <TemplateFileInput
-            kind={headKind}
-            file={headFile}
-            disabled={uploading}
-            error={
-              failedUpload?.in === activeConvId
-                ? failedUpload?.error
-                : undefined
-            }
-            onChange={(headFile) => {
-              setFailedUpload(undefined);
-              updateTemplateDraft({ headFile });
-            }}
-          />
-        )}
-        {parts.map((part, i) =>
-          typeof part === "string" ? (
-            <span key={i}>{part}</span>
-          ) : (
-            <TemplateVarInput
-              key={i}
-              placeholder={
-                part.isHeader
-                  ? headExamples[part.varIndex] ||
-                    `{{${headVars.names[part.varIndex]}}}`
-                  : bodyExamples[part.varIndex] ||
-                    `{{${bodyVars.names[part.varIndex]}}}`
-              }
-              value={
-                part.isHeader
-                  ? headVarValues[part.varIndex] || ""
-                  : bodyVarValues[part.varIndex] || ""
-              }
-              onChange={(value) => {
-                if (part.isHeader) {
-                  const next = [...headVarValues];
-                  next[part.varIndex] = value;
-                  updateTemplateDraft({ headVarValues: next });
-                } else {
-                  const next = [...bodyVarValues];
-                  next[part.varIndex] = value;
-                  updateTemplateDraft({ bodyVarValues: next });
-                }
-              }}
-              onEnter={onEnter}
-              autoFocus={i === firstPart}
-            />
-          ),
-        )}
-        {/* The buttons that take a value: a link's end, a coupon's code. */}
-        {templateButtons.map((button, place) => {
-          const input = buttonInput(button);
-          if (!input) return null;
-          return (
-            <div key={place} className="mt-[6px]">
-              <span>{button.text}: </span>
-              <span className="text-muted-foreground">{input.prefix}</span>
-              <TemplateVarInput
-                placeholder={input.example || "…"}
-                value={templateDraftEntry?.buttonValues[place] ?? ""}
-                maxLength={button.type === "COPY_CODE" ? 20 : undefined}
-                onChange={(value) => {
-                  const next = templateButtons.map(
-                    (_, i) => templateDraftEntry?.buttonValues[i] ?? "",
-                  );
-                  // A whole link pasted in keeps its end.
-                  next[place] = value.startsWith(input.prefix)
-                    ? value.slice(input.prefix.length)
-                    : value;
-                  updateTemplateDraft({ buttonValues: next });
-                }}
-                onEnter={onEnter}
-                autoFocus={place === firstButton}
-              />
-            </div>
-          );
-        })}
-      </div>
-    );
   }
 
   return (
@@ -971,9 +617,30 @@ export default function ChatFooter() {
             />
 
             {/* Text input or template mode */}
-            <div className="relative grow">
+            <div className="relative grow min-w-0">
               {templateDraft ? (
-                renderTemplateBody()
+                <TemplateForm
+                  draft={templateDraft}
+                  uploading={uploading}
+                  failed={
+                    failedUpload?.in === activeConvId ? failedUpload : undefined
+                  }
+                  onChange={(values) => {
+                    setFailedUpload(undefined);
+                    setTemplateDraft(activeConvId, {
+                      ...templateDraft,
+                      values,
+                    });
+                  }}
+                  onEnter={() => {
+                    if (
+                      templateReady &&
+                      window.matchMedia("(min-width: 768px)").matches
+                    ) {
+                      sendTemplateMessage().catch(onSendError);
+                    }
+                  }}
+                />
               ) : (
                 <>
                   <div

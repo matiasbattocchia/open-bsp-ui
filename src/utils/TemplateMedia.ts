@@ -17,6 +17,7 @@ export const TEMPLATE_MEDIA = {
   video: ["🎥", "Video"],
   document: ["📄", "Documento"],
   location: ["📍", "Ubicación"],
+  product: ["🛍️", "Producto"],
 } as const;
 
 /** A header's file, as its template takes it. */
@@ -31,11 +32,14 @@ export const HEADER_ACCEPTS: Record<FileKind, string> = {
   document: "application/pdf",
 };
 
-/** The kind of file a template needs each time it is sent, if it does. */
+/**
+ * The kind of file a template, or a card of it, needs each time it is sent,
+ * if it does.
+ */
 export function headerFileKind(
-  template: TemplateData | undefined,
+  components: TemplateData["components"],
 ): FileKind | undefined {
-  const header = template?.components.find((c) => c.type === "HEADER");
+  const header = components.find((c) => c.type === "HEADER");
 
   switch (header?.format) {
     case "IMAGE":
@@ -74,6 +78,17 @@ export function headerPart(
   };
 }
 
+/** The file a sent template, or a card of it, gives its header. */
+export function givenHeaderPart(
+  components: { type: string }[] | undefined,
+): FilePart | undefined {
+  if (!Array.isArray(components)) return;
+  const header = components.find((c) => c.type === "header") as
+    | { parameters?: { type: string }[] }
+    | undefined;
+  return headerPart(header?.parameters?.[0]);
+}
+
 /** The file atop a template or an interactive message we sent, if it has one. */
 export function sentHeaderPart(content: {
   type: string;
@@ -83,10 +98,9 @@ export function sentHeaderPart(content: {
   if (content.type !== "data") return;
 
   if (content.kind === "template") {
-    const { components } = content.data as TemplateMessage["template"];
-    return Array.isArray(components)
-      ? headerPart(components.find((c) => c.type === "header")?.parameters?.[0])
-      : undefined;
+    return givenHeaderPart(
+      (content.data as TemplateMessage["template"]).components,
+    );
   }
 
   const sent = sentInteractive(content);

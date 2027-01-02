@@ -1,10 +1,7 @@
-import type { TemplateMessage } from "@/supabase/client";
 import type { TemplateDataButton } from "@/supabase/types/whatsapp_template_types";
+import type { GivenComponent } from "./TemplateValues";
 
-type Sent = Extract<
-  NonNullable<TemplateMessage["template"]["components"]>[number],
-  { type: "button" }
->;
+type Sent = Extract<GivenComponent, { type: "button" }>;
 
 /**
  * What a button takes each time its template is sent, if it takes anything: a
@@ -39,17 +36,24 @@ export function buttonValue(button: TemplateDataButton, written = "") {
     : value;
 }
 
-/** A button as its template is sent with it: undefined for one as it is. */
+/**
+ * A button as its template is sent with it: undefined for one as it is.
+ * `card` is its card's place in a carousel, from 0.
+ */
 export function buttonComponent(
   button: TemplateDataButton,
   place: number,
   value: string,
+  card?: number,
 ): Sent | undefined {
   const index = place.toString();
 
   if (button.type === "QUICK_REPLY") {
-    // What a tap on it answers.
-    const payload = button.text.toLowerCase().replaceAll(" ", "_");
+    // What a tap on it answers. A carousel's cards have the same buttons: the
+    // card's number tells which one was tapped.
+    const payload =
+      button.text.toLowerCase().replaceAll(" ", "_") +
+      (card === undefined ? "" : `_${card + 1}`);
     return {
       type: "button",
       sub_type: "quick_reply",
@@ -74,13 +78,14 @@ export function buttonComponent(
       };
 }
 
-/** The value a sent template gives the button at `place`. */
+/** The value a sent template, or a card of it, gives the button at `place`. */
 export function sentButtonValue(
-  sent: TemplateMessage["template"],
+  components: { type: string }[] | undefined,
   place: number,
 ): string {
-  const parameter = sent.components?.find(
-    (c): c is Sent => c.type === "button" && c.index === place.toString(),
+  const parameter = components?.find(
+    (c): c is Sent =>
+      c.type === "button" && (c as Sent).index === place.toString(),
   )?.parameters[0];
 
   switch (parameter?.type) {

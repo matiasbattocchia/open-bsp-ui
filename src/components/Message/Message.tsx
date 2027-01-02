@@ -59,7 +59,13 @@ import {
 import { LikeButton, ReactButton, ReactionPill } from "./Reactions";
 import ScheduledActions from "./ScheduledActions";
 import { postOf } from "@/utils/MessageUtils";
-import { TEMPLATE_MEDIA, sentHeaderPart } from "@/utils/TemplateMedia";
+import {
+  TEMPLATE_MEDIA,
+  givenHeaderPart,
+  sentHeaderPart,
+} from "@/utils/TemplateMedia";
+import { sentCard } from "@/utils/TemplateValues";
+import TemplateCards from "./TemplateCards";
 import PostMetrics from "@/components/metrics/PostMetrics";
 import { isScheduled } from "@/stores/chatSlice";
 import type { MessageRow as PostRow } from "@/supabase/client";
@@ -143,14 +149,12 @@ function escapeHtml(text: string) {
 
 /** A template's header as HTML: its text, or the kind of media it carries. */
 function templateHeader(
-  header: string | { type: string } | undefined,
+  header: string | { type: keyof typeof TEMPLATE_MEDIA } | undefined,
   t: (key: string) => string,
 ) {
   if (!header) return undefined;
   if (typeof header === "string") return escapeHtml(header);
-  const [icon, label] = TEMPLATE_MEDIA[
-    header.type as keyof typeof TEMPLATE_MEDIA
-  ] ?? ["📎", header.type];
+  const [icon, label] = TEMPLATE_MEDIA[header.type] ?? ["📎", header.type];
   return `${icon} ${escapeHtml(t(label))}`;
 }
 
@@ -189,6 +193,7 @@ export function TextMessage({
   direction,
   type,
   fixedWidth,
+  timeless,
 }: {
   /** A file atop the words, as wide as a photo: the bubble takes its width. */
   media?: ReactNode;
@@ -202,6 +207,8 @@ export function TextMessage({
   direction: Direction;
   type?: "markdown" | "json";
   fixedWidth?: boolean;
+  /** A carousel's card: the time is its message's. */
+  timeless?: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
   const { translate: t } = useTranslation();
@@ -288,7 +295,7 @@ export function TextMessage({
                   content={body as string}
                   direction={direction}
                   onInput={onInput}
-                  withoutEndingSpace={!!footer}
+                  withoutEndingSpace={!!footer || timeless}
                 />
               </div>
             </div>
@@ -319,12 +326,14 @@ export function TextMessage({
         </div>
 
         {/* Timestamp */}
-        <div className="text-[11px] text-muted-foreground absolute bottom-[0px] right-[7px] flex items-center">
-          <MessageTime
-            timestamp={timestamp}
-            status={direction === "outgoing" ? status : undefined}
-          />
-        </div>
+        {!timeless && (
+          <div className="text-[11px] text-muted-foreground absolute bottom-[0px] right-[7px] flex items-center">
+            <MessageTime
+              timestamp={timestamp}
+              status={direction === "outgoing" ? status : undefined}
+            />
+          </div>
+        )}
       </div>
 
       {/* Actions */}
@@ -1017,24 +1026,38 @@ function MessageContent(
     // A template as the contact saw it, filled in by the database at insert:
     // the body in text, beside its header, footer and buttons. An account
     // whose templates were never read sends them as written, with no text:
-    // the name shows, as code, its underscores not being italics.
+    // the name shows, as code, its underscores not being italics. A
+    // carousel's cards go under it, each filled in the same way.
     const template = props.message.content;
     content = (
-      <TextMessage
-        {...sentHeader(sentHeaderPart(template), template.header, recent, t)}
-        body={
-          template.text
-            ? whatsappToMarkdown(template.text)
-            : `\`${template.data.name}\``
-        }
-        footer={template.footer}
-        buttons={templateButtons(template.buttons)}
-        type="markdown"
-        direction={direction}
-        timestamp={props.message.timestamp}
-        status={direction === "outgoing" ? props.message.status : undefined}
-        fixedWidth={fixedWidth}
-      />
+      <>
+        <TextMessage
+          {...sentHeader(sentHeaderPart(template), template.header, recent, t)}
+          body={
+            template.text
+              ? whatsappToMarkdown(template.text)
+              : `\`${template.data.name}\``
+          }
+          footer={template.footer}
+          buttons={templateButtons(template.buttons)}
+          type="markdown"
+          direction={direction}
+          timestamp={props.message.timestamp}
+          status={direction === "outgoing" ? props.message.status : undefined}
+          fixedWidth={fixedWidth || !!template.cards}
+        />
+        {template.cards && (
+          <TemplateCards
+            cards={template.cards.map(({ text, ...card }, place) => ({
+              ...card,
+              file: givenHeaderPart(sentCard(template.data, place)),
+              body: text && whatsappToMarkdown(text),
+            }))}
+            load={recent}
+            direction={direction}
+          />
+        )}
+      </>
     );
     text = true;
   } else if (
